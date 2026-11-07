@@ -7,7 +7,7 @@ const EMOJI_REGEX = /[\u{1F300}-\u{1F6FF}\u{1F900}-\u{1F9FF}\u{1F1E0}-\u{1F1FF}\
 
 const MARKDOWN_REGEX = /[*_#`~>]/g;
 const BULLET_REGEX = /^[\s]*[-•*]\s+/gm;
-const TOOL_LEAK_REGEX = /<\/?(?:tool_call|function_call)[^>]*>|default_api:[a-z_]+/gi;
+const TOOL_LEAK_REGEX = /<(?:tool_call|function_call)[^>]*>[\s\S]*?<\/(?:tool_call|function_call)>|<\/?(?:tool_call|function_call)[^>]*>|default_api:[a-z_]+/gi;
 
 /**
  * Normalizes text for TTS synthesis according to Section 14.1 and Appendix B:

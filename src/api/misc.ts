@@ -1,4 +1,5 @@
 import { Request, Response, Router } from 'express';
+import { config } from '../config';
 
 export const miscRouter = Router();
 
@@ -11,15 +12,30 @@ miscRouter.get('/health', (_req: Request, res: Response) => {
 miscRouter.get('/api/config', (_req: Request, res: Response) => {
   res.status(200).json({
     languages: ['en', 'te'],
-    vad: {
-      speechThreshold: 0.6,
-      bargeinThreshold: 0.8,
-      bargeinMinMs: 350,
-      endSilenceMs: 700,
-      prerollMs: 300,
-      duckVolume: 0.2
+    vad: config.vad,
+    voiceDefaults: {
+      speakerTe: config.tts.speakerTe,
+      speakerEn: config.tts.speakerEn,
+      pace: config.tts.pace
     },
-    fixedPhrases: ['greeting', 'didnt_catch', 'error', 'slow']
+    fixedPhrases: {
+      greeting: {
+        en: '/audio/greeting_en.wav',
+        te: '/audio/greeting_te.wav'
+      },
+      didnt_catch: {
+        en: '/audio/didnt_catch_en.wav',
+        te: '/audio/didnt_catch_te.wav'
+      },
+      error: {
+        en: '/audio/error_en.wav',
+        te: '/audio/error_te.wav'
+      },
+      slow: {
+        en: '/audio/slow_en.wav',
+        te: '/audio/slow_te.wav'
+      }
+    }
   });
 });
 

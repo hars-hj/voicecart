@@ -3,15 +3,22 @@ import { Catalog, defaultCatalog } from '../tools/catalog';
 import { recomputeState } from './state';
 import { classifyUserLanguage, classifySentenceLanguage } from './language';
 import { buildTurnSystemPrompt } from './prompt';
-import { runToolLoop, ToolLoopCallbacks, ToolLoopResult } from './llmLoop';
+import { runToolLoop, ToolLoopCallbacks } from './llmLoop';
 import { LLMAdapter, ChatMessage } from '../adapters/llm/types';
 import { createLLMAdapter } from '../adapters/llm';
+import { STTAdapter } from '../adapters/stt/types';
+import { createSTTAdapter } from '../adapters/stt';
+import { TTSAdapter } from '../adapters/tts/types';
+import { createTTSAdapter } from '../adapters/tts';
 import { getCartLines, getCartTotal } from '../tools/guards';
+import { normalizeForTTS } from '../speech/normalize';
+import { splitSentences } from '../speech/sentences';
 
 export interface TurnRequestPayload {
   session_id?: string;
   turn_id: string;
   text?: string;
+  audioBuffer?: Buffer;
   no_audio_reply?: boolean;
   state?: Partial<ShoppingState>;
   messages?: Array<{ role: 'user' | 'assistant'; text: string }>;
@@ -19,6 +26,11 @@ export interface TurnRequestPayload {
   interrupted?: { heard_sentences: number; total_sentences: number };
   settings?: {
     llm_profile?: string;
+    stt_provider?: string;
+    tts_provider?: string;
+    tts_speaker_te?: string;
+    tts_speaker_en?: string;
+    tts_pace?: number;
     [key: string]: any;
   };
 }
@@ -63,60 +75,14 @@ export interface TurnCallbacks extends ToolLoopCallbacks {
   }) => void;
 }
 
-/**
- * Splits text into spoken sentences (Section 14.2):
- * - Splits on '.', '?', '!'
- * - Preserves decimals (e.g. 2.5 kg)
- * - Merges fragments shorter than 3 words with neighbor
- */
-export function splitSentences(text: string): string[] {
-  if (!text) return [];
-
-  // Protect decimals like 2.5, 3.2 by replacing dot with placeholder
-  const protectedText = text.replace(/(\d+)\.(\d+)/g, '$1\u200B$2');
-
-  // Split on sentence boundaries: . ? ! ।
-  const rawParts = protectedText.split(/([.?!।]+(?:\s+|$))/).filter(Boolean);
-
-  const sentences: string[] = [];
-  let current = '';
-
-  for (let i = 0; i < rawParts.length; i++) {
-    const part = rawParts[i];
-    current += part;
-    if (/[.?!।]+/.test(part) || i === rawParts.length - 1) {
-      const restored = current.replace(/\u200B/g, '.').trim();
-      if (restored) {
-        sentences.push(restored);
-      }
-      current = '';
-    }
-  }
-
-  if (sentences.length === 0 && text.trim()) {
-    sentences.push(text.trim());
-  }
-
-  // Merge short fragments (< 3 words) with the preceding sentence
-  const merged: string[] = [];
-  for (const s of sentences) {
-    const words = s.split(/\s+/).filter(Boolean);
-    if (words.length < 3 && merged.length > 0) {
-      merged[merged.length - 1] += ' ' + s;
-    } else {
-      merged.push(s);
-    }
-  }
-
-  return merged.length > 0 ? merged : [text.trim()];
-}
-
 export async function processTurn(
   payload: TurnRequestPayload,
   callbacks: TurnCallbacks,
   options: {
     catalog?: Catalog;
     adapterOverride?: LLMAdapter;
+    sttAdapterOverride?: STTAdapter;
+    ttsAdapterOverride?: TTSAdapter;
   } = {}
 ): Promise<{ state: ShoppingState; replyText: string }> {
   const turnStart = Date.now();
@@ -128,16 +94,51 @@ export async function processTurn(
     const state = recomputeState(payload.state, catalog);
     state.turn_index += 1;
 
-    // 2. Classify language of user message
-    const userText = payload.text ? payload.text.trim() : '';
-    const userLang = classifyUserLanguage(userText);
+    let userText = (payload.text || '').trim();
+    let sttLanguageCode: string | undefined = undefined;
+    let sttDurationMs = 0;
+
+    // 2. STT Transcription if audioBuffer is provided
+    if (payload.audioBuffer && payload.audioBuffer.length > 0) {
+      const sttAdapter = options.sttAdapterOverride || createSTTAdapter(payload.settings?.stt_provider);
+      try {
+        const sttRes = await sttAdapter.transcribe(payload.audioBuffer);
+        userText = (sttRes.text || '').trim();
+        sttLanguageCode = sttRes.language_code;
+        sttDurationMs = sttRes.duration_ms;
+      } catch (sttErr: any) {
+        callbacks.onError?.({
+          code: 'stt_error',
+          recoverable: true,
+          spoken_key: 'error',
+          message: sttErr?.message || 'Speech-to-text failure.'
+        });
+        return { state, replyText: '' };
+      }
+
+      // Check for empty or garbage transcript (< 2 letters per Section 9)
+      const letters = userText.match(/\p{L}/gu) || [];
+      if (letters.length < 2) {
+        callbacks.onError?.({
+          code: 'empty_transcript',
+          recoverable: true,
+          spoken_key: 'didnt_catch',
+          message: 'Empty or unintelligible speech.'
+        });
+        return { state, replyText: '' };
+      }
+    }
+
+    // 3. Classify language of user message
+    const userLang = classifyUserLanguage(userText, sttLanguageCode);
     state.last_user_language = userLang;
 
-    // Emit transcript
+    // Emit transcript event
     callbacks.onTranscript?.({
       turn_id: turnId,
       text: userText,
-      user_language: userLang
+      user_language: userLang,
+      stt_language_code: sttLanguageCode
     });
 
     if (!userText) {
@@ -150,14 +151,14 @@ export async function processTurn(
       return { state, replyText: '' };
     }
 
-    // 3. Build turn system prompt with compact CURRENT_STATE block
+    // 4. Build turn system prompt with compact CURRENT_STATE block
     const systemPrompt = buildTurnSystemPrompt(state, catalog, {
       userLanguage: userLang,
       profile: payload.profile,
       interrupted: payload.interrupted
     });
 
-    // 4. Build message history window (max last 20 messages)
+    // 5. Build message history window (max last 20 messages)
     const historyMessages: ChatMessage[] = [];
     if (Array.isArray(payload.messages)) {
       const last20 = payload.messages.slice(-20);
@@ -171,13 +172,12 @@ export async function processTurn(
       }
     }
 
-    // Add current user turn
     historyMessages.push({
       role: 'user',
       content: userText
     });
 
-    // 5. Run LLM tool loop
+    // 6. Run LLM tool loop
     const adapter = options.adapterOverride || createLLMAdapter(payload.settings?.llm_profile);
 
     const loopResult = await runToolLoop(
@@ -195,7 +195,7 @@ export async function processTurn(
       }
     );
 
-    // 6. Check for order event (if order was successfully placed in this turn)
+    // 7. Check for order event
     let orderEvent: any = undefined;
     for (const tc of loopResult.toolCallsExecuted) {
       if (tc.name === 'place_order' && tc.result.status === 'success' && tc.result.order_event) {
@@ -204,7 +204,7 @@ export async function processTurn(
       }
     }
 
-    // 7. Emit complete state event BEFORE any sentence events (Section 4 & 6.2)
+    // 8. Emit complete state event BEFORE any sentence events (Section 4 & 6.2)
     const cartLines = getCartLines(state.cart, catalog);
     const cartTotal = getCartTotal(state.cart, catalog);
 
@@ -215,33 +215,85 @@ export async function processTurn(
       order_event: orderEvent
     });
 
-    // 8. Split assistant reply into sentences and emit sentence events
-    const sentences = splitSentences(loopResult.replyText);
-    for (let i = 0; i < sentences.length; i++) {
-      const sText = sentences[i];
-      const sLang = classifySentenceLanguage(sText);
-      callbacks.onSentence?.({
-        index: i,
-        text: sText,
-        language: sLang,
-        mime: 'audio/wav',
-        audio_b64: '', // Text turns / pre-M3: audio_b64 empty
-        ms_tts: 0
+    // 9. Text cleanup & sentence splitting for TTS
+    const textLang = userLang === 'te' ? 'te' : 'en';
+    const normalizedReply = normalizeForTTS(loopResult.replyText, textLang);
+    const sentences = splitSentences(normalizedReply);
+
+    let ttsFirstMs = 0;
+
+    if (payload.no_audio_reply) {
+      // Offline / tests mode without TTS
+      for (let i = 0; i < sentences.length; i++) {
+        const sText = sentences[i];
+        const sLang = classifySentenceLanguage(sText);
+        callbacks.onSentence?.({
+          index: i,
+          text: sText,
+          language: sLang,
+          mime: 'audio/wav',
+          audio_b64: '',
+          ms_tts: 0
+        });
+      }
+    } else {
+      // Concurrent TTS synthesis with in-order emission (Section 14.3)
+      const ttsAdapter = options.ttsAdapterOverride || createTTSAdapter(payload.settings?.tts_provider);
+
+      const synthPromises = sentences.map(async (sentenceText, idx) => {
+        const sLang = classifySentenceLanguage(sentenceText);
+        const langCode: 'te-IN' | 'en-IN' = sLang === 'te' ? 'te-IN' : 'en-IN';
+        const speaker = sLang === 'te' ? payload.settings?.tts_speaker_te : payload.settings?.tts_speaker_en;
+        const pace = payload.settings?.tts_pace;
+        const t0 = Date.now();
+
+        let audioB64 = '';
+        try {
+          const ttsRes = await ttsAdapter.synthesize(sentenceText, langCode, speaker, pace);
+          audioB64 = ttsRes.audio_b64;
+        } catch (errFirst) {
+          // Retry once on failure (Section 14.3)
+          try {
+            const ttsRes = await ttsAdapter.synthesize(sentenceText, langCode, speaker, pace);
+            audioB64 = ttsRes.audio_b64;
+          } catch (errRetry) {
+            // Fall back to empty audio so text still displays
+            audioB64 = '';
+          }
+        }
+
+        return {
+          index: idx,
+          text: sentenceText,
+          language: sLang,
+          mime: 'audio/wav',
+          audio_b64: audioB64,
+          ms_tts: Date.now() - t0
+        };
       });
+
+      // Await in sequential order to emit sentence events in strict index order
+      for (let i = 0; i < synthPromises.length; i++) {
+        const sentenceEvent = await synthPromises[i];
+        if (i === 0) {
+          ttsFirstMs = sentenceEvent.ms_tts;
+        }
+        callbacks.onSentence?.(sentenceEvent);
+      }
     }
 
-    // 9. Emit done event with metrics
+    // 10. Emit done event
     const totalMs = Date.now() - turnStart;
     callbacks.onDone?.({
       turn_id: turnId,
       assistant_text: loopResult.replyText,
       metrics: {
-        stt_ms: 0,
+        stt_ms: sttDurationMs,
         llm_calls: loopResult.durationsMs.map((ms) => ({
           ms,
           tool_calls: loopResult.toolCallsExecuted.length
         })),
-        tts_first_ms: 0,
+        tts_first_ms: ttsFirstMs,
         total_ms: totalMs
       },
       warnings: []

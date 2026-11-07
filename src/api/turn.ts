@@ -2,9 +2,12 @@ import { Router, Request, Response } from 'express';
 import multer from 'multer';
 import { processTurn, TurnRequestPayload } from '../core/orchestrator';
 import { LLMAdapter } from '../adapters/llm';
+import { STTAdapter } from '../adapters/stt';
+import { TTSAdapter } from '../adapters/tts';
 
 export const turnRouter = Router();
 const upload = multer({
+  storage: multer.memoryStorage(),
   limits: {
     fileSize: 3 * 1024 * 1024 // 3 MB max
   }
@@ -12,8 +15,19 @@ const upload = multer({
 
 // Dependency injection point for testing with mock adapters
 let testAdapterOverride: LLMAdapter | null = null;
+let testSttAdapterOverride: STTAdapter | null = null;
+let testTtsAdapterOverride: TTSAdapter | null = null;
+
 export function setTestAdapterOverride(adapter: LLMAdapter | null): void {
   testAdapterOverride = adapter;
+}
+
+export function setTestSttAdapterOverride(adapter: STTAdapter | null): void {
+  testSttAdapterOverride = adapter;
+}
+
+export function setTestTtsAdapterOverride(adapter: TTSAdapter | null): void {
+  testTtsAdapterOverride = adapter;
 }
 
 turnRouter.post(
@@ -30,6 +44,13 @@ turnRouter.post(
       } else {
         res.status(400).json({ error: 'Missing or invalid turn payload.' });
         return;
+      }
+
+      // Check for uploaded audio file
+      const files = req.files as { [fieldname: string]: Express.Multer.File[] } | undefined;
+      const audioFile = files?.audio?.[0];
+      if (audioFile && audioFile.buffer) {
+        payload.audioBuffer = audioFile.buffer;
       }
     } catch (err: any) {
       res.status(400).json({ error: `JSON parse error on payload: ${err.message}` });
@@ -78,7 +99,9 @@ turnRouter.post(
           onError: (ev) => sendEvent('error', ev)
         },
         {
-          adapterOverride: testAdapterOverride || undefined
+          adapterOverride: testAdapterOverride || undefined,
+          sttAdapterOverride: testSttAdapterOverride || undefined,
+          ttsAdapterOverride: testTtsAdapterOverride || undefined
         }
       );
     } catch (err: any) {
