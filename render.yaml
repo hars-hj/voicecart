@@ -1,0 +1,21 @@
+services:
+  - type: web
+    name: voice-shopping-assistant
+    runtime: node
+    plan: free
+    region: sin # Singapore (closest to India per Section 18)
+    buildCommand: npm ci && npm run build
+    startCommand: npm start
+    healthCheckPath: /health
+    envVars:
+      - key: NODE_VERSION
+        value: 22.14.0
+      - key: LOG_LEVEL
+        value: INFO
+      - key: LLM_PROFILE
+        value: sarvam_105b_conv
+      - key: STT_MODE
+        value: codemix
+      - key: SARVAM_API_KEY
+        sync: false
+

@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Voice Shopping Assistant</title>
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <div class="app-container">
+    <header class="header">
+      <h1>Voice Shopping Assistant</h1>
+      <div id="service-status" class="status-badge checking">
+        <span class="status-dot"></span>
+        <span id="status-text">Connecting to service...</span>
+      </div>
+    </header>
+
+    <main class="main-content">
+      <section class="card setup-card">
+        <h2>Audio & Voice Setup</h2>
+        <p class="description">
+          Click <strong>Start Assistant</strong> to grant microphone access and enable voice interactions.
+        </p>
+
+        <div class="controls-group">
+          <button id="btn-start" class="btn primary-btn" disabled>
+            <span class="btn-icon">🎙️</span>
+            <span class="btn-text">Start Assistant</span>
+          </button>
+        </div>
+
+        <div id="mic-status" class="mic-status-box hidden">
+          <div class="mic-indicator">
+            <span id="mic-icon">🔴</span>
+            <span id="mic-message">Microphone inactive</span>
+          </div>
+          <div id="mic-details" class="mic-details"></div>
+        </div>
+      </section>
+
+      <section class="card sse-card">
+        <h2>SSE Connection Test</h2>
+        <p class="description">
+          Verify real-time Server-Sent Events streaming through Render proxy.
+        </p>
+        <button id="btn-test-sse" class="btn secondary-btn">
+          <span>⚡</span>
+          <span>Test SSE Stream</span>
+        </button>
+
+        <div id="sse-output" class="log-box">
+          <div class="log-placeholder">Click 'Test SSE Stream' to see live events...</div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="footer">
+      <p>Milestone 0 &bull; Node.js &amp; TypeScript &bull; Voice Shopping Agent</p>
+    </footer>
+  </div>
+
+  <script src="/js/main.js"></script>
+</body>
+</html>
+

@@ -7,6 +7,12 @@ BUILD_STATUS.md
 venv/
 ENV/
 
+# Node
+node_modules/
+dist/
+coverage/
+*.log
+
 # Secrets & environment variables
 .env
 *.env
