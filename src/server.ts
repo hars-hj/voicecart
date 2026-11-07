@@ -2,6 +2,7 @@ import express, { Express } from 'express';
 import path from 'path';
 import fs from 'fs';
 import { miscRouter } from './api/misc';
+import { turnRouter } from './api/turn';
 import { config } from './config';
 
 export function createApp(): Express {
@@ -20,11 +21,12 @@ export function createApp(): Express {
   });
 
   // Standard middleware
-  app.use(express.json({ limit: '1mb' }));
-  app.use(express.urlencoded({ extended: true }));
+  app.use(express.json({ limit: '3mb' }));
+  app.use(express.urlencoded({ extended: true, limit: '3mb' }));
 
   // API and health routes
   app.use(miscRouter);
+  app.use(turnRouter);
 
   // Determine static path (support running from dist/ or src/ or cwd)
   const candidateStaticDirs = [

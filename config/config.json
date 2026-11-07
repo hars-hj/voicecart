@@ -1,0 +1,44 @@
+{
+  "llm": {
+    "profile": "sarvam_105b_conv",
+    "temperature": 0.3,
+    "maxCallsPerTurn": 6,
+    "timeoutS": 20
+  },
+  "stt": {
+    "provider": "sarvam",
+    "mode": "codemix",
+    "timeoutS": 10,
+    "minUtteranceMs": 250,
+    "maxUtteranceS": 25
+  },
+  "tts": {
+    "provider": "sarvam",
+    "model": "v4_flash",
+    "speakerTe": "ananya",
+    "speakerEn": "meera",
+    "pace": 1.0,
+    "timeoutS": 8
+  },
+  "language": {
+    "teluguRatioTe": 0.35,
+    "teluguRatioEn": 0.05,
+    "ttsSentenceTe": 0.30
+  },
+  "vad": {
+    "speechThreshold": 0.6,
+    "bargeinThreshold": 0.8,
+    "bargeinMinMs": 350,
+    "endSilenceMs": 700,
+    "prerollMs": 300,
+    "duckVolume": 0.2
+  },
+  "history": {
+    "maxMessages": 20
+  },
+  "limits": {
+    "maxRequestMb": 3,
+    "turnsPerMinutePerIp": 60,
+    "outboundConcurrency": 6
+  }
+}
