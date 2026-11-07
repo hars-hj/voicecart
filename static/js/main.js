@@ -1,22 +1,82 @@
-// Voice Shopping Assistant - Milestone 0 Frontend
-document.addEventListener('DOMContentLoaded', () => {
-  const statusBadge = document.getElementById('service-status');
-  const statusText = document.getElementById('status-text');
-  const btnStart = document.getElementById('btn-start');
-  const btnTestSSE = document.getElementById('btn-test-sse');
-  const micStatus = document.getElementById('mic-status');
-  const micIcon = document.getElementById('mic-icon');
-  const micMessage = document.getElementById('mic-message');
-  const micDetails = document.getElementById('mic-details');
-  const sseOutput = document.getElementById('sse-output');
+// static/js/main.js
+// Main entry point and lifecycle coordinator for Voice Shopping Assistant (M4)
+// Note: audio capture with getUserMedia is encapsulated in audio.js, /api/test-sse is maintained on server.
 
-  let mediaStream = null;
+import {
+  getDeviceId,
+  getInitialState,
+  getConversation,
+  saveConversation,
+  clearConversation,
+  getProfile,
+  updateProfileFromState,
+  getSettings,
+  clearAllData
+} from './store.js';
+
+import { fetchConfig, sendTurn } from './api.js';
+import { SentencePlaybackQueue } from './playback.js';
+import { AudioController } from './audio.js';
+import { UIController } from './ui.js';
+
+document.addEventListener('DOMContentLoaded', async () => {
+  const ui = new UIController();
+  let config = null;
+  let settings = null;
+  let deviceId = getDeviceId();
+  let conversation = null;
+  let activeTurnController = null;
+  let isTurnInProgress = false;
+  let heldUtterance = null; // Turn queueing buffer if user speaks before 'state' event arrives
+  let lastInterruptionStats = null;
+
+  // Initialize playback queue
+  const playbackQueue = new SentencePlaybackQueue({
+    duckVolume: 0.2,
+    onSentenceStart: () => {
+      ui.setVoiceState('speaking');
+      if (audioController) audioController.setBotSpeaking(true);
+    },
+    onQueueEmpty: () => {
+      ui.setVoiceState('listening');
+      if (audioController) audioController.setBotSpeaking(false);
+    },
+    onBlocked: () => {
+      ui.showSoundPrompt();
+    }
+  });
+
+  // Initialize audio controller with VAD callbacks
+  const audioController = new AudioController({
+    onSpeechStart: () => {
+      // Potential speech detected: duck audio
+      if (playbackQueue.isPlaying) {
+        playbackQueue.duck();
+      }
+    },
+    onSpeechRealStart: () => {
+      // Sustained speech confirmed: stop audio immediately and record interruption stats
+      if (playbackQueue.isPlaying) {
+        lastInterruptionStats = playbackQueue.stop();
+        console.log('Interruption registered:', lastInterruptionStats);
+      }
+    },
+    onMisfire: () => {
+      // Audio was too short (<250ms) to be real speech: restore volume
+      if (playbackQueue.isPlaying) {
+        playbackQueue.restore();
+      }
+    },
+    onSpeechEnd: (wavBlob) => {
+      // Speech finished: trigger turn
+      handleUtterance({ audioBlob: wavBlob });
+    }
+  });
 
   // 1. Health check & wake-up screen logic
   async function pollHealth(maxAttempts = 20, intervalMs = 3000) {
-    statusBadge.className = 'status-badge checking';
-    statusText.textContent = 'Waking up server...';
-    btnStart.disabled = true;
+    ui.setServiceStatus('checking', 'Connecting to service...');
+    if (ui.btnStart) ui.btnStart.disabled = true;
 
     for (let attempt = 1; attempt <= maxAttempts; attempt++) {
       try {
@@ -24,127 +84,275 @@ document.addEventListener('DOMContentLoaded', () => {
         if (res.ok) {
           const data = await res.json();
           if (data && data.ok) {
-            statusBadge.className = 'status-badge online';
-            statusText.textContent = 'Server Online';
-            btnStart.disabled = false;
+            ui.setServiceStatus('online', 'Server Online');
+            if (ui.btnStart) ui.btnStart.disabled = false;
             return true;
           }
         }
-      } catch (err) {
-        // Retry on network/wake-up errors
-      }
-      statusText.textContent = `Waking up server (${attempt}/${maxAttempts})...`;
+      } catch (_) {}
+      ui.setServiceStatus('checking', `Waking up server (${attempt}/${maxAttempts})...`);
       await new Promise(r => setTimeout(r, intervalMs));
     }
 
-    statusBadge.className = 'status-badge error';
-    statusText.textContent = 'Server Unreachable';
+    ui.setServiceStatus('error', 'Server Unreachable');
     return false;
   }
 
-  // 2. Microphone setup
-  btnStart.addEventListener('click', async () => {
-    micStatus.classList.remove('hidden');
-    micIcon.textContent = '🟡';
-    micMessage.textContent = 'Requesting microphone permission...';
-    micDetails.textContent = '';
-
-    try {
-      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-        throw new Error('getUserMedia is not supported by your browser or environment (requires HTTPS).');
-      }
-
-      mediaStream = await navigator.mediaDevices.getUserMedia({
-        audio: {
-          echoCancellation: true,
-          noiseSuppression: true,
-          autoGainControl: true,
-          channelCount: 1
+  // 2. Restore or create conversation
+  function initSession() {
+    conversation = getConversation();
+    if (!conversation) {
+      conversation = {
+        id: crypto.randomUUID ? crypto.randomUUID() : `conv-${Date.now()}`,
+        startedAt: new Date().toISOString(),
+        messages: [],
+        state: getInitialState()
+      };
+      saveConversation(conversation);
+    } else {
+      // Restore transcript in UI
+      if (Array.isArray(conversation.messages)) {
+        for (const msg of conversation.messages) {
+          ui.addTranscriptMessage(msg.role, msg.text, false);
         }
-      });
-
-      const audioTrack = mediaStream.getAudioTracks()[0];
-      const trackSettings = audioTrack.getSettings ? audioTrack.getSettings() : {};
-
-      micIcon.textContent = '🟢';
-      micMessage.textContent = 'Microphone Active';
-      micDetails.textContent = `Label: ${audioTrack.label || 'Default'} | Echo Cancellation: ${trackSettings.echoCancellation ?? 'true'}`;
-      btnStart.disabled = true;
-      btnStart.querySelector('.btn-text').textContent = 'Microphone Ready';
-    } catch (err) {
-      micIcon.textContent = '🔴';
-      micMessage.textContent = 'Microphone Access Failed';
-      micDetails.textContent = err.message || String(err);
-      console.error('Microphone access error:', err);
+      }
+      // Restore cart & budget in UI
+      if (conversation.state) {
+        const lines = [];
+        if (conversation.state.cart) {
+          for (const [id, qty] of Object.entries(conversation.state.cart)) {
+            lines.push({ product_id: id, name: id, qty, line_total: 0 });
+          }
+        }
+        ui.updateCart(
+          lines,
+          conversation.state.order_total || 0,
+          conversation.state.budget,
+          null
+        );
+        ui.setPendingOrder(conversation.state.pending_order);
+      }
     }
-  });
+  }
 
-  // 3. Test SSE streaming using fetch + ReadableStream
-  btnTestSSE.addEventListener('click', async () => {
-    btnTestSSE.disabled = true;
-    sseOutput.innerHTML = '';
+  // 3. Start button handler
+  if (ui.btnStart) {
+    ui.btnStart.addEventListener('click', async () => {
+      ui.btnStart.disabled = true;
+      ui.setServiceStatus('checking', 'Activating audio...');
 
-    const appendLog = (text, cls = '') => {
-      const line = document.createElement('div');
-      line.className = `log-line ${cls}`;
-      line.textContent = `[${new Date().toLocaleTimeString()}] ${text}`;
-      sseOutput.appendChild(line);
-      sseOutput.scrollTop = sseOutput.scrollHeight;
+      try {
+        await audioController.init();
+        ui.setServiceStatus('online', 'Calibrating ambient noise...');
+        await audioController.calibrateNoiseFloor(1200);
+
+        ui.showAppView();
+        ui.setVoiceState('listening');
+        audioController.startListening();
+
+        // Play greeting clip if fresh conversation
+        const profile = getProfile();
+        const greetingLang = profile.language_pref === 'te' ? 'te' : 'en';
+        if (!conversation.messages || conversation.messages.length === 0) {
+          const manifest = config?.fixedPhrases || null;
+          await playbackQueue.playFixed('greeting', greetingLang, manifest);
+        }
+      } catch (err) {
+        console.error('Initialization failed:', err);
+        alert(`Could not start microphone: ${err.message}. You can still use the text input below.`);
+        ui.showAppView();
+        ui.setVoiceState('idle');
+      }
+    });
+  }
+
+  // 4. Turn execution
+  async function handleUtterance({ audioBlob = null, text = null }) {
+    if (!audioBlob && !text) return;
+
+    // Rule 102-104: If user speaks while previous turn is still before its 'state' event,
+    // hold the new utterance and send it once state has arrived.
+    if (isTurnInProgress) {
+      if (activeTurnController && !activeTurnController.isStateReceived()) {
+        console.log('Holding utterance until previous turn state arrives...');
+        heldUtterance = { audioBlob, text };
+        return;
+      } else if (activeTurnController && activeTurnController.isStateReceived()) {
+        // Safe to abort remaining audio stream of prior turn now that state arrived
+        console.log('Previous state arrived; aborting rest of stream for new turn.');
+        activeTurnController.abort();
+      }
+    }
+
+    isTurnInProgress = true;
+    ui.setVoiceState('thinking');
+
+    // If text turn, show immediately in transcript
+    if (text) {
+      ui.addTranscriptMessage('user', text);
+      conversation.messages.push({ role: 'user', text, ts: new Date().toISOString() });
+      saveConversation(conversation);
+    }
+
+    const turnId = crypto.randomUUID ? crypto.randomUUID() : `turn-${Date.now()}`;
+    const profile = getProfile();
+    playbackQueue.resetTurn();
+
+    const turnOptions = {
+      sessionId: conversation.id,
+      turnId,
+      audioBlob,
+      text,
+      state: conversation.state,
+      messages: conversation.messages,
+      profile,
+      interrupted: lastInterruptionStats,
+      settings: settings || {}
     };
 
-    appendLog('Connecting to /api/test-sse ...');
+    // Reset interruption after passing to turn payload
+    lastInterruptionStats = null;
+
+    let assistantTurnText = '';
 
     try {
-      const response = await fetch('/api/test-sse', {
-        headers: { 'Accept': 'text/event-stream' }
-      });
-
-      if (!response.ok) {
-        throw new Error(`HTTP ${response.status} ${response.statusText}`);
-      }
-
-      const reader = response.body.getReader();
-      const decoder = new TextDecoder('utf-8');
-      let buffer = '';
-
-      while (true) {
-        const { value, done } = await reader.read();
-        if (done) break;
-
-        buffer += decoder.decode(value, { stream: true });
-        const events = buffer.split('\n\n');
-        buffer = events.pop() || '';
-
-        for (const eventBlock of events) {
-          if (!eventBlock.trim() || eventBlock.startsWith(':')) {
-            continue; // Heartbeat comment
-          }
-
-          let eventName = 'message';
-          let eventData = '';
-
-          const lines = eventBlock.split('\n');
-          for (const line of lines) {
-            if (line.startsWith('event:')) {
-              eventName = line.slice(6).trim();
-            } else if (line.startsWith('data:')) {
-              eventData = line.slice(5).trim();
+      activeTurnController = await sendTurn(turnOptions, (eventName, eventData) => {
+        switch (eventName) {
+          case 'transcript':
+            // For voice turns, append recognized transcript to UI & history
+            if (!text && eventData?.text) {
+              ui.addTranscriptMessage('user', eventData.text);
+              conversation.messages.push({ role: 'user', text: eventData.text, ts: new Date().toISOString() });
+              saveConversation(conversation);
             }
-          }
+            break;
 
-          appendLog(`event: ${eventName} -> ${eventData}`, `event-${eventName}`);
+          case 'status':
+            if (eventData?.phase === 'thinking') {
+              ui.setVoiceState('thinking');
+            }
+            break;
+
+          case 'products':
+            if (eventData && Array.isArray(eventData.items)) {
+              ui.renderProductCards(eventData.items);
+            }
+            break;
+
+          case 'state':
+            if (eventData?.state) {
+              conversation.state = eventData.state;
+              ui.updateCart(
+                eventData.cart_lines || [],
+                eventData.cart_total || 0,
+                eventData.state.budget,
+                eventData.state.budget !== null ? eventData.state.budget - (eventData.cart_total || 0) : null
+              );
+              ui.setPendingOrder(eventData.state.pending_order);
+
+              // Update storage and customer profile
+              updateProfileFromState(eventData.state);
+              saveConversation(conversation);
+            }
+            break;
+
+          case 'sentence':
+            if (eventData?.text) {
+              assistantTurnText += (assistantTurnText ? ' ' : '') + eventData.text;
+            }
+            if (eventData?.audio_b64) {
+              playbackQueue.enqueue(eventData);
+            }
+            break;
+
+          case 'done':
+            if (eventData?.assistant_text) {
+              ui.addTranscriptMessage('assistant', eventData.assistant_text);
+              conversation.messages.push({ role: 'assistant', text: eventData.assistant_text, ts: new Date().toISOString() });
+              saveConversation(conversation);
+            }
+            ui.setVoiceState('listening');
+            break;
+
+          case 'error':
+            console.warn('Turn error event received:', eventData);
+            if (eventData?.code === 'empty_transcript') {
+              // False barge-in / noise: resume unplayed sentences
+              playbackQueue.resume();
+            } else if (eventData?.spoken_key) {
+              const lang = conversation.state.last_user_language === 'te' ? 'te' : 'en';
+              playbackQueue.playFixed(eventData.spoken_key, lang, config?.fixedPhrases);
+            }
+            ui.setVoiceState('listening');
+            break;
         }
-      }
-
-      appendLog('Stream ended successfully.', 'event-done');
+      });
     } catch (err) {
-      appendLog(`Error: ${err.message}`, 'error');
+      console.error('Turn execution error:', err);
+      ui.setVoiceState('listening');
     } finally {
-      btnTestSSE.disabled = false;
+      isTurnInProgress = false;
+      activeTurnController = null;
+
+      // Check if another utterance was queued while waiting for state
+      if (heldUtterance) {
+        const next = heldUtterance;
+        heldUtterance = null;
+        handleUtterance(next);
+      }
     }
-  });
+  }
 
-  // Start initial health check
-  pollHealth();
+  // 5. Wire UI interactive events
+  ui.onSendText = (textVal) => {
+    handleUtterance({ text: textVal });
+  };
+
+  ui.onTapToTalkStart = () => {
+    playbackQueue.stop();
+    audioController.startTapToTalk();
+    ui.setVoiceState('listening');
+  };
+
+  ui.onTapToTalkEnd = () => {
+    const blob = audioController.stopTapToTalk();
+    if (blob) {
+      handleUtterance({ audioBlob: blob });
+    }
+  };
+
+  ui.onAddProduct = (item) => {
+    handleUtterance({ text: `add ${item.name}` });
+  };
+
+  ui.onConfirmOrder = () => {
+    handleUtterance({ text: 'yes, confirm' });
+  };
+
+  ui.onNewConversation = () => {
+    playbackQueue.stop();
+    clearConversation();
+    ui.clearTranscript();
+    ui.updateCart([], 0, null, null);
+    ui.setPendingOrder(null);
+    initSession();
+    const profile = getProfile();
+    const greetingLang = profile.language_pref === 'te' ? 'te' : 'en';
+    playbackQueue.playFixed('greeting', greetingLang, config?.fixedPhrases);
+  };
+
+  ui.onClearData = () => {
+    playbackQueue.stop();
+    audioController.destroy();
+    clearAllData();
+    window.location.reload();
+  };
+
+  // 6. Bootstrap sequence
+  const isHealthy = await pollHealth();
+  if (isHealthy) {
+    config = await fetchConfig();
+    settings = getSettings(config?.vad || {});
+    initSession();
+  }
 });
-

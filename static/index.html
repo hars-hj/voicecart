@@ -5,62 +5,170 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Voice Shopping Assistant</title>
   <link rel="stylesheet" href="/styles.css">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+Telugu:wght@400;500;600;700&display=swap" rel="stylesheet">
 </head>
 <body>
   <div class="app-container">
+    <!-- Header -->
     <header class="header">
-      <h1>Voice Shopping Assistant</h1>
-      <div id="service-status" class="status-badge checking">
-        <span class="status-dot"></span>
-        <span id="status-text">Connecting to service...</span>
+      <div class="header-left">
+        <h1 class="logo">🛒 Voice Shopping Assistant</h1>
+        <div id="service-status" class="status-badge checking">
+          <span class="status-dot"></span>
+          <span id="status-text">Connecting to service...</span>
+        </div>
+      </div>
+      <div class="header-actions">
+        <button id="btn-new-conversation" class="btn btn-outline" title="Start a fresh conversation">
+          <span>🔄</span>
+          <span class="action-label">New Conversation</span>
+        </button>
+        <button id="btn-clear-data" class="btn btn-outline btn-danger" title="Clear all saved data and restart">
+          <span>🗑️</span>
+          <span class="action-label">Clear Data</span>
+        </button>
       </div>
     </header>
 
+    <!-- Main Content Area -->
     <main class="main-content">
-      <section class="card setup-card">
-        <h2>Audio & Voice Setup</h2>
-        <p class="description">
-          Click <strong>Start Assistant</strong> to grant microphone access and enable voice interactions.
-        </p>
-
-        <div class="controls-group">
-          <button id="btn-start" class="btn primary-btn" disabled>
-            <span class="btn-icon">🎙️</span>
-            <span class="btn-text">Start Assistant</span>
-          </button>
-        </div>
-
-        <div id="mic-status" class="mic-status-box hidden">
-          <div class="mic-indicator">
-            <span id="mic-icon">🔴</span>
-            <span id="mic-message">Microphone inactive</span>
+      <!-- Setup View (Displayed before Start Assistant is clicked) -->
+      <section id="setup-view" class="card setup-card">
+        <div class="setup-hero">
+          <div class="hero-icon">🎙️</div>
+          <h2>Welcome to Voice Shopping</h2>
+          <p class="description">
+            Experience grocery shopping in English and Telugu (తెలుగు). 
+            Speak naturally to search items, manage your cart, and place orders within your budget.
+          </p>
+          <div class="setup-action">
+            <button id="btn-start" class="btn primary-btn btn-lg" disabled>
+              <span class="btn-icon">🎙️</span>
+              <span class="btn-text">Start Assistant</span>
+            </button>
           </div>
-          <div id="mic-details" class="mic-details"></div>
+          <p class="hint-text">Requires microphone access for voice conversations.</p>
         </div>
       </section>
 
-      <section class="card sse-card">
-        <h2>SSE Connection Test</h2>
-        <p class="description">
-          Verify real-time Server-Sent Events streaming through Render proxy.
-        </p>
-        <button id="btn-test-sse" class="btn secondary-btn">
-          <span>⚡</span>
-          <span>Test SSE Stream</span>
-        </button>
+      <!-- Main Active App View -->
+      <div id="main-app-view" class="active-layout hidden">
+        <!-- Center Chat Column -->
+        <section class="chat-column">
+          <!-- Voice State Indicator Bar -->
+          <div class="voice-status-bar">
+            <div id="voice-state-indicator" class="voice-indicator idle">
+              <span class="indicator-dot"></span>
+              <span id="voice-state-text">Ready</span>
+            </div>
+          </div>
 
-        <div id="sse-output" class="log-box">
-          <div class="log-placeholder">Click 'Test SSE Stream' to see live events...</div>
-        </div>
-      </section>
+          <!-- Pending Order Confirmation Banner -->
+          <div id="pending-order-card" class="pending-order-card hidden">
+            <div class="order-card-content">
+              <div class="order-info">
+                <span class="order-badge">Order Pending Confirmation</span>
+                <h3>Total: <span id="pending-order-total">₹0.00</span></h3>
+                <p>Say <em>"Yes, confirm order"</em> or click below to complete your purchase.</p>
+              </div>
+              <button id="btn-confirm-order" class="btn btn-success">
+                <span>✓ Confirm Order</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Transcript Area -->
+          <div class="transcript-container">
+            <ul id="transcript-list" class="transcript-list">
+              <!-- Messages injected dynamically -->
+            </ul>
+          </div>
+
+          <!-- Product Cards Results Area -->
+          <div id="products-section" class="products-section hidden">
+            <div class="section-title">
+              <span>Suggested Items</span>
+            </div>
+            <div id="products-container" class="products-container">
+              <!-- Product cards injected dynamically -->
+            </div>
+          </div>
+
+          <!-- Bottom Control Bar -->
+          <div class="bottom-bar">
+            <button id="btn-tap-to-talk" class="btn btn-mic" title="Hold or Tap to speak">
+              <span class="mic-icon">🎙️</span>
+            </button>
+            <div class="text-input-wrap">
+              <input type="text" id="text-input" placeholder="Type a message or hold mic to speak..." autocomplete="off">
+              <button id="btn-send-text" class="btn btn-send" title="Send text turn">
+                <span>➤</span>
+              </button>
+            </div>
+          </div>
+        </section>
+
+        <!-- Right Cart & Budget Sidebar -->
+        <aside class="sidebar-column">
+          <div class="card cart-card">
+            <div class="cart-header">
+              <h3>Shopping Cart</h3>
+            </div>
+
+            <!-- Cart Line Items -->
+            <div id="cart-lines" class="cart-lines-container">
+              <!-- Lines injected dynamically -->
+            </div>
+
+            <div id="cart-empty" class="cart-empty-state">
+              <span class="empty-icon">🛒</span>
+              <p>Your cart is empty.</p>
+              <span class="empty-hint">Ask for items or click "Add to Cart".</span>
+            </div>
+
+            <!-- Cart Total Summary -->
+            <div class="cart-summary">
+              <div class="summary-row total-row">
+                <span>Total</span>
+                <span id="cart-total-value">₹0.00</span>
+              </div>
+            </div>
+
+            <!-- Budget Progress Section -->
+            <div id="budget-section" class="budget-section hidden">
+              <div class="budget-header">
+                <span>Budget Tracking</span>
+                <span id="budget-cap" class="budget-cap">₹0.00</span>
+              </div>
+              <div class="progress-bar-track">
+                <div id="budget-progress-fill" class="progress-fill" style="width: 0%;"></div>
+              </div>
+              <div class="budget-footer">
+                <span>Remaining:</span>
+                <span id="budget-remaining" class="budget-val">₹0.00</span>
+              </div>
+            </div>
+          </div>
+        </aside>
+      </div>
     </main>
 
+    <!-- Autoplay Sound Prompt Overlay -->
+    <div id="sound-prompt" class="sound-prompt-banner hidden">
+      <div class="prompt-content">
+        <span>🔊 Tap to enable assistant voice playback</span>
+        <button id="btn-enable-sound" class="btn btn-sm btn-primary">Enable Sound</button>
+      </div>
+    </div>
+
+    <!-- Footer -->
     <footer class="footer">
-      <p>Milestone 0 &bull; Node.js &amp; TypeScript &bull; Voice Shopping Agent</p>
+      <p>Voice Shopping Assistant &bull; Telugu &amp; English Codemix &bull; Node.js &amp; TypeScript</p>
     </footer>
   </div>
 
-  <script src="/js/main.js"></script>
+  <script type="module" src="/js/main.js"></script>
 </body>
 </html>
-
