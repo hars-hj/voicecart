@@ -21,9 +21,17 @@
         </div>
       </div>
       <div class="header-actions">
+        <button id="btn-open-settings" class="btn btn-outline" title="Settings">
+          <span>⚙️</span>
+          <span class="action-label">Settings</span>
+        </button>
+        <button id="btn-toggle-debug" class="btn btn-outline" title="Toggle Debug Drawer">
+          <span>🛠️</span>
+          <span class="action-label">Debug</span>
+        </button>
         <button id="btn-new-conversation" class="btn btn-outline" title="Start a fresh conversation">
           <span>🔄</span>
-          <span class="action-label">New Conversation</span>
+          <span class="action-label">New Conv</span>
         </button>
         <button id="btn-clear-data" class="btn btn-outline btn-danger" title="Clear all saved data and restart">
           <span>🗑️</span>
@@ -160,6 +168,97 @@
       <div class="prompt-content">
         <span>🔊 Tap to enable assistant voice playback</span>
         <button id="btn-enable-sound" class="btn btn-sm btn-primary">Enable Sound</button>
+      </div>
+    </div>
+
+    <!-- Debug Drawer (Section 5.8) -->
+    <div id="debug-drawer" class="debug-drawer hidden">
+      <div class="debug-drawer-header">
+        <div class="debug-header-title">
+          <span>🛠️ Observability &amp; Debug Drawer</span>
+          <span class="debug-badge">Real-time</span>
+        </div>
+        <div class="debug-header-actions">
+          <button id="btn-export-log" class="btn btn-sm btn-outline">
+            <span>📥 Download Session Log</span>
+          </button>
+          <button id="btn-close-debug" class="btn btn-sm btn-outline" title="Close Drawer">✕</button>
+        </div>
+      </div>
+      <div class="debug-drawer-body">
+        <div class="debug-panel-section">
+          <h4>Language &amp; Latency Metrics</h4>
+          <div class="debug-metric-box">
+            <div><strong>User Language:</strong> <span id="debug-language-viewer">-</span></div>
+            <div id="debug-latency-viewer" class="latency-container"></div>
+          </div>
+        </div>
+
+        <div class="debug-panel-section">
+          <h4>VAD &amp; Microphone Signal</h4>
+          <div id="debug-vad-viewer"></div>
+        </div>
+
+        <div class="debug-panel-section">
+          <h4>Tools Executed (Last Turn)</h4>
+          <div id="debug-tools-viewer" class="debug-tools-box"></div>
+        </div>
+
+        <div class="debug-panel-section">
+          <h4>TTS Speech Normalization</h4>
+          <div id="debug-tts-viewer" class="debug-tts-box"></div>
+        </div>
+
+        <div class="debug-panel-section">
+          <h4>Current Conversation State JSON</h4>
+          <pre id="debug-state-viewer" class="debug-code-box"></pre>
+        </div>
+      </div>
+    </div>
+
+    <!-- Settings Modal (Section 19) -->
+    <div id="settings-modal" class="modal-overlay hidden">
+      <div class="modal-card">
+        <div class="modal-header">
+          <h3>⚙️ Voice &amp; VAD Settings</h3>
+          <button id="btn-close-settings" class="modal-close-btn">✕</button>
+        </div>
+        <div class="modal-body">
+          <div class="setting-group">
+            <label for="setting-tts-pace">TTS Speech Pace (<span id="val-tts-pace">1.00x</span>):</label>
+            <input type="range" id="setting-tts-pace" min="0.8" max="1.4" step="0.05" value="1.0">
+          </div>
+          <div class="setting-group">
+            <label for="setting-speaker-te">Telugu Speaker Voice:</label>
+            <select id="setting-speaker-te">
+              <option value="ananya">Ananya (Default)</option>
+              <option value="meera">Meera</option>
+            </select>
+          </div>
+          <div class="setting-group">
+            <label for="setting-speaker-en">English Speaker Voice:</label>
+            <select id="setting-speaker-en">
+              <option value="meera">Meera (Default)</option>
+              <option value="ananya">Ananya</option>
+            </select>
+          </div>
+          <div class="setting-group">
+            <label for="setting-speech-thresh">VAD Speech Threshold (<span id="val-speech-thresh">0.020</span>):</label>
+            <input type="range" id="setting-speech-thresh" min="0.01" max="0.08" step="0.005" value="0.02">
+          </div>
+          <div class="setting-group">
+            <label for="setting-bargein-thresh">VAD Barge-In Threshold (<span id="val-bargein-thresh">0.040</span>):</label>
+            <input type="range" id="setting-bargein-thresh" min="0.02" max="0.12" step="0.005" value="0.04">
+          </div>
+          <div class="setting-action">
+            <button id="btn-recalibrate-noise" class="btn btn-outline">
+              <span>🎙️ Re-calibrate Noise Floor</span>
+            </button>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button id="btn-save-settings" class="btn primary-btn">Save Settings</button>
+        </div>
       </div>
     </div>
 

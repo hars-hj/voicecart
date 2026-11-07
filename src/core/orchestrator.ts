@@ -51,6 +51,7 @@ export interface TurnCallbacks extends ToolLoopCallbacks {
   onSentence?: (event: {
     index: number;
     text: string;
+    normalized_text?: string;
     language: 'te' | 'en';
     mime: string;
     audio_b64: string;
@@ -242,6 +243,7 @@ export async function processTurn(
 
       const synthPromises = sentences.map(async (sentenceText, idx) => {
         const sLang = classifySentenceLanguage(sentenceText);
+        const normalizedSentence = normalizeForTTS(sentenceText, sLang);
         const langCode: 'te-IN' | 'en-IN' = sLang === 'te' ? 'te-IN' : 'en-IN';
         const speaker = sLang === 'te' ? payload.settings?.tts_speaker_te : payload.settings?.tts_speaker_en;
         const pace = payload.settings?.tts_pace;
@@ -249,12 +251,12 @@ export async function processTurn(
 
         let audioB64 = '';
         try {
-          const ttsRes = await ttsAdapter.synthesize(sentenceText, langCode, speaker, pace);
+          const ttsRes = await ttsAdapter.synthesize(normalizedSentence, langCode, speaker, pace);
           audioB64 = ttsRes.audio_b64;
         } catch (errFirst) {
           // Retry once on failure (Section 14.3)
           try {
-            const ttsRes = await ttsAdapter.synthesize(sentenceText, langCode, speaker, pace);
+            const ttsRes = await ttsAdapter.synthesize(normalizedSentence, langCode, speaker, pace);
             audioB64 = ttsRes.audio_b64;
           } catch (errRetry) {
             // Fall back to empty audio so text still displays
@@ -265,6 +267,7 @@ export async function processTurn(
         return {
           index: idx,
           text: sentenceText,
+          normalized_text: normalizedSentence,
           language: sLang,
           mime: 'audio/wav',
           audio_b64: audioB64,

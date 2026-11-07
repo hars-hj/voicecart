@@ -95,6 +95,7 @@ export class AudioController {
     this.sampleRate = 16000;
     this.speechThreshold = options.speechThreshold ?? 0.02; // RMS threshold
     this.bargeinThreshold = options.bargeinThreshold ?? 0.04;
+    this.bargeinMinMs = options.bargeinMinMs ?? 350;
     this.endSilenceMs = options.endSilenceMs ?? 700;
     this.minUtteranceMs = options.minUtteranceMs ?? 250;
     this.prerollMs = options.prerollMs ?? 300;
@@ -126,6 +127,18 @@ export class AudioController {
     this.onSpeechEnd = options.onSpeechEnd || null;           // Silence reached (returns WAV Blob)
     this.onMisfire = options.onMisfire || null;               // Too short (restore)
     this.onAmbientCalibrated = options.onAmbientCalibrated || null;
+    this.onRMSUpdate = options.onRMSUpdate || null;
+    this.ambientNoise = 0.01;
+  }
+
+  getCalibration() {
+    return {
+      ambientNoise: this.ambientNoise,
+      speechThreshold: this.speechThreshold,
+      bargeinThreshold: this.bargeinThreshold,
+      bargeinMinMs: this.bargeinMinMs,
+      endSilenceMs: this.endSilenceMs
+    };
   }
 
   /**
@@ -183,12 +196,13 @@ export class AudioController {
 
         if (Date.now() - start >= durationMs) {
           const avgNoise = count > 0 ? totalRms / count : 0.01;
+          this.ambientNoise = avgNoise;
           // Set threshold to 2.5x ambient noise, capped between 0.015 and 0.08
           this.speechThreshold = Math.max(0.015, Math.min(0.08, avgNoise * 2.5));
           this.bargeinThreshold = this.speechThreshold * 1.5;
-          console.log(`Calibrated noise floor: avg=${avgNoise.toFixed(4)}, threshold=${this.speechThreshold.toFixed(4)}`);
+          console.log(`Calibrated noise floor: avg=${avgNoise.toFixed(4)}, threshold=${this.speechThreshold.toFixed(4)}, bargein=${this.bargeinThreshold.toFixed(4)}`);
           if (typeof this.onAmbientCalibrated === 'function') {
-            this.onAmbientCalibrated(this.speechThreshold);
+            this.onAmbientCalibrated(this.getCalibration());
           }
           resolve(this.speechThreshold);
         }
@@ -252,6 +266,10 @@ export class AudioController {
     const rms = computeRMS(resampled16k);
     const now = Date.now();
 
+    if (typeof this.onRMSUpdate === 'function') {
+      this.onRMSUpdate(rms, this.botIsSpeaking ? this.bargeinThreshold : this.speechThreshold);
+    }
+
     // In Tap-To-Talk mode, record everything until manually stopped
     if (this.isTapToTalk) {
       for (let i = 0; i < resampled16k.length; i++) {
@@ -302,9 +320,10 @@ export class AudioController {
 
       const speechDuration = now - this.speechStartTimestamp;
       const silenceDuration = now - this.lastSpeechTimestamp;
+      const minRequired = this.botIsSpeaking ? this.bargeinMinMs : this.minUtteranceMs;
 
-      // Confirm sustained speech after minUtteranceMs (250 ms)
-      if (!this.speechConfirmed && speechDuration >= this.minUtteranceMs) {
+      // Confirm sustained speech after minRequired (250 ms silent, 350 ms speaking)
+      if (!this.speechConfirmed && speechDuration >= minRequired) {
         this.speechConfirmed = true;
         if (typeof this.onSpeechRealStart === 'function') {
           this.onSpeechRealStart();

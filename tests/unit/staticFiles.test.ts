@@ -39,7 +39,9 @@ describe('Static File Assets & Delivery (tests/unit/staticFiles.test.ts)', () =>
       'api.js',
       'playback.js',
       'audio.js',
-      'ui.js'
+      'ui.js',
+      'debug.js',
+      'settings.js'
     ];
 
     for (const filename of jsFiles) {

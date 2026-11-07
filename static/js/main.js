@@ -1,5 +1,5 @@
 // static/js/main.js
-// Main entry point and lifecycle coordinator for Voice Shopping Assistant (M4)
+// Main entry point and lifecycle coordinator for Voice Shopping Assistant (M4 & M5)
 // Note: audio capture with getUserMedia is encapsulated in audio.js, /api/test-sse is maintained on server.
 
 import {
@@ -11,6 +11,7 @@ import {
   getProfile,
   updateProfileFromState,
   getSettings,
+  saveSettings,
   clearAllData
 } from './store.js';
 
@@ -18,9 +19,14 @@ import { fetchConfig, sendTurn } from './api.js';
 import { SentencePlaybackQueue } from './playback.js';
 import { AudioController } from './audio.js';
 import { UIController } from './ui.js';
+import { DebugManager } from './debug.js';
+import { SettingsController } from './settings.js';
 
 document.addEventListener('DOMContentLoaded', async () => {
   const ui = new UIController();
+  const debug = new DebugManager();
+  let settingsController = null;
+
   let config = null;
   let settings = null;
   let deviceId = getDeviceId();
@@ -29,8 +35,10 @@ document.addEventListener('DOMContentLoaded', async () => {
   let isTurnInProgress = false;
   let heldUtterance = null; // Turn queueing buffer if user speaks before 'state' event arrives
   let lastInterruptionStats = null;
+  let lastFullAssistantText = ''; // Stored to restore if false barge-in occurs
+  let slowTimer = null;
 
-  // Initialize playback queue
+  // 1. Initialize playback queue
   const playbackQueue = new SentencePlaybackQueue({
     duckVolume: 0.2,
     onSentenceStart: () => {
@@ -46,23 +54,39 @@ document.addEventListener('DOMContentLoaded', async () => {
     }
   });
 
-  // Initialize audio controller with VAD callbacks
+  // 2. Initialize audio controller with two-stage barge-in callbacks
   const audioController = new AudioController({
+    bargeinMinMs: 350,
+    minUtteranceMs: 250,
     onSpeechStart: () => {
-      // Potential speech detected: duck audio
+      // Potential speech detected: duck audio to ~20%
       if (playbackQueue.isPlaying) {
         playbackQueue.duck();
       }
     },
     onSpeechRealStart: () => {
-      // Sustained speech confirmed: stop audio immediately and record interruption stats
+      // Sustained speech confirmed (>= 350ms): stop audio immediately and record interruption stats
       if (playbackQueue.isPlaying) {
         lastInterruptionStats = playbackQueue.stop();
-        console.log('Interruption registered:', lastInterruptionStats);
+        console.log('Sustained speech interruption registered:', lastInterruptionStats);
+
+        // Truncate stored assistant message in conversation.messages to heard sentences (Section 5.5, 7.4)
+        if (conversation && Array.isArray(conversation.messages) && conversation.messages.length > 0) {
+          for (let i = conversation.messages.length - 1; i >= 0; i--) {
+            if (conversation.messages[i].role === 'assistant') {
+              lastFullAssistantText = conversation.messages[i].text;
+              if (lastInterruptionStats.heard_text) {
+                conversation.messages[i].text = lastInterruptionStats.heard_text;
+              }
+              break;
+            }
+          }
+          saveConversation(conversation);
+        }
       }
     },
     onMisfire: () => {
-      // Audio was too short (<250ms) to be real speech: restore volume
+      // Audio was too short to be sustained speech: restore volume to 100%
       if (playbackQueue.isPlaying) {
         playbackQueue.restore();
       }
@@ -70,10 +94,16 @@ document.addEventListener('DOMContentLoaded', async () => {
     onSpeechEnd: (wavBlob) => {
       // Speech finished: trigger turn
       handleUtterance({ audioBlob: wavBlob });
+    },
+    onRMSUpdate: (rms, thresh) => {
+      debug.updateVAD(rms, thresh);
+    },
+    onAmbientCalibrated: (cal) => {
+      debug.setCalibration(cal);
     }
   });
 
-  // 1. Health check & wake-up screen logic
+  // 3. Health check & wake-up screen logic
   async function pollHealth(maxAttempts = 20, intervalMs = 3000) {
     ui.setServiceStatus('checking', 'Connecting to service...');
     if (ui.btnStart) ui.btnStart.disabled = true;
@@ -98,7 +128,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     return false;
   }
 
-  // 2. Restore or create conversation
+  // 4. Restore or create conversation
   function initSession() {
     conversation = getConversation();
     if (!conversation) {
@@ -135,7 +165,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     }
   }
 
-  // 3. Start button handler
+  // 5. Start button handler
   if (ui.btnStart) {
     ui.btnStart.addEventListener('click', async () => {
       ui.btnStart.disabled = true;
@@ -144,7 +174,7 @@ document.addEventListener('DOMContentLoaded', async () => {
       try {
         await audioController.init();
         ui.setServiceStatus('online', 'Calibrating ambient noise...');
-        await audioController.calibrateNoiseFloor(1200);
+        await audioController.calibrateNoiseFloor(1500);
 
         ui.showAppView();
         ui.setVoiceState('listening');
@@ -166,7 +196,26 @@ document.addEventListener('DOMContentLoaded', async () => {
     });
   }
 
-  // 4. Turn execution
+  // 6. 6-Second Slow Timer Management (Section 15)
+  function startSlowTimer() {
+    clearSlowTimer();
+    slowTimer = setTimeout(async () => {
+      if (isTurnInProgress) {
+        const lang = conversation?.state?.last_user_language === 'te' ? 'te' : 'en';
+        console.log('Turn taking longer than 6s; playing slow phrase.');
+        await playbackQueue.playFixed('slow', lang, config?.fixedPhrases);
+      }
+    }, 6000);
+  }
+
+  function clearSlowTimer() {
+    if (slowTimer) {
+      clearTimeout(slowTimer);
+      slowTimer = null;
+    }
+  }
+
+  // 7. Turn execution
   async function handleUtterance({ audioBlob = null, text = null }) {
     if (!audioBlob && !text) return;
 
@@ -178,7 +227,6 @@ document.addEventListener('DOMContentLoaded', async () => {
         heldUtterance = { audioBlob, text };
         return;
       } else if (activeTurnController && activeTurnController.isStateReceived()) {
-        // Safe to abort remaining audio stream of prior turn now that state arrived
         console.log('Previous state arrived; aborting rest of stream for new turn.');
         activeTurnController.abort();
       }
@@ -186,6 +234,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 
     isTurnInProgress = true;
     ui.setVoiceState('thinking');
+    clearSlowTimer();
 
     // If text turn, show immediately in transcript
     if (text) {
@@ -197,6 +246,9 @@ document.addEventListener('DOMContentLoaded', async () => {
     const turnId = crypto.randomUUID ? crypto.randomUUID() : `turn-${Date.now()}`;
     const profile = getProfile();
     playbackQueue.resetTurn();
+
+    debug.startTurn(turnId, text || '');
+    startSlowTimer();
 
     const turnOptions = {
       sessionId: conversation.id,
@@ -213,24 +265,27 @@ document.addEventListener('DOMContentLoaded', async () => {
     // Reset interruption after passing to turn payload
     lastInterruptionStats = null;
 
-    let assistantTurnText = '';
-
     try {
       activeTurnController = await sendTurn(turnOptions, (eventName, eventData) => {
         switch (eventName) {
           case 'transcript':
-            // For voice turns, append recognized transcript to UI & history
+            // For voice turns, append recognized transcript to UI, history & debug
             if (!text && eventData?.text) {
               ui.addTranscriptMessage('user', eventData.text);
               conversation.messages.push({ role: 'user', text: eventData.text, ts: new Date().toISOString() });
               saveConversation(conversation);
             }
+            debug.recordTranscript(eventData?.text, eventData?.user_language);
             break;
 
           case 'status':
             if (eventData?.phase === 'thinking') {
               ui.setVoiceState('thinking');
             }
+            break;
+
+          case 'tool':
+            debug.recordTool(eventData);
             break;
 
           case 'products':
@@ -253,32 +308,51 @@ document.addEventListener('DOMContentLoaded', async () => {
               // Update storage and customer profile
               updateProfileFromState(eventData.state);
               saveConversation(conversation);
+              debug.recordState(eventData.state);
             }
             break;
 
           case 'sentence':
-            if (eventData?.text) {
-              assistantTurnText += (assistantTurnText ? ' ' : '') + eventData.text;
-            }
+            clearSlowTimer();
+            debug.recordSentence(eventData);
             if (eventData?.audio_b64) {
               playbackQueue.enqueue(eventData);
             }
             break;
 
           case 'done':
+            clearSlowTimer();
             if (eventData?.assistant_text) {
               ui.addTranscriptMessage('assistant', eventData.assistant_text);
               conversation.messages.push({ role: 'assistant', text: eventData.assistant_text, ts: new Date().toISOString() });
               saveConversation(conversation);
             }
+            debug.finishTurn(eventData);
             ui.setVoiceState('listening');
             break;
 
           case 'error':
+            clearSlowTimer();
             console.warn('Turn error event received:', eventData);
             if (eventData?.code === 'empty_transcript') {
               // False barge-in / noise: resume unplayed sentences
-              playbackQueue.resume();
+              if (playbackQueue.hasUnplayed()) {
+                console.log('False barge-in noise detected; resuming unplayed sentences.');
+                playbackQueue.resume();
+                // Restore assistant message back to full text
+                if (lastFullAssistantText && conversation.messages.length > 0) {
+                  for (let i = conversation.messages.length - 1; i >= 0; i--) {
+                    if (conversation.messages[i].role === 'assistant') {
+                      conversation.messages[i].text = lastFullAssistantText;
+                      break;
+                    }
+                  }
+                  saveConversation(conversation);
+                }
+              } else {
+                const lang = conversation.state.last_user_language === 'te' ? 'te' : 'en';
+                playbackQueue.playFixed('didnt_catch', lang, config?.fixedPhrases);
+              }
             } else if (eventData?.spoken_key) {
               const lang = conversation.state.last_user_language === 'te' ? 'te' : 'en';
               playbackQueue.playFixed(eventData.spoken_key, lang, config?.fixedPhrases);
@@ -288,9 +362,11 @@ document.addEventListener('DOMContentLoaded', async () => {
         }
       });
     } catch (err) {
+      clearSlowTimer();
       console.error('Turn execution error:', err);
       ui.setVoiceState('listening');
     } finally {
+      clearSlowTimer();
       isTurnInProgress = false;
       activeTurnController = null;
 
@@ -303,7 +379,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     }
   }
 
-  // 5. Wire UI interactive events
+  // 8. Wire UI interactive events
   ui.onSendText = (textVal) => {
     handleUtterance({ text: textVal });
   };
@@ -330,6 +406,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   };
 
   ui.onNewConversation = () => {
+    clearSlowTimer();
     playbackQueue.stop();
     clearConversation();
     ui.clearTranscript();
@@ -342,17 +419,33 @@ document.addEventListener('DOMContentLoaded', async () => {
   };
 
   ui.onClearData = () => {
+    clearSlowTimer();
     playbackQueue.stop();
     audioController.destroy();
     clearAllData();
     window.location.reload();
   };
 
-  // 6. Bootstrap sequence
+  // 9. Bootstrap sequence
   const isHealthy = await pollHealth();
   if (isHealthy) {
     config = await fetchConfig();
     settings = getSettings(config?.vad || {});
     initSession();
+
+    // Initialize Settings Controller
+    settingsController = new SettingsController({
+      onSettingsChanged: (updated) => {
+        settings = updated;
+        audioController.speechThreshold = updated.speechThreshold || audioController.speechThreshold;
+        audioController.bargeinThreshold = updated.bargeinThreshold || audioController.bargeinThreshold;
+        playbackQueue.duckVolume = updated.duckVolume || playbackQueue.duckVolume;
+      },
+      onRecalibrate: async () => {
+        await audioController.calibrateNoiseFloor(1500);
+      }
+    });
+
+    debug.setCalibration(audioController.getCalibration());
   }
 });
