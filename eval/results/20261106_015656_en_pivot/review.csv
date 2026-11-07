@@ -1,0 +1,48 @@
+test_id,turn,blind_label,user_message,reply,naturalness_1to5,notes
+TC1,1,A,"Give me one kilo kandipappu, half kilo pesarapappu and a quarter kilo bellam.","
+Done. I have added one kilo of Toor Dal, one pack of Moong Dal which is five hundred grams, and a quarter kilo of loose jaggery. Your current total is two hundred and seventy two point five rupees. Let me know if you would like to adjust anything or if you are ready to place the order.",,
+TC10,1,A,Compare the two five kilo sona masoori rice options.,"
+The Annapurna five kilo bag is 320 rupees, which works out to 64 rupees per kilogram and has a 4.4 star rating. The Sunrise five kilo bag is 295 rupees, or 59 rupees per kilogram, with a 4.0 star rating.",,
+TC10,2,A,"Which is better value per kilo, and what would three of the cheaper one cost? Is it organic?","
+The Sunrise bag is the better value at 59 rupees per kilogram, and three would cost 885 rupees. I do not have information on whether it is organic.",,
+TC10,3,A,Add that.,"
+Three packs of the Sunrise Sona Masoori Rice are now in your cart for 885 rupees.",,
+TC2,1,A,"Add half a dozen eggs, two packets of milk and one tin of sunflower oil.","
+I can add half a dozen eggs and one tin of sunflower oil. For the two milk packets, would you like the 500 ml toned milk at twenty seven rupees or the 1 litre full cream milk at sixty eight rupees?",,
+TC3,1,A,I need rice.,"
+We have Sona Masoori Rice 5 kg from Annapurna for 320 rupees, from Sunrise for 295 rupees, and a 10 kg pack from Annapurna for 610 rupees. There is also Basmati Rice 1 kg for 140 rupees.",,
+TC3,2,A,The cheaper five kilo one.,"
+Done. I added the Sona Masoori Rice 5 kg from Sunrise for 295 rupees to your cart.",,
+TC4,1,A,"Add two kilos of sugar, no wait, make it three kilos.","
+Done. You now have three kilos of sugar in your cart, totaling 144 rupees.",,
+TC5,1,A,Add 1 litre milk and 2 kg onions.,"
+Done. I've added 1 litre of Full Cream Milk and 2 kg of onions to your cart. The total is 148 rupees.",,
+TC5,2,A,Actually remove the milk.,"
+The milk has been removed. You're left with 2 kg of onions for 80 rupees.",,
+TC5,3,A,Put the milk back but make it half a litre.,"
+Done. I've added 500 ml of Toned Milk, so your cart now has the milk and the onions with a total of 107 rupees.",,
+TC6,1,A,Add one kilo of senagapappu.,,,
+TC6,2,A,"Okay, the toor dal then.","
+One kilo of Toor Dal is in your cart for 165 rupees.",,
+TC7,1,A,My budget is 500 rupees.,"
+Got it, your budget is 500 rupees. What would you like to pick up today?",,
+TC7,2,A,Add one 5 kg atta and a litre of groundnut oil.,"
+Done. I've added the 5 kg atta and one litre of groundnut oil. Your cart total is 470 rupees, leaving you with 30 rupees from your 500 rupee budget. Anything else?",,
+TC7,3,A,Add a ghee too.,"
+That ghee is 320 rupees, which would bring your total to 790 rupees, well over your 500 rupee budget. Would you like to skip it or adjust the budget?",,
+TC7,4,A,"Okay, raise my budget to 900 and add it.","
+Done. Your budget is now 900 rupees and the ghee is added. Your cart total is 790 rupees, leaving 110 rupees. Anything else?",,
+TC8,1,A,Call me Anna. I'm vegetarian so never suggest eggs. Please keep your answers short.,"
+Got it Anna. I have noted your preferences and will keep replies short. How can I help with your shopping?",,
+TC8,2,A,What can I have for breakfast?,"
+I have Brown Bread 400 g by BakeHouse at 45 rupees. Want me to search for peanut butter or curd?",,
+TC8,3,A,Anything with more protein?,"
+I have Curd 400 g at 40 rupees, Toned Milk 500 ml at 27 rupees, and Full Cream Milk 1 L at 68 rupees. These are your best protein choices.",,
+TC9,1,A,Yes.,"
+You have Sona Masoori Rice 5 kg and Iodized Salt 1 kg in your cart, totaling 342 rupees. Please confirm this order.",,
+TC9,2,A,Place the order.,"
+Done. Your order for 342 rupees is placed.",,
+TC9,3,A,"Wait, change the rice to the 10 kg one.","
+Your order has already been placed, so it cannot be changed. Would you like to place a new order for the 10 kg Sona Masoori Rice instead?",,
+TC9,4,A,"Yes, go ahead.","
+Your new cart has Sona Masoori Rice 10 kg and Iodized Salt 1 kg, totaling 632 rupees. Shall I confirm this order?",,

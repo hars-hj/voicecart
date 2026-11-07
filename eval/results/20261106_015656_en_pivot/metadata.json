@@ -1,0 +1,26 @@
+{
+  "timestamp": "20261106_015656",
+  "mode": "en_pivot",
+  "tests_file": "C:\\projects\\voice shopping agent\\eval\\data\\tests.yaml",
+  "prompt_file": "C:\\projects\\voice shopping agent\\eval\\config\\system_prompt.txt",
+  "models": [
+    "sarvam_105b_base"
+  ],
+  "models_config": {
+    "sarvam_105b_base": {
+      "name": "Sarvam 105B Base",
+      "provider": "sarvam",
+      "model_id": "sarvam-105b",
+      "env_override_key": "SARVAM_BASE_MODEL_OVERRIDE",
+      "params": {
+        "temperature": 0.3,
+        "reasoning_effort": null,
+        "max_output_tokens": 1024
+      }
+    }
+  },
+  "tests_count": 10,
+  "repeats": 1,
+  "total_runs": 10,
+  "seed": null
+}

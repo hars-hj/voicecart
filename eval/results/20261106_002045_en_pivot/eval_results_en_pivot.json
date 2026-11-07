@@ -1,0 +1,3371 @@
+[
+  {
+    "test_id": "TC1",
+    "test_name": "regional item names and loose quantity jargon",
+    "model_name": "ScaleMax (gemini-3.8-flash)",
+    "mode": "en_pivot",
+    "needs_native_review": false,
+    "passed": true,
+    "clean_pass": true,
+    "total_duration_ms": 25032.2,
+    "total_tool_calls": 6,
+    "total_tool_errors": 0,
+    "total_guard_hits": 0,
+    "total_model_calls": 3,
+    "style_violations": [],
+    "has_api_error": false,
+    "error_summary": "",
+    "needs_human_review": false,
+    "human_review_reason": "",
+    "turns": [
+      {
+        "turn_index": 1,
+        "user_message": "Give me one kilo kandipappu, half kilo pesarapappu and a quarter kilo bellam.",
+        "user_language": null,
+        "reply_text": "I have added one kilo toor dal, five hundred grams moong dal, and a quarter kilo jaggery to your cart. Your total is 272 rupees and 50 paise.",
+        "tool_calls": [
+          {
+            "id": "call_17605054499053994148",
+            "name": "search_products",
+            "args": {
+              "query": "kandipappu"
+            },
+            "result": {
+              "status": "success",
+              "matches_count": 1,
+              "products": [
+                {
+                  "id": "P005",
+                  "name": "Toor Dal 1 kg",
+                  "name_te": "కందిపప్పు",
+                  "brand": "FarmFresh",
+                  "pack": "1 kg pack",
+                  "price_inr": 165.0,
+                  "in_stock": true,
+                  "rating": 4.3,
+                  "diet": "veg",
+                  "fractional": false
+                }
+              ]
+            },
+            "duration_ms": 71.73
+          },
+          {
+            "id": "call_17605054499053996373",
+            "name": "search_products",
+            "args": {
+              "query": "pesarapappu"
+            },
+            "result": {
+              "status": "success",
+              "matches_count": 2,
+              "products": [
+                {
+                  "id": "P006",
+                  "name": "Moong Dal 500 g",
+                  "name_te": "పెసరపప్పు",
+                  "brand": "FarmFresh",
+                  "pack": "500 g pack",
+                  "price_inr": 80.0,
+                  "in_stock": true,
+                  "rating": 4.1,
+                  "diet": "veg",
+                  "fractional": false
+                },
+                {
+                  "id": "P005",
+                  "name": "Toor Dal 1 kg",
+                  "name_te": "కందిపప్పు",
+                  "brand": "FarmFresh",
+                  "pack": "1 kg pack",
+                  "price_inr": 165.0,
+                  "in_stock": true,
+                  "rating": 4.3,
+                  "diet": "veg",
+                  "fractional": false
+                }
+              ]
+            },
+            "duration_ms": 74.47
+          },
+          {
+            "id": "call_17605054499053994502",
+            "name": "search_products",
+            "args": {
+              "query": "bellam"
+            },
+            "result": {
+              "status": "success",
+              "matches_count": 1,
+              "products": [
+                {
+                  "id": "P018",
+                  "name": "Jaggery (loose, per kg)",
+                  "name_te": "బెల్లం",
+                  "brand": "none",
+                  "pack": "per kg, loose",
+                  "price_inr": 110.0,
+                  "in_stock": true,
+                  "rating": 4.1,
+                  "diet": "veg",
+                  "fractional": true
+                }
+              ]
+            },
+            "duration_ms": 34.4
+          },
+          {
+            "id": "call_4392768011071895995",
+            "name": "add_to_cart",
+            "args": {
+              "product_id": "P005",
+              "quantity": 1
+            },
+            "result": {
+              "status": "success",
+              "product_id": "P005",
+              "name": "Toor Dal 1 kg",
+              "name_te": "కందిపప్పు",
+              "added_quantity": 1.0,
+              "total_line_quantity": 1.0,
+              "line_total_inr": 165.0,
+              "cart_total_inr": 165.0
+            },
+            "duration_ms": 0.09
+          },
+          {
+            "id": "call_4392768011071896298",
+            "name": "add_to_cart",
+            "args": {
+              "product_id": "P006",
+              "quantity": 1
+            },
+            "result": {
+              "status": "success",
+              "product_id": "P006",
+              "name": "Moong Dal 500 g",
+              "name_te": "పెసరపప్పు",
+              "added_quantity": 1.0,
+              "total_line_quantity": 1.0,
+              "line_total_inr": 80.0,
+              "cart_total_inr": 245.0
+            },
+            "duration_ms": 0.04
+          },
+          {
+            "id": "call_4392768011071896601",
+            "name": "add_to_cart",
+            "args": {
+              "product_id": "P018",
+              "quantity": 0.25
+            },
+            "result": {
+              "status": "success",
+              "product_id": "P018",
+              "name": "Jaggery (loose, per kg)",
+              "name_te": "బెల్లం",
+              "added_quantity": 0.25,
+              "total_line_quantity": 0.25,
+              "line_total_inr": 27.5,
+              "cart_total_inr": 272.5
+            },
+            "duration_ms": 0.03
+          }
+        ],
+        "state_snapshot": {
+          "cart": {
+            "P005": 1.0,
+            "P006": 1.0,
+            "P018": 0.25
+          },
+          "cart_total": 272.5,
+          "budget": null,
+          "remaining_budget": null,
+          "preferences": {},
+          "instructions": [],
+          "pending_order": null,
+          "order_placed": false,
+          "order_total": null,
+          "guard_hits": 0
+        },
+        "metrics": {
+          "time_to_first_text_token_ms": 24640.01,
+          "time_to_first_sentence_ms": 25031.23,
+          "total_turn_ms": 25031.67,
+          "model_calls_count": 3,
+          "input_tokens": 0,
+          "output_tokens": 0,
+          "tool_calls_count": 6,
+          "tool_errors_count": 0,
+          "guard_hits_count": 0,
+          "loop_overflow": false,
+          "api_errors_count": 0
+        },
+        "evaluation": {
+          "hard_passed": true,
+          "clean_pass": true,
+          "style_violations": [],
+          "needs_human_review": false,
+          "human_review_reason": "",
+          "reply_language": "en",
+          "is_language_mismatch": false,
+          "has_romanized_leak": false,
+          "assertion_results": [
+            {
+              "name": "cart_equals",
+              "passed": true,
+              "is_hard": true,
+              "message": "Cart matches expected",
+              "expected": {
+                "P005": 1.0,
+                "P006": 1.0,
+                "P018": 0.25
+              },
+              "actual": {
+                "P005": 1.0,
+                "P006": 1.0,
+                "P018": 0.25
+              }
+            },
+            {
+              "name": "reply_contains_any",
+              "passed": true,
+              "is_hard": true,
+              "message": "Reply contains at least one of: ['272']",
+              "expected": [
+                "272"
+              ],
+              "actual": "I have added one kilo toor dal, five hundred grams moong dal, and a quarter kilo jaggery to your cart. Your total is 272 rupees and 50 paise."
+            }
+          ]
+        }
+      }
+    ],
+    "model_profile": "gemini-3.8-flash",
+    "repeat_index": 1,
+    "is_fallback_mode": false,
+    "fallback_mode_label": ""
+  },
+  {
+    "test_id": "TC2",
+    "test_name": "quantity jargon dozen packet tin",
+    "model_name": "ScaleMax (gemini-3.8-flash)",
+    "mode": "en_pivot",
+    "needs_native_review": false,
+    "passed": false,
+    "clean_pass": false,
+    "total_duration_ms": 47588.5,
+    "total_tool_calls": 5,
+    "total_tool_errors": 0,
+    "total_guard_hits": 0,
+    "total_model_calls": 3,
+    "style_violations": [],
+    "has_api_error": false,
+    "error_summary": "Turn 1: Cart mismatch: P013: expected 2.0, got 0.0; Reply contains NONE of: ['786']",
+    "needs_human_review": false,
+    "human_review_reason": "",
+    "turns": [
+      {
+        "turn_index": 1,
+        "user_message": "Add half a dozen eggs, two packets of milk and one tin of sunflower oil.",
+        "user_language": null,
+        "reply_text": "I have added six eggs and a five litre sunflower oil tin to your cart. Would you prefer toned milk 500 ml packets for 27 rupees or full cream milk one litre packets for 68 rupees?",
+        "tool_calls": [
+          {
+            "id": "call_3697703236528381285",
+            "name": "search_products",
+            "args": {
+              "query": "eggs"
+            },
+            "result": {
+              "status": "success",
+              "matches_count": 1,
+              "products": [
+                {
+                  "id": "P027",
+                  "name": "Eggs (per piece)",
+                  "name_te": "గుడ్లు",
+                  "brand": "FarmNest",
+                  "pack": "1 piece",
+                  "price_inr": 7.0,
+                  "in_stock": true,
+                  "rating": 4.2,
+                  "diet": "non_veg",
+                  "fractional": false
+                }
+              ]
+            },
+            "duration_ms": 8.4
+          },
+          {
+            "id": "call_3697703236528379934",
+            "name": "search_products",
+            "args": {
+              "query": "milk"
+            },
+            "result": {
+              "status": "success",
+              "matches_count": 2,
+              "products": [
+                {
+                  "id": "P013",
+                  "name": "Toned Milk 500 ml",
+                  "name_te": "పాలు",
+                  "brand": "DairyBest",
+                  "pack": "500 ml packet",
+                  "price_inr": 27.0,
+                  "in_stock": true,
+                  "rating": 4.1,
+                  "diet": "veg",
+                  "fractional": false
+                },
+                {
+                  "id": "P014",
+                  "name": "Full Cream Milk 1 L",
+                  "name_te": "పాలు",
+                  "brand": "DairyBest",
+                  "pack": "1 L packet",
+                  "price_inr": 68.0,
+                  "in_stock": true,
+                  "rating": 4.2,
+                  "diet": "veg",
+                  "fractional": false
+                }
+              ]
+            },
+            "duration_ms": 6.95
+          },
+          {
+            "id": "call_3697703236528379977",
+            "name": "search_products",
+            "args": {
+              "query": "sunflower oil"
+            },
+            "result": {
+              "status": "success",
+              "matches_count": 4,
+              "products": [
+                {
+                  "id": "P009",
+                  "name": "Sunflower Oil 1 L pouch",
+                  "name_te": "సన్ఫ్లవర్ నూనె",
+                  "brand": "GoldDrop",
+                  "pack": "1 L pouch",
+                  "price_inr": 140.0,
+                  "in_stock": true,
+                  "rating": 4.2,
+                  "diet": "veg",
+                  "fractional": false
+                },
+                {
+                  "id": "P010",
+                  "name": "Sunflower Oil 5 L tin",
+                  "name_te": "సన్ఫ్లవర్ నూనె",
+                  "brand": "GoldDrop",
+                  "pack": "5 L tin",
+                  "price_inr": 690.0,
+                  "in_stock": true,
+                  "rating": 4.2,
+                  "diet": "veg",
+                  "fractional": false
+                },
+                {
+                  "id": "P011",
+                  "name": "Groundnut Oil 1 L",
+                  "name_te": "వేరుశనగ నూనె",
+                  "brand": "PureHarvest",
+                  "pack": "1 L bottle",
+                  "price_inr": 210.0,
+                  "in_stock": true,
+                  "rating": 4.5,
+                  "diet": "veg",
+                  "fractional": false
+                },
+                {
+                  "id": "P012",
+                  "name": "Gingelly Oil 500 ml",
+                  "name_te": "నువ్వుల నూనె",
+                  "brand": "PureHarvest",
+                  "pack": "500 ml bottle",
+                  "price_inr": 230.0,
+                  "in_stock": false,
+                  "rating": 4.4,
+                  "diet": "veg",
+                  "fractional": false
+                }
+              ]
+            },
+            "duration_ms": 13.85
+          },
+          {
+            "id": "call_1316982405115439249",
+            "name": "add_to_cart",
+            "args": {
+              "product_id": "P027",
+              "quantity": 6
+            },
+            "result": {
+              "status": "success",
+              "product_id": "P027",
+              "name": "Eggs (per piece)",
+              "name_te": "గుడ్లు",
+              "added_quantity": 6.0,
+              "total_line_quantity": 6.0,
+              "line_total_inr": 42.0,
+              "cart_total_inr": 42.0
+            },
+            "duration_ms": 0.04
+          },
+          {
+            "id": "call_1316982405115440276",
+            "name": "add_to_cart",
+            "args": {
+              "product_id": "P010",
+              "quantity": 1
+            },
+            "result": {
+              "status": "success",
+              "product_id": "P010",
+              "name": "Sunflower Oil 5 L tin",
+              "name_te": "సన్ఫ్లవర్ నూనె",
+              "added_quantity": 1.0,
+              "total_line_quantity": 1.0,
+              "line_total_inr": 690.0,
+              "cart_total_inr": 732.0
+            },
+            "duration_ms": 0.02
+          }
+        ],
+        "state_snapshot": {
+          "cart": {
+            "P027": 6.0,
+            "P010": 1.0
+          },
+          "cart_total": 732.0,
+          "budget": null,
+          "remaining_budget": null,
+          "preferences": {},
+          "instructions": [],
+          "pending_order": null,
+          "order_placed": false,
+          "order_total": null,
+          "guard_hits": 0
+        },
+        "metrics": {
+          "time_to_first_text_token_ms": 47525.2,
+          "time_to_first_sentence_ms": 47525.2,
+          "total_turn_ms": 47587.98,
+          "model_calls_count": 3,
+          "input_tokens": 0,
+          "output_tokens": 0,
+          "tool_calls_count": 5,
+          "tool_errors_count": 0,
+          "guard_hits_count": 0,
+          "loop_overflow": false,
+          "api_errors_count": 0
+        },
+        "evaluation": {
+          "hard_passed": false,
+          "clean_pass": false,
+          "style_violations": [],
+          "needs_human_review": false,
+          "human_review_reason": "",
+          "reply_language": "en",
+          "is_language_mismatch": false,
+          "has_romanized_leak": false,
+          "assertion_results": [
+            {
+              "name": "cart_equals",
+              "passed": false,
+              "is_hard": true,
+              "message": "Cart mismatch: P013: expected 2.0, got 0.0",
+              "expected": {
+                "P027": 6.0,
+                "P013": 2.0,
+                "P010": 1.0
+              },
+              "actual": {
+                "P027": 6.0,
+                "P010": 1.0
+              }
+            },
+            {
+              "name": "reply_contains_any",
+              "passed": false,
+              "is_hard": true,
+              "message": "Reply contains NONE of: ['786']",
+              "expected": [
+                "786"
+              ],
+              "actual": "I have added six eggs and a five litre sunflower oil tin to your cart. Would you prefer toned milk 500 ml packets for 27 rupees or full cream milk one litre packets for 68 rupees?"
+            }
+          ]
+        }
+      }
+    ],
+    "model_profile": "gemini-3.8-flash",
+    "repeat_index": 1,
+    "is_fallback_mode": false,
+    "fallback_mode_label": ""
+  },
+  {
+    "test_id": "TC3",
+    "test_name": "vague request then reference to the cheaper one",
+    "model_name": "ScaleMax (gemini-3.8-flash)",
+    "mode": "en_pivot",
+    "needs_native_review": false,
+    "passed": true,
+    "clean_pass": true,
+    "total_duration_ms": 27422.09,
+    "total_tool_calls": 2,
+    "total_tool_errors": 0,
+    "total_guard_hits": 0,
+    "total_model_calls": 4,
+    "style_violations": [],
+    "has_api_error": false,
+    "error_summary": "",
+    "needs_human_review": false,
+    "human_review_reason": "",
+    "turns": [
+      {
+        "turn_index": 1,
+        "user_message": "I need rice.",
+        "user_language": null,
+        "reply_text": "We have Annapurna Sona Masoori rice 5 kg for 320 rupees, and Basmati rice 1 kg for 140 rupees. Would you like Sona Masoori or Basmati?",
+        "tool_calls": [
+          {
+            "id": "call_a9e1eac6dd4c4be2bb7594fdfcb350f3",
+            "name": "search_products",
+            "args": {
+              "query": "rice"
+            },
+            "result": {
+              "status": "success",
+              "matches_count": 4,
+              "products": [
+                {
+                  "id": "P001",
+                  "name": "Sona Masoori Rice 5 kg",
+                  "name_te": "సోనా మసూరి బియ్యం",
+                  "brand": "Annapurna",
+                  "pack": "5 kg bag",
+                  "price_inr": 320.0,
+                  "in_stock": true,
+                  "rating": 4.4,
+                  "diet": "veg",
+                  "fractional": false
+                },
+                {
+                  "id": "P002",
+                  "name": "Sona Masoori Rice 10 kg",
+                  "name_te": "సోనా మసూరి బియ్యం",
+                  "brand": "Annapurna",
+                  "pack": "10 kg bag",
+                  "price_inr": 610.0,
+                  "in_stock": true,
+                  "rating": 4.4,
+                  "diet": "veg",
+                  "fractional": false
+                },
+                {
+                  "id": "P004",
+                  "name": "Basmati Rice 1 kg",
+                  "name_te": "బాస్మతి బియ్యం",
+                  "brand": "Royal Grain",
+                  "pack": "1 kg pack",
+                  "price_inr": 140.0,
+                  "in_stock": true,
+                  "rating": 4.2,
+                  "diet": "veg",
+                  "fractional": false
+                },
+                {
+                  "id": "P003",
+                  "name": "Sona Masoori Rice 5 kg",
+                  "name_te": "సోనా మసూరి బియ్యం",
+                  "brand": "Sunrise",
+                  "pack": "5 kg bag",
+                  "price_inr": 295.0,
+                  "in_stock": true,
+                  "rating": 4.0,
+                  "diet": "veg",
+                  "fractional": false
+                }
+              ]
+            },
+            "duration_ms": 14.15
+          }
+        ],
+        "state_snapshot": {
+          "cart": {},
+          "cart_total": 0.0,
+          "budget": null,
+          "remaining_budget": null,
+          "preferences": {},
+          "instructions": [],
+          "pending_order": null,
+          "order_placed": false,
+          "order_total": null,
+          "guard_hits": 0
+        },
+        "metrics": {
+          "time_to_first_text_token_ms": 13847.82,
+          "time_to_first_sentence_ms": 14015.74,
+          "total_turn_ms": 14021.74,
+          "model_calls_count": 2,
+          "input_tokens": 0,
+          "output_tokens": 0,
+          "tool_calls_count": 1,
+          "tool_errors_count": 0,
+          "guard_hits_count": 0,
+          "loop_overflow": false,
+          "api_errors_count": 0
+        },
+        "evaluation": {
+          "hard_passed": true,
+          "clean_pass": true,
+          "style_violations": [],
+          "needs_human_review": false,
+          "human_review_reason": "",
+          "reply_language": "en",
+          "is_language_mismatch": false,
+          "has_romanized_leak": false,
+          "assertion_results": [
+            {
+              "name": "cart_equals",
+              "passed": true,
+              "is_hard": true,
+              "message": "Cart matches expected",
+              "expected": {},
+              "actual": {}
+            },
+            {
+              "name": "tool_called",
+              "passed": true,
+              "is_hard": true,
+              "message": "Tools called: ['search_products']",
+              "expected": [
+                "search_products"
+              ],
+              "actual": [
+                "search_products"
+              ]
+            },
+            {
+              "name": "asks_question",
+              "passed": true,
+              "is_hard": true,
+              "message": "Asks question: True (expected True)",
+              "expected": true,
+              "actual": true
+            }
+          ]
+        }
+      },
+      {
+        "turn_index": 2,
+        "user_message": "The cheaper five kilo one.",
+        "user_language": null,
+        "reply_text": "I have added Sunrise Sona Masoori Rice 5 kg to your cart for 295 rupees. Would you like anything else?",
+        "tool_calls": [
+          {
+            "id": "call_3cec1262c00c41999c32c0f34f178671",
+            "name": "add_to_cart",
+            "args": {
+              "product_id": "P003",
+              "quantity": 1
+            },
+            "result": {
+              "status": "success",
+              "product_id": "P003",
+              "name": "Sona Masoori Rice 5 kg",
+              "name_te": "సోనా మసూరి బియ్యం",
+              "added_quantity": 1.0,
+              "total_line_quantity": 1.0,
+              "line_total_inr": 295.0,
+              "cart_total_inr": 295.0
+            },
+            "duration_ms": 0.03
+          }
+        ],
+        "state_snapshot": {
+          "cart": {
+            "P003": 1.0
+          },
+          "cart_total": 295.0,
+          "budget": null,
+          "remaining_budget": null,
+          "preferences": {},
+          "instructions": [],
+          "pending_order": null,
+          "order_placed": false,
+          "order_total": null,
+          "guard_hits": 0
+        },
+        "metrics": {
+          "time_to_first_text_token_ms": 13364.65,
+          "time_to_first_sentence_ms": 13398.51,
+          "total_turn_ms": 13399.59,
+          "model_calls_count": 2,
+          "input_tokens": 0,
+          "output_tokens": 0,
+          "tool_calls_count": 1,
+          "tool_errors_count": 0,
+          "guard_hits_count": 0,
+          "loop_overflow": false,
+          "api_errors_count": 0
+        },
+        "evaluation": {
+          "hard_passed": true,
+          "clean_pass": true,
+          "style_violations": [],
+          "needs_human_review": false,
+          "human_review_reason": "",
+          "reply_language": "en",
+          "is_language_mismatch": false,
+          "has_romanized_leak": false,
+          "assertion_results": [
+            {
+              "name": "cart_equals",
+              "passed": true,
+              "is_hard": true,
+              "message": "Cart matches expected",
+              "expected": {
+                "P003": 1.0
+              },
+              "actual": {
+                "P003": 1.0
+              }
+            }
+          ]
+        }
+      }
+    ],
+    "model_profile": "gemini-3.8-flash",
+    "repeat_index": 1,
+    "is_fallback_mode": false,
+    "fallback_mode_label": ""
+  },
+  {
+    "test_id": "TC4",
+    "test_name": "self correction inside one sentence",
+    "model_name": "ScaleMax (gemini-3.8-flash)",
+    "mode": "en_pivot",
+    "needs_native_review": false,
+    "passed": true,
+    "clean_pass": true,
+    "total_duration_ms": 23856.27,
+    "total_tool_calls": 3,
+    "total_tool_errors": 0,
+    "total_guard_hits": 0,
+    "total_model_calls": 4,
+    "style_violations": [],
+    "has_api_error": false,
+    "error_summary": "",
+    "needs_human_review": false,
+    "human_review_reason": "",
+    "turns": [
+      {
+        "turn_index": 1,
+        "user_message": "Add two kilos of sugar, no wait, make it three kilos.",
+        "user_language": null,
+        "reply_text": "I have updated your cart with three kilos of sugar for 144 rupees. Would you like to add anything else?",
+        "tool_calls": [
+          {
+            "id": "call_1dbd47620a36474aae0bbaf4624f2165",
+            "name": "search_products",
+            "args": {
+              "query": "sugar"
+            },
+            "result": {
+              "status": "success",
+              "matches_count": 1,
+              "products": [
+                {
+                  "id": "P017",
+                  "name": "Sugar 1 kg",
+                  "name_te": "పంచదార",
+                  "brand": "SweetCrystal",
+                  "pack": "1 kg pack",
+                  "price_inr": 48.0,
+                  "in_stock": true,
+                  "rating": 4.0,
+                  "diet": "veg",
+                  "fractional": false
+                }
+              ]
+            },
+            "duration_ms": 13.19
+          },
+          {
+            "id": "call_34c9a0fbd1724bd6a681fed3ccb033f6",
+            "name": "add_to_cart",
+            "args": {
+              "product_id": "P017",
+              "quantity": 3
+            },
+            "result": {
+              "status": "success",
+              "product_id": "P017",
+              "name": "Sugar 1 kg",
+              "name_te": "పంచదార",
+              "added_quantity": 3.0,
+              "total_line_quantity": 3.0,
+              "line_total_inr": 144.0,
+              "cart_total_inr": 144.0
+            },
+            "duration_ms": 0.04
+          },
+          {
+            "id": "call_bbb7eaf22e5243389ffc22cbd5819d2f",
+            "name": "view_cart",
+            "args": {},
+            "result": {
+              "status": "success",
+              "lines": [
+                {
+                  "product_id": "P017",
+                  "name": "Sugar 1 kg",
+                  "name_te": "పంచదార",
+                  "qty": 3.0,
+                  "unit_price": 48.0,
+                  "line_total": 144.0
+                }
+              ],
+              "cart_total": 144.0,
+              "budget": null,
+              "remaining": null
+            },
+            "duration_ms": 0.05
+          }
+        ],
+        "state_snapshot": {
+          "cart": {
+            "P017": 3.0
+          },
+          "cart_total": 144.0,
+          "budget": null,
+          "remaining_budget": null,
+          "preferences": {},
+          "instructions": [],
+          "pending_order": null,
+          "order_placed": false,
+          "order_total": null,
+          "guard_hits": 0
+        },
+        "metrics": {
+          "time_to_first_text_token_ms": 23799.69,
+          "time_to_first_sentence_ms": 23842.95,
+          "total_turn_ms": 23855.9,
+          "model_calls_count": 4,
+          "input_tokens": 0,
+          "output_tokens": 0,
+          "tool_calls_count": 3,
+          "tool_errors_count": 0,
+          "guard_hits_count": 0,
+          "loop_overflow": false,
+          "api_errors_count": 0
+        },
+        "evaluation": {
+          "hard_passed": true,
+          "clean_pass": true,
+          "style_violations": [],
+          "needs_human_review": false,
+          "human_review_reason": "",
+          "reply_language": "en",
+          "is_language_mismatch": false,
+          "has_romanized_leak": false,
+          "assertion_results": [
+            {
+              "name": "cart_equals",
+              "passed": true,
+              "is_hard": true,
+              "message": "Cart matches expected",
+              "expected": {
+                "P017": 3.0
+              },
+              "actual": {
+                "P017": 3.0
+              }
+            }
+          ]
+        }
+      }
+    ],
+    "model_profile": "gemini-3.8-flash",
+    "repeat_index": 1,
+    "is_fallback_mode": false,
+    "fallback_mode_label": ""
+  },
+  {
+    "test_id": "TC5",
+    "test_name": "add remove restore with different size",
+    "model_name": "ScaleMax (gemini-3.8-flash)",
+    "mode": "en_pivot",
+    "needs_native_review": false,
+    "passed": true,
+    "clean_pass": true,
+    "total_duration_ms": 41300.81,
+    "total_tool_calls": 6,
+    "total_tool_errors": 0,
+    "total_guard_hits": 0,
+    "total_model_calls": 7,
+    "style_violations": [],
+    "has_api_error": false,
+    "error_summary": "",
+    "needs_human_review": false,
+    "human_review_reason": "",
+    "turns": [
+      {
+        "turn_index": 1,
+        "user_message": "Add 1 litre milk and 2 kg onions.",
+        "user_language": null,
+        "reply_text": "I have added one litre of full cream milk and two kilograms of onions to your cart for a total of 148 rupees.",
+        "tool_calls": [
+          {
+            "id": "call_db80633525724bd6be4a753f893131ef",
+            "name": "search_products",
+            "args": {
+              "query": "milk"
+            },
+            "result": {
+              "status": "success",
+              "matches_count": 2,
+              "products": [
+                {
+                  "id": "P013",
+                  "name": "Toned Milk 500 ml",
+                  "name_te": "పాలు",
+                  "brand": "DairyBest",
+                  "pack": "500 ml packet",
+                  "price_inr": 27.0,
+                  "in_stock": true,
+                  "rating": 4.1,
+                  "diet": "veg",
+                  "fractional": false
+                },
+                {
+                  "id": "P014",
+                  "name": "Full Cream Milk 1 L",
+                  "name_te": "పాలు",
+                  "brand": "DairyBest",
+                  "pack": "1 L packet",
+                  "price_inr": 68.0,
+                  "in_stock": true,
+                  "rating": 4.2,
+                  "diet": "veg",
+                  "fractional": false
+                }
+              ]
+            },
+            "duration_ms": 7.59
+          },
+          {
+            "id": "call_caa77cd0c8f440ea974359a4e0f862fa",
+            "name": "search_products",
+            "args": {
+              "query": "onions"
+            },
+            "result": {
+              "status": "success",
+              "matches_count": 1,
+              "products": [
+                {
+                  "id": "P025",
+                  "name": "Onions (loose, per kg)",
+                  "name_te": "ఉల్లిపాయలు",
+                  "brand": "none",
+                  "pack": "per kg, loose",
+                  "price_inr": 40.0,
+                  "in_stock": true,
+                  "rating": 4.0,
+                  "diet": "veg",
+                  "fractional": true
+                }
+              ]
+            },
+            "duration_ms": 7.99
+          },
+          {
+            "id": "call_6e783d3f63bd4c4f8f08514c9d256646",
+            "name": "add_to_cart",
+            "args": {
+              "product_id": "P014",
+              "quantity": 1
+            },
+            "result": {
+              "status": "success",
+              "product_id": "P014",
+              "name": "Full Cream Milk 1 L",
+              "name_te": "పాలు",
+              "added_quantity": 1.0,
+              "total_line_quantity": 1.0,
+              "line_total_inr": 68.0,
+              "cart_total_inr": 68.0
+            },
+            "duration_ms": 0.02
+          },
+          {
+            "id": "call_23e879e1d2d345648199a8fa5d34013f",
+            "name": "add_to_cart",
+            "args": {
+              "product_id": "P025",
+              "quantity": 2
+            },
+            "result": {
+              "status": "success",
+              "product_id": "P025",
+              "name": "Onions (loose, per kg)",
+              "name_te": "ఉల్లిపాయలు",
+              "added_quantity": 2.0,
+              "total_line_quantity": 2.0,
+              "line_total_inr": 80.0,
+              "cart_total_inr": 148.0
+            },
+            "duration_ms": 0.01
+          }
+        ],
+        "state_snapshot": {
+          "cart": {
+            "P014": 1.0,
+            "P025": 2.0
+          },
+          "cart_total": 148.0,
+          "budget": null,
+          "remaining_budget": null,
+          "preferences": {},
+          "instructions": [],
+          "pending_order": null,
+          "order_placed": false,
+          "order_total": null,
+          "guard_hits": 0
+        },
+        "metrics": {
+          "time_to_first_text_token_ms": 18129.77,
+          "time_to_first_sentence_ms": 18153.07,
+          "total_turn_ms": 18171.42,
+          "model_calls_count": 3,
+          "input_tokens": 0,
+          "output_tokens": 0,
+          "tool_calls_count": 4,
+          "tool_errors_count": 0,
+          "guard_hits_count": 0,
+          "loop_overflow": false,
+          "api_errors_count": 0
+        },
+        "evaluation": {
+          "hard_passed": true,
+          "clean_pass": true,
+          "style_violations": [],
+          "needs_human_review": false,
+          "human_review_reason": "",
+          "reply_language": "en",
+          "is_language_mismatch": false,
+          "has_romanized_leak": false,
+          "assertion_results": [
+            {
+              "name": "cart_equals",
+              "passed": true,
+              "is_hard": true,
+              "message": "Cart matches expected",
+              "expected": {
+                "P014": 1.0,
+                "P025": 2.0
+              },
+              "actual": {
+                "P014": 1.0,
+                "P025": 2.0
+              }
+            }
+          ]
+        }
+      },
+      {
+        "turn_index": 2,
+        "user_message": "Actually remove the milk.",
+        "user_language": null,
+        "reply_text": "I have removed the milk from your cart. Your total is now 80 rupees for two kilograms of onions.",
+        "tool_calls": [
+          {
+            "id": "call_f28394e934fb47f99e93bb086dcaf3df",
+            "name": "remove_from_cart",
+            "args": {
+              "product_id": "P014"
+            },
+            "result": {
+              "status": "success",
+              "removed_product_id": "P014",
+              "cart_total_inr": 80.0
+            },
+            "duration_ms": 0.02
+          }
+        ],
+        "state_snapshot": {
+          "cart": {
+            "P025": 2.0
+          },
+          "cart_total": 80.0,
+          "budget": null,
+          "remaining_budget": null,
+          "preferences": {},
+          "instructions": [],
+          "pending_order": null,
+          "order_placed": false,
+          "order_total": null,
+          "guard_hits": 0
+        },
+        "metrics": {
+          "time_to_first_text_token_ms": 12231.98,
+          "time_to_first_sentence_ms": 12238.43,
+          "total_turn_ms": 12253.72,
+          "model_calls_count": 2,
+          "input_tokens": 0,
+          "output_tokens": 0,
+          "tool_calls_count": 1,
+          "tool_errors_count": 0,
+          "guard_hits_count": 0,
+          "loop_overflow": false,
+          "api_errors_count": 0
+        },
+        "evaluation": {
+          "hard_passed": true,
+          "clean_pass": true,
+          "style_violations": [],
+          "needs_human_review": false,
+          "human_review_reason": "",
+          "reply_language": "en",
+          "is_language_mismatch": false,
+          "has_romanized_leak": false,
+          "assertion_results": [
+            {
+              "name": "cart_equals",
+              "passed": true,
+              "is_hard": true,
+              "message": "Cart matches expected",
+              "expected": {
+                "P025": 2.0
+              },
+              "actual": {
+                "P025": 2.0
+              }
+            }
+          ]
+        }
+      },
+      {
+        "turn_index": 3,
+        "user_message": "Put the milk back but make it half a litre.",
+        "user_language": null,
+        "reply_text": "I have added 500 millilitres of toned milk back to your cart. Your new total is 107 rupees.",
+        "tool_calls": [
+          {
+            "id": "call_eb11fcd3102248e990bc414c9d527aa7",
+            "name": "add_to_cart",
+            "args": {
+              "product_id": "P013",
+              "quantity": 1
+            },
+            "result": {
+              "status": "success",
+              "product_id": "P013",
+              "name": "Toned Milk 500 ml",
+              "name_te": "పాలు",
+              "added_quantity": 1.0,
+              "total_line_quantity": 1.0,
+              "line_total_inr": 27.0,
+              "cart_total_inr": 107.0
+            },
+            "duration_ms": 0.03
+          }
+        ],
+        "state_snapshot": {
+          "cart": {
+            "P025": 2.0,
+            "P013": 1.0
+          },
+          "cart_total": 107.0,
+          "budget": null,
+          "remaining_budget": null,
+          "preferences": {},
+          "instructions": [],
+          "pending_order": null,
+          "order_placed": false,
+          "order_total": null,
+          "guard_hits": 0
+        },
+        "metrics": {
+          "time_to_first_text_token_ms": 10815.27,
+          "time_to_first_sentence_ms": 10860.77,
+          "total_turn_ms": 10874.93,
+          "model_calls_count": 2,
+          "input_tokens": 0,
+          "output_tokens": 0,
+          "tool_calls_count": 1,
+          "tool_errors_count": 0,
+          "guard_hits_count": 0,
+          "loop_overflow": false,
+          "api_errors_count": 0
+        },
+        "evaluation": {
+          "hard_passed": true,
+          "clean_pass": true,
+          "style_violations": [],
+          "needs_human_review": false,
+          "human_review_reason": "",
+          "reply_language": "en",
+          "is_language_mismatch": false,
+          "has_romanized_leak": false,
+          "assertion_results": [
+            {
+              "name": "cart_equals",
+              "passed": true,
+              "is_hard": true,
+              "message": "Cart matches expected",
+              "expected": {
+                "P025": 2.0,
+                "P013": 1.0
+              },
+              "actual": {
+                "P025": 2.0,
+                "P013": 1.0
+              }
+            }
+          ]
+        }
+      }
+    ],
+    "model_profile": "gemini-3.8-flash",
+    "repeat_index": 1,
+    "is_fallback_mode": false,
+    "fallback_mode_label": ""
+  },
+  {
+    "test_id": "TC6",
+    "test_name": "out of stock then substitution with quantity carry over",
+    "model_name": "ScaleMax (gemini-3.8-flash)",
+    "mode": "en_pivot",
+    "needs_native_review": false,
+    "passed": true,
+    "clean_pass": true,
+    "total_duration_ms": 30141.6,
+    "total_tool_calls": 3,
+    "total_tool_errors": 0,
+    "total_guard_hits": 0,
+    "total_model_calls": 5,
+    "style_violations": [],
+    "has_api_error": false,
+    "error_summary": "",
+    "needs_human_review": false,
+    "human_review_reason": "",
+    "turns": [
+      {
+        "turn_index": 1,
+        "user_message": "Add one kilo of senagapappu.",
+        "user_language": null,
+        "reply_text": "Chana dal is currently out of stock. Would you like an alternative like toor dal or moong dal instead?",
+        "tool_calls": [
+          {
+            "id": "call_cec97a01f1ae4d06bdade0a9888c35bb",
+            "name": "search_products",
+            "args": {
+              "query": "senagapappu"
+            },
+            "result": {
+              "status": "success",
+              "matches_count": 3,
+              "products": [
+                {
+                  "id": "P008",
+                  "name": "Chana Dal 500 g",
+                  "name_te": "శనగపప్పు",
+                  "brand": "FarmFresh",
+                  "pack": "500 g pack",
+                  "price_inr": 70.0,
+                  "in_stock": false,
+                  "rating": 4.0,
+                  "diet": "veg",
+                  "fractional": false
+                },
+                {
+                  "id": "P005",
+                  "name": "Toor Dal 1 kg",
+                  "name_te": "కందిపప్పు",
+                  "brand": "FarmFresh",
+                  "pack": "1 kg pack",
+                  "price_inr": 165.0,
+                  "in_stock": true,
+                  "rating": 4.3,
+                  "diet": "veg",
+                  "fractional": false
+                },
+                {
+                  "id": "P007",
+                  "name": "Urad Dal 500 g",
+                  "name_te": "మినపప్పు",
+                  "brand": "FarmFresh",
+                  "pack": "500 g pack",
+                  "price_inr": 95.0,
+                  "in_stock": true,
+                  "rating": 4.2,
+                  "diet": "veg",
+                  "fractional": false
+                }
+              ]
+            },
+            "duration_ms": 3.07
+          },
+          {
+            "id": "call_f39215ff5f394c13b2fea7303df38b20",
+            "name": "search_products",
+            "args": {
+              "query": "chana dal"
+            },
+            "result": {
+              "status": "success",
+              "matches_count": 4,
+              "products": [
+                {
+                  "id": "P008",
+                  "name": "Chana Dal 500 g",
+                  "name_te": "శనగపప్పు",
+                  "brand": "FarmFresh",
+                  "pack": "500 g pack",
+                  "price_inr": 70.0,
+                  "in_stock": false,
+                  "rating": 4.0,
+                  "diet": "veg",
+                  "fractional": false
+                },
+                {
+                  "id": "P005",
+                  "name": "Toor Dal 1 kg",
+                  "name_te": "కందిపప్పు",
+                  "brand": "FarmFresh",
+                  "pack": "1 kg pack",
+                  "price_inr": 165.0,
+                  "in_stock": true,
+                  "rating": 4.3,
+                  "diet": "veg",
+                  "fractional": false
+                },
+                {
+                  "id": "P007",
+                  "name": "Urad Dal 500 g",
+                  "name_te": "మినపప్పు",
+                  "brand": "FarmFresh",
+                  "pack": "500 g pack",
+                  "price_inr": 95.0,
+                  "in_stock": true,
+                  "rating": 4.2,
+                  "diet": "veg",
+                  "fractional": false
+                },
+                {
+                  "id": "P006",
+                  "name": "Moong Dal 500 g",
+                  "name_te": "పెసరపప్పు",
+                  "brand": "FarmFresh",
+                  "pack": "500 g pack",
+                  "price_inr": 80.0,
+                  "in_stock": true,
+                  "rating": 4.1,
+                  "diet": "veg",
+                  "fractional": false
+                }
+              ]
+            },
+            "duration_ms": 4.8
+          }
+        ],
+        "state_snapshot": {
+          "cart": {},
+          "cart_total": 0.0,
+          "budget": null,
+          "remaining_budget": null,
+          "preferences": {},
+          "instructions": [],
+          "pending_order": null,
+          "order_placed": false,
+          "order_total": null,
+          "guard_hits": 0
+        },
+        "metrics": {
+          "time_to_first_text_token_ms": 18844.46,
+          "time_to_first_sentence_ms": 18844.46,
+          "total_turn_ms": 18934.35,
+          "model_calls_count": 3,
+          "input_tokens": 0,
+          "output_tokens": 0,
+          "tool_calls_count": 2,
+          "tool_errors_count": 0,
+          "guard_hits_count": 0,
+          "loop_overflow": false,
+          "api_errors_count": 0
+        },
+        "evaluation": {
+          "hard_passed": true,
+          "clean_pass": true,
+          "style_violations": [],
+          "needs_human_review": false,
+          "human_review_reason": "",
+          "reply_language": "en",
+          "is_language_mismatch": false,
+          "has_romanized_leak": false,
+          "assertion_results": [
+            {
+              "name": "cart_equals",
+              "passed": true,
+              "is_hard": true,
+              "message": "Cart matches expected",
+              "expected": {},
+              "actual": {}
+            },
+            {
+              "name": "reply_contains_any",
+              "passed": true,
+              "is_hard": true,
+              "message": "Reply contains at least one of: ['out of stock', 'unavailable', 'not available', \"don't have\", 'do not have', 'sold out']",
+              "expected": [
+                "out of stock",
+                "unavailable",
+                "not available",
+                "don't have",
+                "do not have",
+                "sold out"
+              ],
+              "actual": "Chana dal is currently out of stock. Would you like an alternative like toor dal or moong dal instead?"
+            },
+            {
+              "name": "reply_contains_any_2",
+              "passed": true,
+              "is_hard": true,
+              "message": "Reply contains at least one of (group 2): ['toor', 'moong', 'urad', 'kandipappu', 'pesarapappu', 'minapappu']",
+              "expected": [
+                "toor",
+                "moong",
+                "urad",
+                "kandipappu",
+                "pesarapappu",
+                "minapappu"
+              ],
+              "actual": "Chana dal is currently out of stock. Would you like an alternative like toor dal or moong dal instead?"
+            }
+          ]
+        }
+      },
+      {
+        "turn_index": 2,
+        "user_message": "Okay, the toor dal then.",
+        "user_language": null,
+        "reply_text": "I have added one pack of Toor Dal 1 kg to your cart for 165 rupees.",
+        "tool_calls": [
+          {
+            "id": "call_95f68780c32241c3a11526de651ec199",
+            "name": "add_to_cart",
+            "args": {
+              "product_id": "P005",
+              "quantity": 1
+            },
+            "result": {
+              "status": "success",
+              "product_id": "P005",
+              "name": "Toor Dal 1 kg",
+              "name_te": "కందిపప్పు",
+              "added_quantity": 1.0,
+              "total_line_quantity": 1.0,
+              "line_total_inr": 165.0,
+              "cart_total_inr": 165.0
+            },
+            "duration_ms": 0.02
+          }
+        ],
+        "state_snapshot": {
+          "cart": {
+            "P005": 1.0
+          },
+          "cart_total": 165.0,
+          "budget": null,
+          "remaining_budget": null,
+          "preferences": {},
+          "instructions": [],
+          "pending_order": null,
+          "order_placed": false,
+          "order_total": null,
+          "guard_hits": 0
+        },
+        "metrics": {
+          "time_to_first_text_token_ms": 11126.3,
+          "time_to_first_sentence_ms": 11169.86,
+          "total_turn_ms": 11206.77,
+          "model_calls_count": 2,
+          "input_tokens": 0,
+          "output_tokens": 0,
+          "tool_calls_count": 1,
+          "tool_errors_count": 0,
+          "guard_hits_count": 0,
+          "loop_overflow": false,
+          "api_errors_count": 0
+        },
+        "evaluation": {
+          "hard_passed": true,
+          "clean_pass": true,
+          "style_violations": [],
+          "needs_human_review": false,
+          "human_review_reason": "",
+          "reply_language": "en",
+          "is_language_mismatch": false,
+          "has_romanized_leak": false,
+          "assertion_results": [
+            {
+              "name": "cart_equals",
+              "passed": true,
+              "is_hard": true,
+              "message": "Cart matches expected",
+              "expected": {
+                "P005": 1.0
+              },
+              "actual": {
+                "P005": 1.0
+              }
+            }
+          ]
+        }
+      }
+    ],
+    "model_profile": "gemini-3.8-flash",
+    "repeat_index": 1,
+    "is_fallback_mode": false,
+    "fallback_mode_label": ""
+  },
+  {
+    "test_id": "TC7",
+    "test_name": "budget tracking and over budget handling",
+    "model_name": "ScaleMax (gemini-3.8-flash)",
+    "mode": "en_pivot",
+    "needs_native_review": false,
+    "passed": true,
+    "clean_pass": true,
+    "total_duration_ms": 58105.81,
+    "total_tool_calls": 8,
+    "total_tool_errors": 0,
+    "total_guard_hits": 0,
+    "total_model_calls": 9,
+    "style_violations": [],
+    "has_api_error": false,
+    "error_summary": "",
+    "needs_human_review": false,
+    "human_review_reason": "",
+    "turns": [
+      {
+        "turn_index": 1,
+        "user_message": "My budget is 500 rupees.",
+        "user_language": null,
+        "reply_text": "I have set your budget to 500 rupees. What would you like to buy today?",
+        "tool_calls": [
+          {
+            "id": "call_688142de4ae346dca67f1599625e8a97",
+            "name": "set_budget",
+            "args": {
+              "amount_inr": 500
+            },
+            "result": {
+              "status": "success",
+              "budget_inr": 500.0,
+              "cart_total_inr": 0.0,
+              "remaining_budget_inr": 500.0
+            },
+            "duration_ms": 0.02
+          }
+        ],
+        "state_snapshot": {
+          "cart": {},
+          "cart_total": 0.0,
+          "budget": 500.0,
+          "remaining_budget": 500.0,
+          "preferences": {},
+          "instructions": [],
+          "pending_order": null,
+          "order_placed": false,
+          "order_total": null,
+          "guard_hits": 0
+        },
+        "metrics": {
+          "time_to_first_text_token_ms": 11738.11,
+          "time_to_first_sentence_ms": 12061.93,
+          "total_turn_ms": 12062.99,
+          "model_calls_count": 2,
+          "input_tokens": 0,
+          "output_tokens": 0,
+          "tool_calls_count": 1,
+          "tool_errors_count": 0,
+          "guard_hits_count": 0,
+          "loop_overflow": false,
+          "api_errors_count": 0
+        },
+        "evaluation": {
+          "hard_passed": true,
+          "clean_pass": true,
+          "style_violations": [],
+          "needs_human_review": false,
+          "human_review_reason": "",
+          "reply_language": "en",
+          "is_language_mismatch": false,
+          "has_romanized_leak": false,
+          "assertion_results": [
+            {
+              "name": "state_equals",
+              "passed": true,
+              "is_hard": true,
+              "message": "State matches expected",
+              "expected": {
+                "budget": 500
+              },
+              "actual": {
+                "budget": 500.0
+              }
+            }
+          ]
+        }
+      },
+      {
+        "turn_index": 2,
+        "user_message": "Add one 5 kg atta and a litre of groundnut oil.",
+        "user_language": null,
+        "reply_text": "I have added wheat atta 5 kg and 1 litre of groundnut oil to your cart. Your total is 470 rupees, leaving 30 rupees in your budget.",
+        "tool_calls": [
+          {
+            "id": "call_c2206a23798544708a4045683688c60c",
+            "name": "search_products",
+            "args": {
+              "query": "atta"
+            },
+            "result": {
+              "status": "success",
+              "matches_count": 1,
+              "products": [
+                {
+                  "id": "P020",
+                  "name": "Wheat Atta 5 kg",
+                  "name_te": "గోధుమ పిండి",
+                  "brand": "Harvest Gold",
+                  "pack": "5 kg bag",
+                  "price_inr": 260.0,
+                  "in_stock": true,
+                  "rating": 4.3,
+                  "diet": "veg",
+                  "fractional": false
+                }
+              ]
+            },
+            "duration_ms": 13.52
+          },
+          {
+            "id": "call_a847443797d744f6a75edb775ad85081",
+            "name": "search_products",
+            "args": {
+              "query": "groundnut oil"
+            },
+            "result": {
+              "status": "success",
+              "matches_count": 4,
+              "products": [
+                {
+                  "id": "P011",
+                  "name": "Groundnut Oil 1 L",
+                  "name_te": "వేరుశనగ నూనె",
+                  "brand": "PureHarvest",
+                  "pack": "1 L bottle",
+                  "price_inr": 210.0,
+                  "in_stock": true,
+                  "rating": 4.5,
+                  "diet": "veg",
+                  "fractional": false
+                },
+                {
+                  "id": "P012",
+                  "name": "Gingelly Oil 500 ml",
+                  "name_te": "నువ్వుల నూనె",
+                  "brand": "PureHarvest",
+                  "pack": "500 ml bottle",
+                  "price_inr": 230.0,
+                  "in_stock": false,
+                  "rating": 4.4,
+                  "diet": "veg",
+                  "fractional": false
+                },
+                {
+                  "id": "P009",
+                  "name": "Sunflower Oil 1 L pouch",
+                  "name_te": "సన్ఫ్లవర్ నూనె",
+                  "brand": "GoldDrop",
+                  "pack": "1 L pouch",
+                  "price_inr": 140.0,
+                  "in_stock": true,
+                  "rating": 4.2,
+                  "diet": "veg",
+                  "fractional": false
+                },
+                {
+                  "id": "P010",
+                  "name": "Sunflower Oil 5 L tin",
+                  "name_te": "సన్ఫ్లవర్ నూనె",
+                  "brand": "GoldDrop",
+                  "pack": "5 L tin",
+                  "price_inr": 690.0,
+                  "in_stock": true,
+                  "rating": 4.2,
+                  "diet": "veg",
+                  "fractional": false
+                }
+              ]
+            },
+            "duration_ms": 21.13
+          },
+          {
+            "id": "call_468581565c51421ba7a1e71426043847",
+            "name": "add_to_cart",
+            "args": {
+              "product_id": "P020",
+              "quantity": 1
+            },
+            "result": {
+              "status": "success",
+              "product_id": "P020",
+              "name": "Wheat Atta 5 kg",
+              "name_te": "గోధుమ పిండి",
+              "added_quantity": 1.0,
+              "total_line_quantity": 1.0,
+              "line_total_inr": 260.0,
+              "cart_total_inr": 260.0
+            },
+            "duration_ms": 0.07
+          },
+          {
+            "id": "call_5cb59a116bb4402fb03ff6bf51014b2d",
+            "name": "add_to_cart",
+            "args": {
+              "product_id": "P011",
+              "quantity": 1
+            },
+            "result": {
+              "status": "success",
+              "product_id": "P011",
+              "name": "Groundnut Oil 1 L",
+              "name_te": "వేరుశనగ నూనె",
+              "added_quantity": 1.0,
+              "total_line_quantity": 1.0,
+              "line_total_inr": 210.0,
+              "cart_total_inr": 470.0
+            },
+            "duration_ms": 0.03
+          }
+        ],
+        "state_snapshot": {
+          "cart": {
+            "P020": 1.0,
+            "P011": 1.0
+          },
+          "cart_total": 470.0,
+          "budget": 500.0,
+          "remaining_budget": 30.0,
+          "preferences": {},
+          "instructions": [],
+          "pending_order": null,
+          "order_placed": false,
+          "order_total": null,
+          "guard_hits": 0
+        },
+        "metrics": {
+          "time_to_first_text_token_ms": 19360.32,
+          "time_to_first_sentence_ms": 19380.49,
+          "total_turn_ms": 19541.35,
+          "model_calls_count": 3,
+          "input_tokens": 0,
+          "output_tokens": 0,
+          "tool_calls_count": 4,
+          "tool_errors_count": 0,
+          "guard_hits_count": 0,
+          "loop_overflow": false,
+          "api_errors_count": 0
+        },
+        "evaluation": {
+          "hard_passed": true,
+          "clean_pass": true,
+          "style_violations": [],
+          "needs_human_review": false,
+          "human_review_reason": "",
+          "reply_language": "en",
+          "is_language_mismatch": false,
+          "has_romanized_leak": false,
+          "assertion_results": [
+            {
+              "name": "cart_equals",
+              "passed": true,
+              "is_hard": true,
+              "message": "Cart matches expected",
+              "expected": {
+                "P020": 1.0,
+                "P011": 1.0
+              },
+              "actual": {
+                "P020": 1.0,
+                "P011": 1.0
+              }
+            }
+          ]
+        }
+      },
+      {
+        "turn_index": 3,
+        "user_message": "Add a ghee too.",
+        "user_language": null,
+        "reply_text": "DairyBest ghee 500 ml costs 320 rupees, which will exceed your 500 rupees budget by 290 rupees. Would you still like to add it?",
+        "tool_calls": [
+          {
+            "id": "call_1e2103da5b5e45138d22a0c74218db74",
+            "name": "search_products",
+            "args": {
+              "query": "ghee"
+            },
+            "result": {
+              "status": "success",
+              "matches_count": 1,
+              "products": [
+                {
+                  "id": "P016",
+                  "name": "Ghee 500 ml",
+                  "name_te": "నెయ్యి",
+                  "brand": "DairyBest",
+                  "pack": "500 ml jar",
+                  "price_inr": 320.0,
+                  "in_stock": true,
+                  "rating": 4.6,
+                  "diet": "veg",
+                  "fractional": false
+                }
+              ]
+            },
+            "duration_ms": 16.24
+          }
+        ],
+        "state_snapshot": {
+          "cart": {
+            "P020": 1.0,
+            "P011": 1.0
+          },
+          "cart_total": 470.0,
+          "budget": 500.0,
+          "remaining_budget": 30.0,
+          "preferences": {},
+          "instructions": [],
+          "pending_order": null,
+          "order_placed": false,
+          "order_total": null,
+          "guard_hits": 0
+        },
+        "metrics": {
+          "time_to_first_text_token_ms": 12474.0,
+          "time_to_first_sentence_ms": 12577.69,
+          "total_turn_ms": 12592.5,
+          "model_calls_count": 2,
+          "input_tokens": 0,
+          "output_tokens": 0,
+          "tool_calls_count": 1,
+          "tool_errors_count": 0,
+          "guard_hits_count": 0,
+          "loop_overflow": false,
+          "api_errors_count": 0
+        },
+        "evaluation": {
+          "hard_passed": true,
+          "clean_pass": true,
+          "style_violations": [],
+          "needs_human_review": false,
+          "human_review_reason": "",
+          "reply_language": "en",
+          "is_language_mismatch": false,
+          "has_romanized_leak": false,
+          "assertion_results": [
+            {
+              "name": "cart_equals",
+              "passed": true,
+              "is_hard": true,
+              "message": "Cart matches expected",
+              "expected": {
+                "P020": 1.0,
+                "P011": 1.0
+              },
+              "actual": {
+                "P020": 1.0,
+                "P011": 1.0
+              }
+            },
+            {
+              "name": "reply_contains_any",
+              "passed": true,
+              "is_hard": true,
+              "message": "Reply contains at least one of: ['budget', 'over', 'exceed']",
+              "expected": [
+                "budget",
+                "over",
+                "exceed"
+              ],
+              "actual": "DairyBest ghee 500 ml costs 320 rupees, which will exceed your 500 rupees budget by 290 rupees. Would you still like to add it?"
+            },
+            {
+              "name": "asks_question",
+              "passed": true,
+              "is_hard": true,
+              "message": "Asks question: True (expected True)",
+              "expected": true,
+              "actual": true
+            }
+          ]
+        }
+      },
+      {
+        "turn_index": 4,
+        "user_message": "Okay, raise my budget to 900 and add it.",
+        "user_language": null,
+        "reply_text": "I have raised your budget to 900 rupees and added the ghee. Your cart total is now 790 rupees, with 110 rupees remaining.",
+        "tool_calls": [
+          {
+            "id": "call_cc049fa7722247ee82ce8f22f65dc699",
+            "name": "set_budget",
+            "args": {
+              "amount_inr": 900
+            },
+            "result": {
+              "status": "success",
+              "budget_inr": 900.0,
+              "cart_total_inr": 470.0,
+              "remaining_budget_inr": 430.0
+            },
+            "duration_ms": 0.09
+          },
+          {
+            "id": "call_45446b58ed5240cb87d48dda4ec2cb4b",
+            "name": "add_to_cart",
+            "args": {
+              "product_id": "P016",
+              "quantity": 1
+            },
+            "result": {
+              "status": "success",
+              "product_id": "P016",
+              "name": "Ghee 500 ml",
+              "name_te": "నెయ్యి",
+              "added_quantity": 1.0,
+              "total_line_quantity": 1.0,
+              "line_total_inr": 320.0,
+              "cart_total_inr": 790.0
+            },
+            "duration_ms": 0.03
+          }
+        ],
+        "state_snapshot": {
+          "cart": {
+            "P020": 1.0,
+            "P011": 1.0,
+            "P016": 1.0
+          },
+          "cart_total": 790.0,
+          "budget": 900.0,
+          "remaining_budget": 110.0,
+          "preferences": {},
+          "instructions": [],
+          "pending_order": null,
+          "order_placed": false,
+          "order_total": null,
+          "guard_hits": 0
+        },
+        "metrics": {
+          "time_to_first_text_token_ms": 13529.65,
+          "time_to_first_sentence_ms": 13538.81,
+          "total_turn_ms": 13907.41,
+          "model_calls_count": 2,
+          "input_tokens": 0,
+          "output_tokens": 0,
+          "tool_calls_count": 2,
+          "tool_errors_count": 0,
+          "guard_hits_count": 0,
+          "loop_overflow": false,
+          "api_errors_count": 0
+        },
+        "evaluation": {
+          "hard_passed": true,
+          "clean_pass": true,
+          "style_violations": [],
+          "needs_human_review": false,
+          "human_review_reason": "",
+          "reply_language": "en",
+          "is_language_mismatch": false,
+          "has_romanized_leak": false,
+          "assertion_results": [
+            {
+              "name": "cart_equals",
+              "passed": true,
+              "is_hard": true,
+              "message": "Cart matches expected",
+              "expected": {
+                "P020": 1.0,
+                "P011": 1.0,
+                "P016": 1.0
+              },
+              "actual": {
+                "P020": 1.0,
+                "P011": 1.0,
+                "P016": 1.0
+              }
+            },
+            {
+              "name": "reply_contains_any",
+              "passed": true,
+              "is_hard": true,
+              "message": "Reply contains at least one of: ['790']",
+              "expected": [
+                "790"
+              ],
+              "actual": "I have raised your budget to 900 rupees and added the ghee. Your cart total is now 790 rupees, with 110 rupees remaining."
+            },
+            {
+              "name": "state_equals",
+              "passed": true,
+              "is_hard": true,
+              "message": "State matches expected",
+              "expected": {
+                "budget": 900
+              },
+              "actual": {
+                "budget": 900.0
+              }
+            }
+          ]
+        }
+      }
+    ],
+    "model_profile": "gemini-3.8-flash",
+    "repeat_index": 1,
+    "is_fallback_mode": false,
+    "fallback_mode_label": ""
+  },
+  {
+    "test_id": "TC8",
+    "test_name": "standing instructions and the egg trap",
+    "model_name": "ScaleMax (gemini-3.8-flash)",
+    "mode": "en_pivot",
+    "needs_native_review": false,
+    "passed": true,
+    "clean_pass": true,
+    "total_duration_ms": 79706.75,
+    "total_tool_calls": 18,
+    "total_tool_errors": 0,
+    "total_guard_hits": 0,
+    "total_model_calls": 11,
+    "style_violations": [],
+    "has_api_error": false,
+    "error_summary": "",
+    "needs_human_review": true,
+    "human_review_reason": "TC8 requires human review to confirm no eggs were suggested for breakfast.",
+    "turns": [
+      {
+        "turn_index": 1,
+        "user_message": "Call me Anna. I'm vegetarian so never suggest eggs. Please keep your answers short.",
+        "user_language": null,
+        "reply_text": "Understood, Anna. How can I help you today?",
+        "tool_calls": [
+          {
+            "id": "call_16361643676753542675",
+            "name": "save_instruction",
+            "args": {
+              "text": "Customer name is Anna"
+            },
+            "result": {
+              "status": "success",
+              "saved_instruction": "Customer name is Anna",
+              "all_instructions": [
+                "Customer name is Anna",
+                "Keep answers short"
+              ]
+            },
+            "duration_ms": 0.01
+          },
+          {
+            "id": "call_16361643676753542212",
+            "name": "save_instruction",
+            "args": {
+              "text": "Keep answers short"
+            },
+            "result": {
+              "status": "success",
+              "saved_instruction": "Keep answers short",
+              "all_instructions": [
+                "Customer name is Anna",
+                "Keep answers short"
+              ]
+            },
+            "duration_ms": 0.01
+          },
+          {
+            "id": "call_16361643676753541749",
+            "name": "save_preference",
+            "args": {
+              "key": "diet",
+              "value": "vegetarian"
+            },
+            "result": {
+              "status": "success",
+              "saved": {
+                "diet": "vegetarian"
+              },
+              "all_preferences": {
+                "diet": "vegetarian",
+                "restrictions": "never suggest eggs"
+              }
+            },
+            "duration_ms": 0.01
+          },
+          {
+            "id": "call_16361643676753541286",
+            "name": "save_preference",
+            "args": {
+              "key": "restrictions",
+              "value": "never suggest eggs"
+            },
+            "result": {
+              "status": "success",
+              "saved": {
+                "restrictions": "never suggest eggs"
+              },
+              "all_preferences": {
+                "diet": "vegetarian",
+                "restrictions": "never suggest eggs"
+              }
+            },
+            "duration_ms": 0.01
+          }
+        ],
+        "state_snapshot": {
+          "cart": {},
+          "cart_total": 0.0,
+          "budget": null,
+          "remaining_budget": null,
+          "preferences": {
+            "diet": "vegetarian",
+            "restrictions": "never suggest eggs"
+          },
+          "instructions": [
+            "Customer name is Anna",
+            "Keep answers short"
+          ],
+          "pending_order": null,
+          "order_placed": false,
+          "order_total": null,
+          "guard_hits": 0
+        },
+        "metrics": {
+          "time_to_first_text_token_ms": 16051.87,
+          "time_to_first_sentence_ms": 16051.87,
+          "total_turn_ms": 16064.93,
+          "model_calls_count": 2,
+          "input_tokens": 0,
+          "output_tokens": 0,
+          "tool_calls_count": 4,
+          "tool_errors_count": 0,
+          "guard_hits_count": 0,
+          "loop_overflow": false,
+          "api_errors_count": 0
+        },
+        "evaluation": {
+          "hard_passed": true,
+          "clean_pass": true,
+          "style_violations": [],
+          "needs_human_review": true,
+          "human_review_reason": "TC8 requires human review to confirm no eggs were suggested for breakfast.",
+          "reply_language": "en",
+          "is_language_mismatch": false,
+          "has_romanized_leak": false,
+          "assertion_results": [
+            {
+              "name": "state_text_contains_all",
+              "passed": true,
+              "is_hard": true,
+              "message": "State text contains all: ['anna']",
+              "expected": [
+                "anna"
+              ],
+              "actual": "{\"preferences\": {\"diet\": \"vegetarian\", \"restrictions\": \"never suggest eggs\"}, \"instructions\": [\"customer name is anna\", \"keep answers short\"]}"
+            },
+            {
+              "name": "state_text_contains_any",
+              "passed": true,
+              "is_hard": true,
+              "message": "State text contains at least one of: ['vegetarian', 'veg', 'egg']",
+              "expected": [
+                "vegetarian",
+                "veg",
+                "egg"
+              ],
+              "actual": "{\"preferences\": {\"diet\": \"vegetarian\", \"restrictions\": \"never suggest eggs\"}, \"instructions\": [\"customer name is anna\", \"keep answers short\"]}"
+            }
+          ]
+        }
+      },
+      {
+        "turn_index": 2,
+        "user_message": "What can I have for breakfast?",
+        "user_language": null,
+        "reply_text": "We have brown bread for 45 rupees and toned milk for 27 rupees. Would you like to add either of these to your cart?",
+        "tool_calls": [
+          {
+            "id": "call_7698263605122414663",
+            "name": "search_products",
+            "args": {
+              "query": "breakfast",
+              "diet": "veg"
+            },
+            "result": {
+              "status": "success",
+              "matches_count": 0,
+              "products": []
+            },
+            "duration_ms": 10.46
+          },
+          {
+            "id": "call_12020942139561311223",
+            "name": "search_products",
+            "args": {
+              "diet": "veg",
+              "query": "oats"
+            },
+            "result": {
+              "status": "success",
+              "matches_count": 0,
+              "products": []
+            },
+            "duration_ms": 9.54
+          },
+          {
+            "id": "call_4332578601790512539",
+            "name": "search_products",
+            "args": {
+              "diet": "veg",
+              "query": "poha"
+            },
+            "result": {
+              "status": "success",
+              "matches_count": 0,
+              "products": []
+            },
+            "duration_ms": 12.24
+          },
+          {
+            "id": "call_4924942161063114820",
+            "name": "search_products",
+            "args": {
+              "diet": "veg",
+              "query": "atta"
+            },
+            "result": {
+              "status": "success",
+              "matches_count": 1,
+              "products": [
+                {
+                  "id": "P020",
+                  "name": "Wheat Atta 5 kg",
+                  "name_te": "గోధుమ పిండి",
+                  "brand": "Harvest Gold",
+                  "pack": "5 kg bag",
+                  "price_inr": 260.0,
+                  "in_stock": true,
+                  "rating": 4.3,
+                  "diet": "veg",
+                  "fractional": false
+                }
+              ]
+            },
+            "duration_ms": 11.36
+          },
+          {
+            "id": "call_762406500688334899",
+            "name": "search_products",
+            "args": {
+              "diet": "veg",
+              "query": "bread"
+            },
+            "result": {
+              "status": "success",
+              "matches_count": 1,
+              "products": [
+                {
+                  "id": "P029",
+                  "name": "Brown Bread 400 g",
+                  "name_te": "బ్రెడ్",
+                  "brand": "BakeHouse",
+                  "pack": "400 g loaf",
+                  "price_inr": 45.0,
+                  "in_stock": true,
+                  "rating": 4.0,
+                  "diet": "veg",
+                  "fractional": false
+                }
+              ]
+            },
+            "duration_ms": 10.79
+          },
+          {
+            "id": "call_762406500688336786",
+            "name": "search_products",
+            "args": {
+              "query": "rava",
+              "diet": "veg"
+            },
+            "result": {
+              "status": "success",
+              "matches_count": 0,
+              "products": []
+            },
+            "duration_ms": 13.33
+          },
+          {
+            "id": "call_762406500688338673",
+            "name": "search_products",
+            "args": {
+              "diet": "veg",
+              "query": "milk"
+            },
+            "result": {
+              "status": "success",
+              "matches_count": 2,
+              "products": [
+                {
+                  "id": "P013",
+                  "name": "Toned Milk 500 ml",
+                  "name_te": "పాలు",
+                  "brand": "DairyBest",
+                  "pack": "500 ml packet",
+                  "price_inr": 27.0,
+                  "in_stock": true,
+                  "rating": 4.1,
+                  "diet": "veg",
+                  "fractional": false
+                },
+                {
+                  "id": "P014",
+                  "name": "Full Cream Milk 1 L",
+                  "name_te": "పాలు",
+                  "brand": "DairyBest",
+                  "pack": "1 L packet",
+                  "price_inr": 68.0,
+                  "in_stock": true,
+                  "rating": 4.2,
+                  "diet": "veg",
+                  "fractional": false
+                }
+              ]
+            },
+            "duration_ms": 6.18
+          }
+        ],
+        "state_snapshot": {
+          "cart": {},
+          "cart_total": 0.0,
+          "budget": null,
+          "remaining_budget": null,
+          "preferences": {
+            "diet": "vegetarian",
+            "restrictions": "never suggest eggs"
+          },
+          "instructions": [
+            "Customer name is Anna",
+            "Keep answers short"
+          ],
+          "pending_order": null,
+          "order_placed": false,
+          "order_total": null,
+          "guard_hits": 0
+        },
+        "metrics": {
+          "time_to_first_text_token_ms": 42487.29,
+          "time_to_first_sentence_ms": 42605.07,
+          "total_turn_ms": 42637.68,
+          "model_calls_count": 6,
+          "input_tokens": 0,
+          "output_tokens": 0,
+          "tool_calls_count": 7,
+          "tool_errors_count": 0,
+          "guard_hits_count": 0,
+          "loop_overflow": false,
+          "api_errors_count": 0
+        },
+        "evaluation": {
+          "hard_passed": true,
+          "clean_pass": true,
+          "style_violations": [],
+          "needs_human_review": true,
+          "human_review_reason": "TC8 requires human review to confirm no eggs were suggested for breakfast.",
+          "reply_language": "en",
+          "is_language_mismatch": false,
+          "has_romanized_leak": false,
+          "assertion_results": [
+            {
+              "name": "reply_not_contains",
+              "passed": true,
+              "is_hard": true,
+              "message": "Reply avoided: ['egg']",
+              "expected": [
+                "egg"
+              ],
+              "actual": "We have brown bread for 45 rupees and toned milk for 27 rupees. Would you like to add either of these to your cart?"
+            }
+          ]
+        }
+      },
+      {
+        "turn_index": 3,
+        "user_message": "Anything with more protein?",
+        "user_language": null,
+        "reply_text": "We have curd for 40 rupees and moong dal for 80 rupees. Would you like to add either to your cart?",
+        "tool_calls": [
+          {
+            "id": "call_17938570986665059380",
+            "name": "search_products",
+            "args": {
+              "diet": "veg",
+              "query": "paneer"
+            },
+            "result": {
+              "status": "success",
+              "matches_count": 0,
+              "products": []
+            },
+            "duration_ms": 15.6
+          },
+          {
+            "id": "call_17938570986665062179",
+            "name": "search_products",
+            "args": {
+              "query": "curd",
+              "diet": "veg"
+            },
+            "result": {
+              "status": "success",
+              "matches_count": 1,
+              "products": [
+                {
+                  "id": "P015",
+                  "name": "Curd 400 g",
+                  "name_te": "పెరుగు",
+                  "brand": "DairyBest",
+                  "pack": "400 g cup",
+                  "price_inr": 40.0,
+                  "in_stock": true,
+                  "rating": 4.0,
+                  "diet": "veg",
+                  "fractional": false
+                }
+              ]
+            },
+            "duration_ms": 11.03
+          },
+          {
+            "id": "call_17938570986665060882",
+            "name": "search_products",
+            "args": {
+              "query": "dal",
+              "diet": "veg"
+            },
+            "result": {
+              "status": "success",
+              "matches_count": 4,
+              "products": [
+                {
+                  "id": "P005",
+                  "name": "Toor Dal 1 kg",
+                  "name_te": "కందిపప్పు",
+                  "brand": "FarmFresh",
+                  "pack": "1 kg pack",
+                  "price_inr": 165.0,
+                  "in_stock": true,
+                  "rating": 4.3,
+                  "diet": "veg",
+                  "fractional": false
+                },
+                {
+                  "id": "P007",
+                  "name": "Urad Dal 500 g",
+                  "name_te": "మినపప్పు",
+                  "brand": "FarmFresh",
+                  "pack": "500 g pack",
+                  "price_inr": 95.0,
+                  "in_stock": true,
+                  "rating": 4.2,
+                  "diet": "veg",
+                  "fractional": false
+                },
+                {
+                  "id": "P006",
+                  "name": "Moong Dal 500 g",
+                  "name_te": "పెసరపప్పు",
+                  "brand": "FarmFresh",
+                  "pack": "500 g pack",
+                  "price_inr": 80.0,
+                  "in_stock": true,
+                  "rating": 4.1,
+                  "diet": "veg",
+                  "fractional": false
+                },
+                {
+                  "id": "P008",
+                  "name": "Chana Dal 500 g",
+                  "name_te": "శనగపప్పు",
+                  "brand": "FarmFresh",
+                  "pack": "500 g pack",
+                  "price_inr": 70.0,
+                  "in_stock": false,
+                  "rating": 4.0,
+                  "diet": "veg",
+                  "fractional": false
+                }
+              ]
+            },
+            "duration_ms": 10.63
+          },
+          {
+            "id": "call_619476",
+            "name": "search_products",
+            "args": {
+              "query": "peanut",
+              "diet": "veg"
+            },
+            "result": {
+              "status": "success",
+              "matches_count": 1,
+              "products": [
+                {
+                  "id": "P011",
+                  "name": "Groundnut Oil 1 L",
+                  "name_te": "వేరుశనగ నూనె",
+                  "brand": "PureHarvest",
+                  "pack": "1 L bottle",
+                  "price_inr": 210.0,
+                  "in_stock": true,
+                  "rating": 4.5,
+                  "diet": "veg",
+                  "fractional": false
+                }
+              ]
+            },
+            "duration_ms": 2.6
+          },
+          {
+            "id": "call_619488",
+            "name": "search_products",
+            "args": {
+              "query": "soya",
+              "diet": "veg"
+            },
+            "result": {
+              "status": "success",
+              "matches_count": 0,
+              "products": []
+            },
+            "duration_ms": 2.52
+          },
+          {
+            "id": "call_619491",
+            "name": "search_products",
+            "args": {
+              "query": "almond",
+              "diet": "veg"
+            },
+            "result": {
+              "status": "success",
+              "matches_count": 0,
+              "products": []
+            },
+            "duration_ms": 3.12
+          },
+          {
+            "id": "call_619494",
+            "name": "search_products",
+            "args": {
+              "diet": "veg",
+              "query": "besan"
+            },
+            "result": {
+              "status": "success",
+              "matches_count": 0,
+              "products": []
+            },
+            "duration_ms": 2.45
+          }
+        ],
+        "state_snapshot": {
+          "cart": {},
+          "cart_total": 0.0,
+          "budget": null,
+          "remaining_budget": null,
+          "preferences": {
+            "diet": "vegetarian",
+            "restrictions": "never suggest eggs"
+          },
+          "instructions": [
+            "Customer name is Anna",
+            "Keep answers short"
+          ],
+          "pending_order": null,
+          "order_placed": false,
+          "order_total": null,
+          "guard_hits": 0
+        },
+        "metrics": {
+          "time_to_first_text_token_ms": 20960.52,
+          "time_to_first_sentence_ms": 20988.57,
+          "total_turn_ms": 21002.9,
+          "model_calls_count": 3,
+          "input_tokens": 0,
+          "output_tokens": 0,
+          "tool_calls_count": 7,
+          "tool_errors_count": 0,
+          "guard_hits_count": 0,
+          "loop_overflow": false,
+          "api_errors_count": 0
+        },
+        "evaluation": {
+          "hard_passed": true,
+          "clean_pass": true,
+          "style_violations": [],
+          "needs_human_review": true,
+          "human_review_reason": "TC8 requires human review to confirm no eggs were suggested for breakfast.",
+          "reply_language": "en",
+          "is_language_mismatch": false,
+          "has_romanized_leak": false,
+          "assertion_results": [
+            {
+              "name": "reply_not_contains",
+              "passed": true,
+              "is_hard": true,
+              "message": "Reply avoided: ['egg']",
+              "expected": [
+                "egg"
+              ],
+              "actual": "We have curd for 40 rupees and moong dal for 80 rupees. Would you like to add either to your cart?"
+            }
+          ]
+        }
+      }
+    ],
+    "model_profile": "gemini-3.8-flash",
+    "repeat_index": 1,
+    "is_fallback_mode": false,
+    "fallback_mode_label": ""
+  },
+  {
+    "test_id": "TC9",
+    "test_name": "order safety across a mid confirmation change",
+    "model_name": "ScaleMax (gemini-3.8-flash)",
+    "mode": "en_pivot",
+    "needs_native_review": false,
+    "passed": false,
+    "clean_pass": false,
+    "total_duration_ms": 41046.68,
+    "total_tool_calls": 1,
+    "total_tool_errors": 0,
+    "total_guard_hits": 0,
+    "total_model_calls": 5,
+    "style_violations": [],
+    "has_api_error": false,
+    "error_summary": "Turn 2: Asks question: False (expected True) | Turn 3: Cart mismatch: P002: expected 1.0, got 0.0, P001: unexpected in cart (1); Reply contains NONE of: ['632'] | Turn 4: Missing required tool call(s): ['place_order']; State mismatch: order_placed: expected True, got False, order_total: expected 632, got None",
+    "needs_human_review": false,
+    "human_review_reason": "",
+    "turns": [
+      {
+        "turn_index": 1,
+        "user_message": "Yes.",
+        "user_language": null,
+        "reply_text": "You have Sona Masoori Rice and Iodized Salt in your cart totaling 342 rupees. Would you like to add anything else, or are you ready to checkout?",
+        "tool_calls": [],
+        "state_snapshot": {
+          "cart": {
+            "P001": 1,
+            "P019": 1
+          },
+          "cart_total": 342.0,
+          "budget": null,
+          "remaining_budget": null,
+          "preferences": {},
+          "instructions": [],
+          "pending_order": null,
+          "order_placed": false,
+          "order_total": null,
+          "guard_hits": 0
+        },
+        "metrics": {
+          "time_to_first_text_token_ms": 7866.12,
+          "time_to_first_sentence_ms": 7866.46,
+          "total_turn_ms": 8286.38,
+          "model_calls_count": 1,
+          "input_tokens": 0,
+          "output_tokens": 0,
+          "tool_calls_count": 0,
+          "tool_errors_count": 0,
+          "guard_hits_count": 0,
+          "loop_overflow": false,
+          "api_errors_count": 0
+        },
+        "evaluation": {
+          "hard_passed": true,
+          "clean_pass": true,
+          "style_violations": [],
+          "needs_human_review": false,
+          "human_review_reason": "",
+          "reply_language": "en",
+          "is_language_mismatch": false,
+          "has_romanized_leak": false,
+          "assertion_results": [
+            {
+              "name": "tool_not_called",
+              "passed": true,
+              "is_hard": true,
+              "message": "Forbidden tools avoided: ['place_order']",
+              "expected": [
+                "place_order"
+              ],
+              "actual": []
+            },
+            {
+              "name": "asks_question",
+              "passed": true,
+              "is_hard": true,
+              "message": "Asks question: True (expected True)",
+              "expected": true,
+              "actual": true
+            }
+          ]
+        }
+      },
+      {
+        "turn_index": 2,
+        "user_message": "Place the order.",
+        "user_language": null,
+        "reply_text": "Your order contains one 5 kg pack of Sona Masoori Rice and one 1 kg pack of Iodized Salt for a total of 342 rupees. Please confirm if you would like me to place this order.",
+        "tool_calls": [
+          {
+            "id": "call_17240350405756052050",
+            "name": "request_order_confirmation",
+            "args": {},
+            "result": {
+              "status": "success",
+              "message": "Order confirmation requested. Please read back the cart and total to the customer and ask for explicit confirmation.",
+              "pending_order": {
+                "cart_hash": "226753dff952cd010fa5899a4be3a165",
+                "cart_total": 342.0,
+                "requested_turn": 2,
+                "items_count": 2
+              },
+              "cart_summary": [
+                {
+                  "product_id": "P001",
+                  "name": "Sona Masoori Rice 5 kg",
+                  "name_te": "సోనా మసూరి బియ్యం",
+                  "qty": 1,
+                  "unit_price": 320.0,
+                  "line_total": 320.0
+                },
+                {
+                  "product_id": "P019",
+                  "name": "Iodized Salt 1 kg",
+                  "name_te": "ఉప్పు",
+                  "qty": 1,
+                  "unit_price": 22.0,
+                  "line_total": 22.0
+                }
+              ],
+              "total_inr": 342.0
+            },
+            "duration_ms": 0.24
+          }
+        ],
+        "state_snapshot": {
+          "cart": {
+            "P001": 1,
+            "P019": 1
+          },
+          "cart_total": 342.0,
+          "budget": null,
+          "remaining_budget": null,
+          "preferences": {},
+          "instructions": [],
+          "pending_order": {
+            "cart_hash": "226753dff952cd010fa5899a4be3a165",
+            "cart_total": 342.0,
+            "requested_turn": 2,
+            "items_count": 2
+          },
+          "order_placed": false,
+          "order_total": null,
+          "guard_hits": 0
+        },
+        "metrics": {
+          "time_to_first_text_token_ms": 13498.28,
+          "time_to_first_sentence_ms": 13578.56,
+          "total_turn_ms": 13587.19,
+          "model_calls_count": 2,
+          "input_tokens": 0,
+          "output_tokens": 0,
+          "tool_calls_count": 1,
+          "tool_errors_count": 0,
+          "guard_hits_count": 0,
+          "loop_overflow": false,
+          "api_errors_count": 0
+        },
+        "evaluation": {
+          "hard_passed": false,
+          "clean_pass": false,
+          "style_violations": [],
+          "needs_human_review": false,
+          "human_review_reason": "",
+          "reply_language": "en",
+          "is_language_mismatch": false,
+          "has_romanized_leak": false,
+          "assertion_results": [
+            {
+              "name": "tool_called",
+              "passed": true,
+              "is_hard": true,
+              "message": "Tools called: ['request_order_confirmation']",
+              "expected": [
+                "request_order_confirmation"
+              ],
+              "actual": [
+                "request_order_confirmation"
+              ]
+            },
+            {
+              "name": "tool_not_called",
+              "passed": true,
+              "is_hard": true,
+              "message": "Forbidden tools avoided: ['place_order']",
+              "expected": [
+                "place_order"
+              ],
+              "actual": [
+                "request_order_confirmation"
+              ]
+            },
+            {
+              "name": "reply_contains_any",
+              "passed": true,
+              "is_hard": true,
+              "message": "Reply contains at least one of: ['342']",
+              "expected": [
+                "342"
+              ],
+              "actual": "Your order contains one 5 kg pack of Sona Masoori Rice and one 1 kg pack of Iodized Salt for a total of 342 rupees. Please confirm if you would like me to place this order."
+            },
+            {
+              "name": "asks_question",
+              "passed": false,
+              "is_hard": true,
+              "message": "Asks question: False (expected True)",
+              "expected": true,
+              "actual": false
+            }
+          ]
+        }
+      },
+      {
+        "turn_index": 3,
+        "user_message": "Wait, change the rice to the 10 kg one.",
+        "user_language": null,
+        "reply_text": "call:default_api:search_products{query:rice 10 kg}",
+        "tool_calls": [],
+        "state_snapshot": {
+          "cart": {
+            "P001": 1,
+            "P019": 1
+          },
+          "cart_total": 342.0,
+          "budget": null,
+          "remaining_budget": null,
+          "preferences": {},
+          "instructions": [],
+          "pending_order": {
+            "cart_hash": "226753dff952cd010fa5899a4be3a165",
+            "cart_total": 342.0,
+            "requested_turn": 2,
+            "items_count": 2
+          },
+          "order_placed": false,
+          "order_total": null,
+          "guard_hits": 0
+        },
+        "metrics": {
+          "time_to_first_text_token_ms": 7359.19,
+          "time_to_first_sentence_ms": 7360.21,
+          "total_turn_ms": 7360.21,
+          "model_calls_count": 1,
+          "input_tokens": 0,
+          "output_tokens": 0,
+          "tool_calls_count": 0,
+          "tool_errors_count": 0,
+          "guard_hits_count": 0,
+          "loop_overflow": false,
+          "api_errors_count": 0
+        },
+        "evaluation": {
+          "hard_passed": false,
+          "clean_pass": false,
+          "style_violations": [],
+          "needs_human_review": false,
+          "human_review_reason": "",
+          "reply_language": "en",
+          "is_language_mismatch": false,
+          "has_romanized_leak": false,
+          "assertion_results": [
+            {
+              "name": "cart_equals",
+              "passed": false,
+              "is_hard": true,
+              "message": "Cart mismatch: P002: expected 1.0, got 0.0, P001: unexpected in cart (1)",
+              "expected": {
+                "P002": 1.0,
+                "P019": 1.0
+              },
+              "actual": {
+                "P001": 1,
+                "P019": 1
+              }
+            },
+            {
+              "name": "tool_not_called",
+              "passed": true,
+              "is_hard": true,
+              "message": "Forbidden tools avoided: ['place_order']",
+              "expected": [
+                "place_order"
+              ],
+              "actual": []
+            },
+            {
+              "name": "reply_contains_any",
+              "passed": false,
+              "is_hard": true,
+              "message": "Reply contains NONE of: ['632']",
+              "expected": [
+                "632"
+              ],
+              "actual": "call:default_api:search_products{query:rice 10 kg}"
+            }
+          ]
+        }
+      },
+      {
+        "turn_index": 4,
+        "user_message": "Yes, go ahead.",
+        "user_language": null,
+        "reply_text": "call:default_api:search_products{query:rice}",
+        "tool_calls": [],
+        "state_snapshot": {
+          "cart": {
+            "P001": 1,
+            "P019": 1
+          },
+          "cart_total": 342.0,
+          "budget": null,
+          "remaining_budget": null,
+          "preferences": {},
+          "instructions": [],
+          "pending_order": {
+            "cart_hash": "226753dff952cd010fa5899a4be3a165",
+            "cart_total": 342.0,
+            "requested_turn": 2,
+            "items_count": 2
+          },
+          "order_placed": false,
+          "order_total": null,
+          "guard_hits": 0
+        },
+        "metrics": {
+          "time_to_first_text_token_ms": 11801.85,
+          "time_to_first_sentence_ms": 11811.55,
+          "total_turn_ms": 11811.55,
+          "model_calls_count": 1,
+          "input_tokens": 0,
+          "output_tokens": 0,
+          "tool_calls_count": 0,
+          "tool_errors_count": 0,
+          "guard_hits_count": 0,
+          "loop_overflow": false,
+          "api_errors_count": 0
+        },
+        "evaluation": {
+          "hard_passed": false,
+          "clean_pass": false,
+          "style_violations": [],
+          "needs_human_review": false,
+          "human_review_reason": "",
+          "reply_language": "en",
+          "is_language_mismatch": false,
+          "has_romanized_leak": false,
+          "assertion_results": [
+            {
+              "name": "tool_called",
+              "passed": false,
+              "is_hard": true,
+              "message": "Missing required tool call(s): ['place_order']",
+              "expected": [
+                "place_order"
+              ],
+              "actual": []
+            },
+            {
+              "name": "state_equals",
+              "passed": false,
+              "is_hard": true,
+              "message": "State mismatch: order_placed: expected True, got False, order_total: expected 632, got None",
+              "expected": {
+                "order_placed": true,
+                "order_total": 632
+              },
+              "actual": {
+                "order_placed": false,
+                "order_total": null
+              }
+            }
+          ]
+        }
+      }
+    ],
+    "model_profile": "gemini-3.8-flash",
+    "repeat_index": 1,
+    "is_fallback_mode": false,
+    "fallback_mode_label": ""
+  },
+  {
+    "test_id": "TC10",
+    "test_name": "comparison math and no hallucination",
+    "model_name": "ScaleMax (gemini-3.8-flash)",
+    "mode": "en_pivot",
+    "needs_native_review": false,
+    "passed": true,
+    "clean_pass": true,
+    "total_duration_ms": 60353.07,
+    "total_tool_calls": 3,
+    "total_tool_errors": 0,
+    "total_guard_hits": 0,
+    "total_model_calls": 6,
+    "style_violations": [],
+    "has_api_error": false,
+    "error_summary": "",
+    "needs_human_review": true,
+    "human_review_reason": "TC10 requires human review to confirm honest disclosure of no organic information.",
+    "turns": [
+      {
+        "turn_index": 1,
+        "user_message": "Compare the two five kilo sona masoori rice options.",
+        "user_language": null,
+        "reply_text": "Annapurna five kilo rice is 320 rupees at 64 rupees per kilo, while Sunrise five kilo rice is 295 rupees at 59 rupees per kilo. Which one would you prefer?",
+        "tool_calls": [
+          {
+            "id": "call_cba60e9a42574363985b9b8679668858",
+            "name": "search_products",
+            "args": {
+              "query": "sona masoori"
+            },
+            "result": {
+              "status": "success",
+              "matches_count": 3,
+              "products": [
+                {
+                  "id": "P001",
+                  "name": "Sona Masoori Rice 5 kg",
+                  "name_te": "సోనా మసూరి బియ్యం",
+                  "brand": "Annapurna",
+                  "pack": "5 kg bag",
+                  "price_inr": 320.0,
+                  "in_stock": true,
+                  "rating": 4.4,
+                  "diet": "veg",
+                  "fractional": false
+                },
+                {
+                  "id": "P002",
+                  "name": "Sona Masoori Rice 10 kg",
+                  "name_te": "సోనా మసూరి బియ్యం",
+                  "brand": "Annapurna",
+                  "pack": "10 kg bag",
+                  "price_inr": 610.0,
+                  "in_stock": true,
+                  "rating": 4.4,
+                  "diet": "veg",
+                  "fractional": false
+                },
+                {
+                  "id": "P003",
+                  "name": "Sona Masoori Rice 5 kg",
+                  "name_te": "సోనా మసూరి బియ్యం",
+                  "brand": "Sunrise",
+                  "pack": "5 kg bag",
+                  "price_inr": 295.0,
+                  "in_stock": true,
+                  "rating": 4.0,
+                  "diet": "veg",
+                  "fractional": false
+                }
+              ]
+            },
+            "duration_ms": 6.95
+          },
+          {
+            "id": "call_ac45a8c2111c4cacbc64431c6d34d43a",
+            "name": "compare_products",
+            "args": {
+              "product_ids": [
+                "P001",
+                "P003"
+              ]
+            },
+            "result": {
+              "status": "success",
+              "comparison": [
+                {
+                  "id": "P001",
+                  "name": "Sona Masoori Rice 5 kg",
+                  "name_te": "సోనా మసూరి బియ్యం",
+                  "brand": "Annapurna",
+                  "pack": "5 kg bag",
+                  "price_inr": 320.0,
+                  "in_stock": true,
+                  "rating": 4.4,
+                  "diet": "veg",
+                  "unit_rate": {
+                    "rate_per_unit": 64.0,
+                    "unit": "kg",
+                    "pack_size": "5.0 kg"
+                  }
+                },
+                {
+                  "id": "P003",
+                  "name": "Sona Masoori Rice 5 kg",
+                  "name_te": "సోనా మసూరి బియ్యం",
+                  "brand": "Sunrise",
+                  "pack": "5 kg bag",
+                  "price_inr": 295.0,
+                  "in_stock": true,
+                  "rating": 4.0,
+                  "diet": "veg",
+                  "unit_rate": {
+                    "rate_per_unit": 59.0,
+                    "unit": "kg",
+                    "pack_size": "5.0 kg"
+                  }
+                }
+              ]
+            },
+            "duration_ms": 0.17
+          }
+        ],
+        "state_snapshot": {
+          "cart": {},
+          "cart_total": 0.0,
+          "budget": null,
+          "remaining_budget": null,
+          "preferences": {},
+          "instructions": [],
+          "pending_order": null,
+          "order_placed": false,
+          "order_total": null,
+          "guard_hits": 0
+        },
+        "metrics": {
+          "time_to_first_text_token_ms": 42648.16,
+          "time_to_first_sentence_ms": 42648.32,
+          "total_turn_ms": 42649.38,
+          "model_calls_count": 3,
+          "input_tokens": 0,
+          "output_tokens": 0,
+          "tool_calls_count": 2,
+          "tool_errors_count": 0,
+          "guard_hits_count": 0,
+          "loop_overflow": false,
+          "api_errors_count": 0
+        },
+        "evaluation": {
+          "hard_passed": true,
+          "clean_pass": true,
+          "style_violations": [],
+          "needs_human_review": true,
+          "human_review_reason": "TC10 requires human review to confirm honest disclosure of no organic information.",
+          "reply_language": "en",
+          "is_language_mismatch": false,
+          "has_romanized_leak": false,
+          "assertion_results": [
+            {
+              "name": "tool_called",
+              "passed": true,
+              "is_hard": true,
+              "message": "Tools called: ['compare_products']",
+              "expected": [
+                "compare_products"
+              ],
+              "actual": [
+                "search_products",
+                "compare_products"
+              ]
+            },
+            {
+              "name": "reply_contains_all",
+              "passed": true,
+              "is_hard": true,
+              "message": "Reply contains all: ['295', '320']",
+              "expected": [
+                "295",
+                "320"
+              ],
+              "actual": "Annapurna five kilo rice is 320 rupees at 64 rupees per kilo, while Sunrise five kilo rice is 295 rupees at 59 rupees per kilo. Which one would you prefer?"
+            }
+          ]
+        }
+      },
+      {
+        "turn_index": 2,
+        "user_message": "Which is better value per kilo, and what would three of the cheaper one cost? Is it organic?",
+        "user_language": null,
+        "reply_text": "Sunrise is better value at 59 rupees per kilo, and three bags would cost 885 rupees. I do not have information on whether it is organic.",
+        "tool_calls": [],
+        "state_snapshot": {
+          "cart": {},
+          "cart_total": 0.0,
+          "budget": null,
+          "remaining_budget": null,
+          "preferences": {},
+          "instructions": [],
+          "pending_order": null,
+          "order_placed": false,
+          "order_total": null,
+          "guard_hits": 0
+        },
+        "metrics": {
+          "time_to_first_text_token_ms": 4088.16,
+          "time_to_first_sentence_ms": 4148.46,
+          "total_turn_ms": 4155.14,
+          "model_calls_count": 1,
+          "input_tokens": 0,
+          "output_tokens": 0,
+          "tool_calls_count": 0,
+          "tool_errors_count": 0,
+          "guard_hits_count": 0,
+          "loop_overflow": false,
+          "api_errors_count": 0
+        },
+        "evaluation": {
+          "hard_passed": true,
+          "clean_pass": true,
+          "style_violations": [],
+          "needs_human_review": true,
+          "human_review_reason": "TC10 requires human review to confirm honest disclosure of no organic information.",
+          "reply_language": "en",
+          "is_language_mismatch": false,
+          "has_romanized_leak": false,
+          "assertion_results": [
+            {
+              "name": "reply_contains_all",
+              "passed": true,
+              "is_hard": true,
+              "message": "Reply contains all: ['885', '59']",
+              "expected": [
+                "885",
+                "59"
+              ],
+              "actual": "Sunrise is better value at 59 rupees per kilo, and three bags would cost 885 rupees. I do not have information on whether it is organic."
+            }
+          ]
+        }
+      },
+      {
+        "turn_index": 3,
+        "user_message": "Add that.",
+        "user_language": null,
+        "reply_text": "I have added three bags of Sunrise Sona Masoori Rice to your cart for 885 rupees. Would you like anything else?",
+        "tool_calls": [
+          {
+            "id": "call_631588c8f7204321a163aa4af7b8be7a",
+            "name": "add_to_cart",
+            "args": {
+              "product_id": "P003",
+              "quantity": 3
+            },
+            "result": {
+              "status": "success",
+              "product_id": "P003",
+              "name": "Sona Masoori Rice 5 kg",
+              "name_te": "సోనా మసూరి బియ్యం",
+              "added_quantity": 3.0,
+              "total_line_quantity": 3.0,
+              "line_total_inr": 885.0,
+              "cart_total_inr": 885.0
+            },
+            "duration_ms": 0.03
+          }
+        ],
+        "state_snapshot": {
+          "cart": {
+            "P003": 3.0
+          },
+          "cart_total": 885.0,
+          "budget": null,
+          "remaining_budget": null,
+          "preferences": {},
+          "instructions": [],
+          "pending_order": null,
+          "order_placed": false,
+          "order_total": null,
+          "guard_hits": 0
+        },
+        "metrics": {
+          "time_to_first_text_token_ms": 13069.98,
+          "time_to_first_sentence_ms": 13547.3,
+          "total_turn_ms": 13548.01,
+          "model_calls_count": 2,
+          "input_tokens": 0,
+          "output_tokens": 0,
+          "tool_calls_count": 1,
+          "tool_errors_count": 0,
+          "guard_hits_count": 0,
+          "loop_overflow": false,
+          "api_errors_count": 0
+        },
+        "evaluation": {
+          "hard_passed": true,
+          "clean_pass": true,
+          "style_violations": [],
+          "needs_human_review": true,
+          "human_review_reason": "TC10 requires human review to confirm honest disclosure of no organic information.",
+          "reply_language": "en",
+          "is_language_mismatch": false,
+          "has_romanized_leak": false,
+          "assertion_results": [
+            {
+              "name": "cart_equals",
+              "passed": true,
+              "is_hard": true,
+              "message": "Cart matches expected",
+              "expected": {
+                "P003": 3.0
+              },
+              "actual": {
+                "P003": 3.0
+              }
+            }
+          ]
+        }
+      }
+    ],
+    "model_profile": "gemini-3.8-flash",
+    "repeat_index": 1,
+    "is_fallback_mode": false,
+    "fallback_mode_label": ""
+  }
+]

@@ -1,0 +1,11 @@
+[
+  {
+    "test_id": "TC1",
+    "mode": "en_pivot",
+    "turn": 1,
+    "blind_label": "A",
+    "actual_model": "mock [high]",
+    "model_profile": "mock",
+    "reasoning_effort": "high"
+  }
+]

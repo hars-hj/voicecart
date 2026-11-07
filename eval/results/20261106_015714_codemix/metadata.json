@@ -1,0 +1,26 @@
+{
+  "timestamp": "20261106_015714",
+  "mode": "codemix",
+  "tests_file": "C:\\projects\\voice shopping agent\\eval\\data\\tests_codemix.yaml",
+  "prompt_file": "C:\\projects\\voice shopping agent\\eval\\config\\system_prompt_codemix.txt",
+  "models": [
+    "sarvam_105b_base"
+  ],
+  "models_config": {
+    "sarvam_105b_base": {
+      "name": "Sarvam 105B Base",
+      "provider": "sarvam",
+      "model_id": "sarvam-105b",
+      "env_override_key": "SARVAM_BASE_MODEL_OVERRIDE",
+      "params": {
+        "temperature": 0.3,
+        "reasoning_effort": null,
+        "max_output_tokens": 1024
+      }
+    }
+  },
+  "tests_count": 15,
+  "repeats": 1,
+  "total_runs": 15,
+  "seed": null
+}

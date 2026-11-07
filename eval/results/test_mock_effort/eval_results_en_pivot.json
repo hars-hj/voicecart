@@ -1,0 +1,94 @@
+[
+  {
+    "test_id": "TC1",
+    "test_name": "regional item names and loose quantity jargon",
+    "model_name": "Mock Scripted Adapter",
+    "mode": "en_pivot",
+    "needs_native_review": false,
+    "passed": false,
+    "clean_pass": false,
+    "total_duration_ms": 21.66,
+    "total_tool_calls": 0,
+    "total_tool_errors": 0,
+    "total_guard_hits": 0,
+    "total_model_calls": 1,
+    "style_violations": [],
+    "has_api_error": false,
+    "error_summary": "Turn 1: Cart mismatch: P005: expected 1.0, got 0.0, P006: expected 1.0, got 0.0, P018: expected 0.25, got 0.0; Reply contains NONE of: ['272']",
+    "needs_human_review": false,
+    "human_review_reason": "",
+    "turns": [
+      {
+        "turn_index": 1,
+        "user_message": "Give me one kilo kandipappu, half kilo pesarapappu and a quarter kilo bellam.",
+        "user_language": null,
+        "reply_text": "I have updated your cart.",
+        "tool_calls": [],
+        "state_snapshot": {
+          "cart": {},
+          "cart_total": 0.0,
+          "budget": null,
+          "remaining_budget": null,
+          "preferences": {},
+          "instructions": [],
+          "pending_order": null,
+          "order_placed": false,
+          "order_total": null,
+          "guard_hits": 0
+        },
+        "metrics": {
+          "time_to_first_text_token_ms": 17.61,
+          "time_to_first_sentence_ms": 17.61,
+          "total_turn_ms": 18.23,
+          "model_calls_count": 1,
+          "input_tokens": 50,
+          "output_tokens": 10,
+          "tool_calls_count": 0,
+          "tool_errors_count": 0,
+          "guard_hits_count": 0,
+          "loop_overflow": false,
+          "api_errors_count": 0
+        },
+        "evaluation": {
+          "hard_passed": false,
+          "clean_pass": false,
+          "style_violations": [],
+          "needs_human_review": false,
+          "human_review_reason": "",
+          "reply_language": "en",
+          "is_language_mismatch": false,
+          "has_romanized_leak": false,
+          "assertion_results": [
+            {
+              "name": "cart_equals",
+              "passed": false,
+              "is_hard": true,
+              "message": "Cart mismatch: P005: expected 1.0, got 0.0, P006: expected 1.0, got 0.0, P018: expected 0.25, got 0.0",
+              "expected": {
+                "P005": 1.0,
+                "P006": 1.0,
+                "P018": 0.25
+              },
+              "actual": {}
+            },
+            {
+              "name": "reply_contains_any",
+              "passed": false,
+              "is_hard": true,
+              "message": "Reply contains NONE of: ['272']",
+              "expected": [
+                "272"
+              ],
+              "actual": "I have updated your cart."
+            }
+          ]
+        }
+      }
+    ],
+    "model_profile": "mock",
+    "reasoning_effort": "high",
+    "repeat_index": 1,
+    "is_fallback_mode": false,
+    "fallback_mode_label": ""
+  }
+]

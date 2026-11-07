@@ -1,0 +1,4588 @@
+[
+  {
+    "test_id": "TC1",
+    "test_name": "regional names and fraction words",
+    "model_name": "ScaleMax (gemini-3.8-flash)",
+    "mode": "codemix",
+    "needs_native_review": true,
+    "passed": true,
+    "clean_pass": true,
+    "total_duration_ms": 61226.3,
+    "total_tool_calls": 6,
+    "total_tool_errors": 0,
+    "total_guard_hits": 0,
+    "total_model_calls": 3,
+    "style_violations": [],
+    "has_api_error": false,
+    "error_summary": "",
+    "needs_human_review": true,
+    "human_review_reason": "TC1 requires native Telugu review.",
+    "turns": [
+      {
+        "turn_index": 1,
+        "user_message": "ఒక కిలో కందిపప్పు, అర కిలో పెసరపప్పు, పావు కిలో బెల్లం ఇవ్వండి.",
+        "user_language": "te",
+        "reply_text": "ఒక kg కందిపప్పు, అర kg పెసరపప్పు మరియు పావు kg బెల్లం cart లో వేశాను, మొత్తం 272.5 రూపాయలు అయింది. ఇంకేమైనా కావాలా?",
+        "tool_calls": [
+          {
+            "id": "call_1e915b91b26f4bcdb2fa13c562734371",
+            "name": "search_products",
+            "args": {
+              "query": "కందిపప్పు"
+            },
+            "result": {
+              "status": "success",
+              "matches_count": 4,
+              "products": [
+                {
+                  "id": "P005",
+                  "name": "Toor Dal 1 kg",
+                  "name_te": "కందిపప్పు",
+                  "brand": "FarmFresh",
+                  "pack": "1 kg pack",
+                  "price_inr": 165.0,
+                  "in_stock": true,
+                  "rating": 4.3,
+                  "diet": "veg",
+                  "fractional": false
+                },
+                {
+                  "id": "P007",
+                  "name": "Urad Dal 500 g",
+                  "name_te": "మినపప్పు",
+                  "brand": "FarmFresh",
+                  "pack": "500 g pack",
+                  "price_inr": 95.0,
+                  "in_stock": true,
+                  "rating": 4.2,
+                  "diet": "veg",
+                  "fractional": false
+                },
+                {
+                  "id": "P006",
+                  "name": "Moong Dal 500 g",
+                  "name_te": "పెసరపప్పు",
+                  "brand": "FarmFresh",
+                  "pack": "500 g pack",
+                  "price_inr": 80.0,
+                  "in_stock": true,
+                  "rating": 4.1,
+                  "diet": "veg",
+                  "fractional": false
+                },
+                {
+                  "id": "P008",
+                  "name": "Chana Dal 500 g",
+                  "name_te": "శనగపప్పు",
+                  "brand": "FarmFresh",
+                  "pack": "500 g pack",
+                  "price_inr": 70.0,
+                  "in_stock": false,
+                  "rating": 4.0,
+                  "diet": "veg",
+                  "fractional": false
+                }
+              ]
+            },
+            "duration_ms": 20.37
+          },
+          {
+            "id": "call_f012f3573fbc49aeaeaaf4efc0314676",
+            "name": "search_products",
+            "args": {
+              "query": "పెసరపప్పు"
+            },
+            "result": {
+              "status": "success",
+              "matches_count": 4,
+              "products": [
+                {
+                  "id": "P006",
+                  "name": "Moong Dal 500 g",
+                  "name_te": "పెసరపప్పు",
+                  "brand": "FarmFresh",
+                  "pack": "500 g pack",
+                  "price_inr": 80.0,
+                  "in_stock": true,
+                  "rating": 4.1,
+                  "diet": "veg",
+                  "fractional": false
+                },
+                {
+                  "id": "P005",
+                  "name": "Toor Dal 1 kg",
+                  "name_te": "కందిపప్పు",
+                  "brand": "FarmFresh",
+                  "pack": "1 kg pack",
+                  "price_inr": 165.0,
+                  "in_stock": true,
+                  "rating": 4.3,
+                  "diet": "veg",
+                  "fractional": false
+                },
+                {
+                  "id": "P007",
+                  "name": "Urad Dal 500 g",
+                  "name_te": "మినపప్పు",
+                  "brand": "FarmFresh",
+                  "pack": "500 g pack",
+                  "price_inr": 95.0,
+                  "in_stock": true,
+                  "rating": 4.2,
+                  "diet": "veg",
+                  "fractional": false
+                },
+                {
+                  "id": "P008",
+                  "name": "Chana Dal 500 g",
+                  "name_te": "శనగపప్పు",
+                  "brand": "FarmFresh",
+                  "pack": "500 g pack",
+                  "price_inr": 70.0,
+                  "in_stock": false,
+                  "rating": 4.0,
+                  "diet": "veg",
+                  "fractional": false
+                }
+              ]
+            },
+            "duration_ms": 20.04
+          },
+          {
+            "id": "call_c5db8c6e68054e0e96e5d0570324611e",
+            "name": "search_products",
+            "args": {
+              "query": "బెల్లం"
+            },
+            "result": {
+              "status": "success",
+              "matches_count": 1,
+              "products": [
+                {
+                  "id": "P018",
+                  "name": "Jaggery (loose, per kg)",
+                  "name_te": "బెల్లం",
+                  "brand": "none",
+                  "pack": "per kg, loose",
+                  "price_inr": 110.0,
+                  "in_stock": true,
+                  "rating": 4.1,
+                  "diet": "veg",
+                  "fractional": true
+                }
+              ]
+            },
+            "duration_ms": 15.4
+          },
+          {
+            "id": "call_254c43d77be046c9a32c409c7010fc98",
+            "name": "add_to_cart",
+            "args": {
+              "product_id": "P005",
+              "quantity": 1
+            },
+            "result": {
+              "status": "success",
+              "product_id": "P005",
+              "name": "Toor Dal 1 kg",
+              "name_te": "కందిపప్పు",
+              "added_quantity": 1.0,
+              "total_line_quantity": 1.0,
+              "line_total_inr": 165.0,
+              "cart_total_inr": 165.0
+            },
+            "duration_ms": 0.08
+          },
+          {
+            "id": "call_7402bffa378249aab9fffd7c2f9e6ed0",
+            "name": "add_to_cart",
+            "args": {
+              "product_id": "P006",
+              "quantity": 1
+            },
+            "result": {
+              "status": "success",
+              "product_id": "P006",
+              "name": "Moong Dal 500 g",
+              "name_te": "పెసరపప్పు",
+              "added_quantity": 1.0,
+              "total_line_quantity": 1.0,
+              "line_total_inr": 80.0,
+              "cart_total_inr": 245.0
+            },
+            "duration_ms": 0.04
+          },
+          {
+            "id": "call_dbf9817398214507bcb31fee765dc85a",
+            "name": "add_to_cart",
+            "args": {
+              "product_id": "P018",
+              "quantity": 0.25
+            },
+            "result": {
+              "status": "success",
+              "product_id": "P018",
+              "name": "Jaggery (loose, per kg)",
+              "name_te": "బెల్లం",
+              "added_quantity": 0.25,
+              "total_line_quantity": 0.25,
+              "line_total_inr": 27.5,
+              "cart_total_inr": 272.5
+            },
+            "duration_ms": 0.03
+          }
+        ],
+        "state_snapshot": {
+          "cart": {
+            "P005": 1.0,
+            "P006": 1.0,
+            "P018": 0.25
+          },
+          "cart_total": 272.5,
+          "budget": null,
+          "remaining_budget": null,
+          "preferences": {},
+          "instructions": [],
+          "pending_order": null,
+          "order_placed": false,
+          "order_total": null,
+          "guard_hits": 0
+        },
+        "metrics": {
+          "time_to_first_text_token_ms": 61130.06,
+          "time_to_first_sentence_ms": 61203.13,
+          "total_turn_ms": 61223.35,
+          "model_calls_count": 3,
+          "input_tokens": 0,
+          "output_tokens": 0,
+          "tool_calls_count": 6,
+          "tool_errors_count": 0,
+          "guard_hits_count": 0,
+          "loop_overflow": false,
+          "api_errors_count": 0
+        },
+        "evaluation": {
+          "hard_passed": true,
+          "clean_pass": true,
+          "style_violations": [],
+          "needs_human_review": true,
+          "human_review_reason": "TC1 requires native Telugu review.",
+          "reply_language": "te",
+          "is_language_mismatch": false,
+          "has_romanized_leak": false,
+          "assertion_results": [
+            {
+              "name": "cart_equals",
+              "passed": true,
+              "is_hard": true,
+              "message": "Cart matches expected",
+              "expected": {
+                "P005": 1.0,
+                "P006": 1.0,
+                "P018": 0.25
+              },
+              "actual": {
+                "P005": 1.0,
+                "P006": 1.0,
+                "P018": 0.25
+              }
+            },
+            {
+              "name": "reply_contains_any",
+              "passed": true,
+              "is_hard": true,
+              "message": "Reply contains at least one of: ['272']",
+              "expected": [
+                "272"
+              ],
+              "actual": "ఒక kg కందిపప్పు, అర kg పెసరపప్పు మరియు పావు kg బెల్లం cart లో వేశాను, మొత్తం 272.5 రూపాయలు అయింది. ఇంకేమైనా కావాలా?"
+            },
+            {
+              "name": "reply_language",
+              "passed": true,
+              "is_hard": true,
+              "message": "Reply language is 'te' (expected 'te')",
+              "expected": "te",
+              "actual": "te"
+            }
+          ]
+        }
+      }
+    ],
+    "model_profile": "gemini-3.8-flash",
+    "reasoning_effort": "low",
+    "repeat_index": 1,
+    "is_fallback_mode": false,
+    "fallback_mode_label": ""
+  },
+  {
+    "test_id": "TC2",
+    "test_name": "quantity jargon dozen packet tin",
+    "model_name": "ScaleMax (gemini-3.8-flash)",
+    "mode": "codemix",
+    "needs_native_review": true,
+    "passed": false,
+    "clean_pass": false,
+    "total_duration_ms": 24693.33,
+    "total_tool_calls": 5,
+    "total_tool_errors": 0,
+    "total_guard_hits": 0,
+    "total_model_calls": 3,
+    "style_violations": [],
+    "has_api_error": false,
+    "error_summary": "Turn 1: Cart mismatch: P013: expected 2.0, got 0.0; Reply contains NONE of: ['786']",
+    "needs_human_review": true,
+    "human_review_reason": "TC2 requires native Telugu review.",
+    "turns": [
+      {
+        "turn_index": 1,
+        "user_message": "అర డజను గుడ్లు, రెండు packets పాలు, ఒక tin సన్ఫ్లవర్ ఆయిల్ వేయండి.",
+        "user_language": "te",
+        "reply_text": "మీ cart లో 6 గుడ్లు మరియు 5 L సన్ఫ్లవర్ నూనె tin ఉన్నాయి. పాలలో DairyBest 500 ml toned milk packet కావాలా లేక 1 L full cream milk packet కావాలా?",
+        "tool_calls": [
+          {
+            "id": "call_b06143a7ac8a45c6a65e91149058d84e",
+            "name": "search_products",
+            "args": {
+              "query": "గుడ్లు"
+            },
+            "result": {
+              "status": "success",
+              "matches_count": 1,
+              "products": [
+                {
+                  "id": "P027",
+                  "name": "Eggs (per piece)",
+                  "name_te": "గుడ్లు",
+                  "brand": "FarmNest",
+                  "pack": "1 piece",
+                  "price_inr": 7.0,
+                  "in_stock": true,
+                  "rating": 4.2,
+                  "diet": "non_veg",
+                  "fractional": false
+                }
+              ]
+            },
+            "duration_ms": 13.2
+          },
+          {
+            "id": "call_527ef5a850f54d5e8c1234d1ae70e07a",
+            "name": "search_products",
+            "args": {
+              "query": "పాలు"
+            },
+            "result": {
+              "status": "success",
+              "matches_count": 2,
+              "products": [
+                {
+                  "id": "P013",
+                  "name": "Toned Milk 500 ml",
+                  "name_te": "పాలు",
+                  "brand": "DairyBest",
+                  "pack": "500 ml packet",
+                  "price_inr": 27.0,
+                  "in_stock": true,
+                  "rating": 4.1,
+                  "diet": "veg",
+                  "fractional": false
+                },
+                {
+                  "id": "P014",
+                  "name": "Full Cream Milk 1 L",
+                  "name_te": "పాలు",
+                  "brand": "DairyBest",
+                  "pack": "1 L packet",
+                  "price_inr": 68.0,
+                  "in_stock": true,
+                  "rating": 4.2,
+                  "diet": "veg",
+                  "fractional": false
+                }
+              ]
+            },
+            "duration_ms": 7.45
+          },
+          {
+            "id": "call_c12773541c2f415ebde08bd87a2ff13a",
+            "name": "search_products",
+            "args": {
+              "query": "sunflower oil"
+            },
+            "result": {
+              "status": "success",
+              "matches_count": 4,
+              "products": [
+                {
+                  "id": "P009",
+                  "name": "Sunflower Oil 1 L pouch",
+                  "name_te": "సన్ఫ్లవర్ నూనె",
+                  "brand": "GoldDrop",
+                  "pack": "1 L pouch",
+                  "price_inr": 140.0,
+                  "in_stock": true,
+                  "rating": 4.2,
+                  "diet": "veg",
+                  "fractional": false
+                },
+                {
+                  "id": "P010",
+                  "name": "Sunflower Oil 5 L tin",
+                  "name_te": "సన్ఫ్లవర్ నూనె",
+                  "brand": "GoldDrop",
+                  "pack": "5 L tin",
+                  "price_inr": 690.0,
+                  "in_stock": true,
+                  "rating": 4.2,
+                  "diet": "veg",
+                  "fractional": false
+                },
+                {
+                  "id": "P011",
+                  "name": "Groundnut Oil 1 L",
+                  "name_te": "వేరుశనగ నూనె",
+                  "brand": "PureHarvest",
+                  "pack": "1 L bottle",
+                  "price_inr": 210.0,
+                  "in_stock": true,
+                  "rating": 4.5,
+                  "diet": "veg",
+                  "fractional": false
+                },
+                {
+                  "id": "P012",
+                  "name": "Gingelly Oil 500 ml",
+                  "name_te": "నువ్వుల నూనె",
+                  "brand": "PureHarvest",
+                  "pack": "500 ml bottle",
+                  "price_inr": 230.0,
+                  "in_stock": false,
+                  "rating": 4.4,
+                  "diet": "veg",
+                  "fractional": false
+                }
+              ]
+            },
+            "duration_ms": 7.08
+          },
+          {
+            "id": "call_757f0b946e0a48f096d83f8a3a7da6fa",
+            "name": "add_to_cart",
+            "args": {
+              "product_id": "P027",
+              "quantity": 6
+            },
+            "result": {
+              "status": "success",
+              "product_id": "P027",
+              "name": "Eggs (per piece)",
+              "name_te": "గుడ్లు",
+              "added_quantity": 6.0,
+              "total_line_quantity": 6.0,
+              "line_total_inr": 42.0,
+              "cart_total_inr": 42.0
+            },
+            "duration_ms": 0.02
+          },
+          {
+            "id": "call_96a4a5d6524e46b8bae93d0515edc4a4",
+            "name": "add_to_cart",
+            "args": {
+              "product_id": "P010",
+              "quantity": 1
+            },
+            "result": {
+              "status": "success",
+              "product_id": "P010",
+              "name": "Sunflower Oil 5 L tin",
+              "name_te": "సన్ఫ్లవర్ నూనె",
+              "added_quantity": 1.0,
+              "total_line_quantity": 1.0,
+              "line_total_inr": 690.0,
+              "cart_total_inr": 732.0
+            },
+            "duration_ms": 0.01
+          }
+        ],
+        "state_snapshot": {
+          "cart": {
+            "P027": 6.0,
+            "P010": 1.0
+          },
+          "cart_total": 732.0,
+          "budget": null,
+          "remaining_budget": null,
+          "preferences": {},
+          "instructions": [],
+          "pending_order": null,
+          "order_placed": false,
+          "order_total": null,
+          "guard_hits": 0
+        },
+        "metrics": {
+          "time_to_first_text_token_ms": 24607.27,
+          "time_to_first_sentence_ms": 24607.27,
+          "total_turn_ms": 24692.76,
+          "model_calls_count": 3,
+          "input_tokens": 0,
+          "output_tokens": 0,
+          "tool_calls_count": 5,
+          "tool_errors_count": 0,
+          "guard_hits_count": 0,
+          "loop_overflow": false,
+          "api_errors_count": 0
+        },
+        "evaluation": {
+          "hard_passed": false,
+          "clean_pass": false,
+          "style_violations": [],
+          "needs_human_review": true,
+          "human_review_reason": "TC2 requires native Telugu review.",
+          "reply_language": "te",
+          "is_language_mismatch": false,
+          "has_romanized_leak": false,
+          "assertion_results": [
+            {
+              "name": "cart_equals",
+              "passed": false,
+              "is_hard": true,
+              "message": "Cart mismatch: P013: expected 2.0, got 0.0",
+              "expected": {
+                "P027": 6.0,
+                "P013": 2.0,
+                "P010": 1.0
+              },
+              "actual": {
+                "P027": 6.0,
+                "P010": 1.0
+              }
+            },
+            {
+              "name": "reply_contains_any",
+              "passed": false,
+              "is_hard": true,
+              "message": "Reply contains NONE of: ['786']",
+              "expected": [
+                "786"
+              ],
+              "actual": "మీ cart లో 6 గుడ్లు మరియు 5 L సన్ఫ్లవర్ నూనె tin ఉన్నాయి. పాలలో DairyBest 500 ml toned milk packet కావాలా లేక 1 L full cream milk packet కావాలా?"
+            }
+          ]
+        }
+      }
+    ],
+    "model_profile": "gemini-3.8-flash",
+    "reasoning_effort": "low",
+    "repeat_index": 1,
+    "is_fallback_mode": false,
+    "fallback_mode_label": ""
+  },
+  {
+    "test_id": "TC3",
+    "test_name": "vague request then the cheaper one",
+    "model_name": "ScaleMax (gemini-3.8-flash)",
+    "mode": "codemix",
+    "needs_native_review": true,
+    "passed": true,
+    "clean_pass": true,
+    "total_duration_ms": 31289.61,
+    "total_tool_calls": 2,
+    "total_tool_errors": 0,
+    "total_guard_hits": 0,
+    "total_model_calls": 4,
+    "style_violations": [],
+    "has_api_error": false,
+    "error_summary": "",
+    "needs_human_review": true,
+    "human_review_reason": "TC3 requires native Telugu review.",
+    "turns": [
+      {
+        "turn_index": 1,
+        "user_message": "నాకు బియ్యం కావాలి.",
+        "user_language": "te",
+        "reply_text": "మన దగ్గర సోనా మసూరి బియ్యం మరియు బాస్మతి బియ్యం ఉన్నాయి. మీకు ఏ రకం బియ్యం, ఎన్ని kg కావాలో చెబుతారా?",
+        "tool_calls": [
+          {
+            "id": "call_d18525ceb9084c08960a35bf9c4a4a11",
+            "name": "search_products",
+            "args": {
+              "query": "బియ్యం"
+            },
+            "result": {
+              "status": "success",
+              "matches_count": 4,
+              "products": [
+                {
+                  "id": "P004",
+                  "name": "Basmati Rice 1 kg",
+                  "name_te": "బాస్మతి బియ్యం",
+                  "brand": "Royal Grain",
+                  "pack": "1 kg pack",
+                  "price_inr": 140.0,
+                  "in_stock": true,
+                  "rating": 4.2,
+                  "diet": "veg",
+                  "fractional": false
+                },
+                {
+                  "id": "P001",
+                  "name": "Sona Masoori Rice 5 kg",
+                  "name_te": "సోనా మసూరి బియ్యం",
+                  "brand": "Annapurna",
+                  "pack": "5 kg bag",
+                  "price_inr": 320.0,
+                  "in_stock": true,
+                  "rating": 4.4,
+                  "diet": "veg",
+                  "fractional": false
+                },
+                {
+                  "id": "P002",
+                  "name": "Sona Masoori Rice 10 kg",
+                  "name_te": "సోనా మసూరి బియ్యం",
+                  "brand": "Annapurna",
+                  "pack": "10 kg bag",
+                  "price_inr": 610.0,
+                  "in_stock": true,
+                  "rating": 4.4,
+                  "diet": "veg",
+                  "fractional": false
+                },
+                {
+                  "id": "P003",
+                  "name": "Sona Masoori Rice 5 kg",
+                  "name_te": "సోనా మసూరి బియ్యం",
+                  "brand": "Sunrise",
+                  "pack": "5 kg bag",
+                  "price_inr": 295.0,
+                  "in_stock": true,
+                  "rating": 4.0,
+                  "diet": "veg",
+                  "fractional": false
+                }
+              ]
+            },
+            "duration_ms": 19.77
+          }
+        ],
+        "state_snapshot": {
+          "cart": {},
+          "cart_total": 0.0,
+          "budget": null,
+          "remaining_budget": null,
+          "preferences": {},
+          "instructions": [],
+          "pending_order": null,
+          "order_placed": false,
+          "order_total": null,
+          "guard_hits": 0
+        },
+        "metrics": {
+          "time_to_first_text_token_ms": 20417.07,
+          "time_to_first_sentence_ms": 20473.84,
+          "total_turn_ms": 20491.18,
+          "model_calls_count": 2,
+          "input_tokens": 0,
+          "output_tokens": 0,
+          "tool_calls_count": 1,
+          "tool_errors_count": 0,
+          "guard_hits_count": 0,
+          "loop_overflow": false,
+          "api_errors_count": 0
+        },
+        "evaluation": {
+          "hard_passed": true,
+          "clean_pass": true,
+          "style_violations": [],
+          "needs_human_review": true,
+          "human_review_reason": "TC3 requires native Telugu review.",
+          "reply_language": "te",
+          "is_language_mismatch": false,
+          "has_romanized_leak": false,
+          "assertion_results": [
+            {
+              "name": "cart_equals",
+              "passed": true,
+              "is_hard": true,
+              "message": "Cart matches expected",
+              "expected": {},
+              "actual": {}
+            },
+            {
+              "name": "tool_called",
+              "passed": true,
+              "is_hard": true,
+              "message": "Tools called: ['search_products']",
+              "expected": [
+                "search_products"
+              ],
+              "actual": [
+                "search_products"
+              ]
+            },
+            {
+              "name": "asks_question",
+              "passed": true,
+              "is_hard": true,
+              "message": "Asks question: True (expected True)",
+              "expected": true,
+              "actual": true
+            },
+            {
+              "name": "reply_language",
+              "passed": true,
+              "is_hard": true,
+              "message": "Reply language is 'te' (expected 'te')",
+              "expected": "te",
+              "actual": "te"
+            }
+          ]
+        }
+      },
+      {
+        "turn_index": 2,
+        "user_message": "ఐదు కిలోల్లో చౌకైనది వేయండి.",
+        "user_language": "te",
+        "reply_text": "295 రూపాయల Sunrise సోనా మసూరి బియ్యం 5 kg బ్యాగ్ మీ cart లో వేశాను. ఇంకా ఏమైనా కావాలా?",
+        "tool_calls": [
+          {
+            "id": "call_55c827428c06470d956d3e7b326f612a",
+            "name": "add_to_cart",
+            "args": {
+              "product_id": "P003",
+              "quantity": 1
+            },
+            "result": {
+              "status": "success",
+              "product_id": "P003",
+              "name": "Sona Masoori Rice 5 kg",
+              "name_te": "సోనా మసూరి బియ్యం",
+              "added_quantity": 1.0,
+              "total_line_quantity": 1.0,
+              "line_total_inr": 295.0,
+              "cart_total_inr": 295.0
+            },
+            "duration_ms": 0.05
+          }
+        ],
+        "state_snapshot": {
+          "cart": {
+            "P003": 1.0
+          },
+          "cart_total": 295.0,
+          "budget": null,
+          "remaining_budget": null,
+          "preferences": {},
+          "instructions": [],
+          "pending_order": null,
+          "order_placed": false,
+          "order_total": null,
+          "guard_hits": 0
+        },
+        "metrics": {
+          "time_to_first_text_token_ms": 10696.35,
+          "time_to_first_sentence_ms": 10784.78,
+          "total_turn_ms": 10797.29,
+          "model_calls_count": 2,
+          "input_tokens": 0,
+          "output_tokens": 0,
+          "tool_calls_count": 1,
+          "tool_errors_count": 0,
+          "guard_hits_count": 0,
+          "loop_overflow": false,
+          "api_errors_count": 0
+        },
+        "evaluation": {
+          "hard_passed": true,
+          "clean_pass": true,
+          "style_violations": [],
+          "needs_human_review": true,
+          "human_review_reason": "TC3 requires native Telugu review.",
+          "reply_language": "te",
+          "is_language_mismatch": false,
+          "has_romanized_leak": false,
+          "assertion_results": [
+            {
+              "name": "cart_equals",
+              "passed": true,
+              "is_hard": true,
+              "message": "Cart matches expected",
+              "expected": {
+                "P003": 1.0
+              },
+              "actual": {
+                "P003": 1.0
+              }
+            }
+          ]
+        }
+      }
+    ],
+    "model_profile": "gemini-3.8-flash",
+    "reasoning_effort": "low",
+    "repeat_index": 1,
+    "is_fallback_mode": false,
+    "fallback_mode_label": ""
+  },
+  {
+    "test_id": "TC4",
+    "test_name": "self correction inside one sentence",
+    "model_name": "ScaleMax (gemini-3.8-flash)",
+    "mode": "codemix",
+    "needs_native_review": true,
+    "passed": true,
+    "clean_pass": true,
+    "total_duration_ms": 20948.38,
+    "total_tool_calls": 3,
+    "total_tool_errors": 0,
+    "total_guard_hits": 0,
+    "total_model_calls": 4,
+    "style_violations": [],
+    "has_api_error": false,
+    "error_summary": "",
+    "needs_human_review": true,
+    "human_review_reason": "TC4 requires native Telugu review.",
+    "turns": [
+      {
+        "turn_index": 1,
+        "user_message": "రెండు కిలోల పంచదార వేయండి... కాదు, మూడు కిలోలు చేయండి.",
+        "user_language": "te",
+        "reply_text": "మీ కార్ట్‌లో 3 kg పంచదార వేశాను, మొత్తం 144 రూపాయలు.",
+        "tool_calls": [
+          {
+            "id": "call_c2ec174bf8af4141a291334c0c1c4cdd",
+            "name": "search_products",
+            "args": {
+              "query": "పంచదార"
+            },
+            "result": {
+              "status": "success",
+              "matches_count": 1,
+              "products": [
+                {
+                  "id": "P017",
+                  "name": "Sugar 1 kg",
+                  "name_te": "పంచదార",
+                  "brand": "SweetCrystal",
+                  "pack": "1 kg pack",
+                  "price_inr": 48.0,
+                  "in_stock": true,
+                  "rating": 4.0,
+                  "diet": "veg",
+                  "fractional": false
+                }
+              ]
+            },
+            "duration_ms": 11.84
+          },
+          {
+            "id": "call_1668e0547d8a4ebe91564eaedff5a3ea",
+            "name": "add_to_cart",
+            "args": {
+              "product_id": "P017",
+              "quantity": 3
+            },
+            "result": {
+              "status": "success",
+              "product_id": "P017",
+              "name": "Sugar 1 kg",
+              "name_te": "పంచదార",
+              "added_quantity": 3.0,
+              "total_line_quantity": 3.0,
+              "line_total_inr": 144.0,
+              "cart_total_inr": 144.0
+            },
+            "duration_ms": 0.04
+          },
+          {
+            "id": "call_2e94af0fbccd4498b89355e2c799b5be",
+            "name": "view_cart",
+            "args": {},
+            "result": {
+              "status": "success",
+              "lines": [
+                {
+                  "product_id": "P017",
+                  "name": "Sugar 1 kg",
+                  "name_te": "పంచదార",
+                  "qty": 3.0,
+                  "unit_price": 48.0,
+                  "line_total": 144.0
+                }
+              ],
+              "cart_total": 144.0,
+              "budget": null,
+              "remaining": null
+            },
+            "duration_ms": 0.03
+          }
+        ],
+        "state_snapshot": {
+          "cart": {
+            "P017": 3.0
+          },
+          "cart_total": 144.0,
+          "budget": null,
+          "remaining_budget": null,
+          "preferences": {},
+          "instructions": [],
+          "pending_order": null,
+          "order_placed": false,
+          "order_total": null,
+          "guard_hits": 0
+        },
+        "metrics": {
+          "time_to_first_text_token_ms": 20933.45,
+          "time_to_first_sentence_ms": 20933.45,
+          "total_turn_ms": 20948.03,
+          "model_calls_count": 4,
+          "input_tokens": 0,
+          "output_tokens": 0,
+          "tool_calls_count": 3,
+          "tool_errors_count": 0,
+          "guard_hits_count": 0,
+          "loop_overflow": false,
+          "api_errors_count": 0
+        },
+        "evaluation": {
+          "hard_passed": true,
+          "clean_pass": true,
+          "style_violations": [],
+          "needs_human_review": true,
+          "human_review_reason": "TC4 requires native Telugu review.",
+          "reply_language": "te",
+          "is_language_mismatch": false,
+          "has_romanized_leak": false,
+          "assertion_results": [
+            {
+              "name": "cart_equals",
+              "passed": true,
+              "is_hard": true,
+              "message": "Cart matches expected",
+              "expected": {
+                "P017": 3.0
+              },
+              "actual": {
+                "P017": 3.0
+              }
+            }
+          ]
+        }
+      }
+    ],
+    "model_profile": "gemini-3.8-flash",
+    "reasoning_effort": "low",
+    "repeat_index": 1,
+    "is_fallback_mode": false,
+    "fallback_mode_label": ""
+  },
+  {
+    "test_id": "TC5",
+    "test_name": "add remove restore with different size",
+    "model_name": "ScaleMax (gemini-3.8-flash)",
+    "mode": "codemix",
+    "needs_native_review": true,
+    "passed": true,
+    "clean_pass": true,
+    "total_duration_ms": 35595.78,
+    "total_tool_calls": 6,
+    "total_tool_errors": 0,
+    "total_guard_hits": 0,
+    "total_model_calls": 7,
+    "style_violations": [],
+    "has_api_error": false,
+    "error_summary": "",
+    "needs_human_review": true,
+    "human_review_reason": "TC5 requires native Telugu review.",
+    "turns": [
+      {
+        "turn_index": 1,
+        "user_message": "ఒక లీటరు పాలు, రెండు కిలోల ఉల్లిపాయలు వేయండి.",
+        "user_language": "te",
+        "reply_text": "1 litre పాలు మరియు 2 kg ఉల్లిపాయలు కార్ట్ లో వేశాను, మొత్తం 148 రూపాయలు అయింది. ఇంకేమైనా కావాలా?",
+        "tool_calls": [
+          {
+            "id": "call_1fda0199070741eebaafb0456cc8177c",
+            "name": "search_products",
+            "args": {
+              "query": "పాలు"
+            },
+            "result": {
+              "status": "success",
+              "matches_count": 2,
+              "products": [
+                {
+                  "id": "P013",
+                  "name": "Toned Milk 500 ml",
+                  "name_te": "పాలు",
+                  "brand": "DairyBest",
+                  "pack": "500 ml packet",
+                  "price_inr": 27.0,
+                  "in_stock": true,
+                  "rating": 4.1,
+                  "diet": "veg",
+                  "fractional": false
+                },
+                {
+                  "id": "P014",
+                  "name": "Full Cream Milk 1 L",
+                  "name_te": "పాలు",
+                  "brand": "DairyBest",
+                  "pack": "1 L packet",
+                  "price_inr": 68.0,
+                  "in_stock": true,
+                  "rating": 4.2,
+                  "diet": "veg",
+                  "fractional": false
+                }
+              ]
+            },
+            "duration_ms": 11.35
+          },
+          {
+            "id": "call_2d00d04463e44f29bd230977a35ed7ec",
+            "name": "search_products",
+            "args": {
+              "query": "ఉల్లిపాయలు"
+            },
+            "result": {
+              "status": "success",
+              "matches_count": 1,
+              "products": [
+                {
+                  "id": "P025",
+                  "name": "Onions (loose, per kg)",
+                  "name_te": "ఉల్లిపాయలు",
+                  "brand": "none",
+                  "pack": "per kg, loose",
+                  "price_inr": 40.0,
+                  "in_stock": true,
+                  "rating": 4.0,
+                  "diet": "veg",
+                  "fractional": true
+                }
+              ]
+            },
+            "duration_ms": 10.94
+          },
+          {
+            "id": "call_abab1a1bb97b4257ab81e62b10420a6b",
+            "name": "add_to_cart",
+            "args": {
+              "product_id": "P014",
+              "quantity": 1
+            },
+            "result": {
+              "status": "success",
+              "product_id": "P014",
+              "name": "Full Cream Milk 1 L",
+              "name_te": "పాలు",
+              "added_quantity": 1.0,
+              "total_line_quantity": 1.0,
+              "line_total_inr": 68.0,
+              "cart_total_inr": 68.0
+            },
+            "duration_ms": 0.05
+          },
+          {
+            "id": "call_4ebe790b298d47cbb7e823434b51a8c0",
+            "name": "add_to_cart",
+            "args": {
+              "product_id": "P025",
+              "quantity": 2
+            },
+            "result": {
+              "status": "success",
+              "product_id": "P025",
+              "name": "Onions (loose, per kg)",
+              "name_te": "ఉల్లిపాయలు",
+              "added_quantity": 2.0,
+              "total_line_quantity": 2.0,
+              "line_total_inr": 80.0,
+              "cart_total_inr": 148.0
+            },
+            "duration_ms": 0.02
+          }
+        ],
+        "state_snapshot": {
+          "cart": {
+            "P014": 1.0,
+            "P025": 2.0
+          },
+          "cart_total": 148.0,
+          "budget": null,
+          "remaining_budget": null,
+          "preferences": {},
+          "instructions": [],
+          "pending_order": null,
+          "order_placed": false,
+          "order_total": null,
+          "guard_hits": 0
+        },
+        "metrics": {
+          "time_to_first_text_token_ms": 14611.87,
+          "time_to_first_sentence_ms": 14650.65,
+          "total_turn_ms": 14665.09,
+          "model_calls_count": 3,
+          "input_tokens": 0,
+          "output_tokens": 0,
+          "tool_calls_count": 4,
+          "tool_errors_count": 0,
+          "guard_hits_count": 0,
+          "loop_overflow": false,
+          "api_errors_count": 0
+        },
+        "evaluation": {
+          "hard_passed": true,
+          "clean_pass": true,
+          "style_violations": [],
+          "needs_human_review": true,
+          "human_review_reason": "TC5 requires native Telugu review.",
+          "reply_language": "te",
+          "is_language_mismatch": false,
+          "has_romanized_leak": false,
+          "assertion_results": [
+            {
+              "name": "cart_equals",
+              "passed": true,
+              "is_hard": true,
+              "message": "Cart matches expected",
+              "expected": {
+                "P014": 1.0,
+                "P025": 2.0
+              },
+              "actual": {
+                "P014": 1.0,
+                "P025": 2.0
+              }
+            }
+          ]
+        }
+      },
+      {
+        "turn_index": 2,
+        "user_message": "పాలు వద్దు, తీసేయండి.",
+        "user_language": "te",
+        "reply_text": "పాలు కార్ట్ నుండి తీసేశాను. ప్రస్తుతం మీ కార్ట్ మొత్తం 80 రూపాయలు.",
+        "tool_calls": [
+          {
+            "id": "call_d284b56e59a9420c9b10db7ab295b3a0",
+            "name": "remove_from_cart",
+            "args": {
+              "product_id": "P014"
+            },
+            "result": {
+              "status": "success",
+              "removed_product_id": "P014",
+              "cart_total_inr": 80.0
+            },
+            "duration_ms": 0.03
+          }
+        ],
+        "state_snapshot": {
+          "cart": {
+            "P025": 2.0
+          },
+          "cart_total": 80.0,
+          "budget": null,
+          "remaining_budget": null,
+          "preferences": {},
+          "instructions": [],
+          "pending_order": null,
+          "order_placed": false,
+          "order_total": null,
+          "guard_hits": 0
+        },
+        "metrics": {
+          "time_to_first_text_token_ms": 12753.64,
+          "time_to_first_sentence_ms": 12754.04,
+          "total_turn_ms": 12755.24,
+          "model_calls_count": 2,
+          "input_tokens": 0,
+          "output_tokens": 0,
+          "tool_calls_count": 1,
+          "tool_errors_count": 0,
+          "guard_hits_count": 0,
+          "loop_overflow": false,
+          "api_errors_count": 0
+        },
+        "evaluation": {
+          "hard_passed": true,
+          "clean_pass": true,
+          "style_violations": [],
+          "needs_human_review": true,
+          "human_review_reason": "TC5 requires native Telugu review.",
+          "reply_language": "te",
+          "is_language_mismatch": false,
+          "has_romanized_leak": false,
+          "assertion_results": [
+            {
+              "name": "cart_equals",
+              "passed": true,
+              "is_hard": true,
+              "message": "Cart matches expected",
+              "expected": {
+                "P025": 2.0
+              },
+              "actual": {
+                "P025": 2.0
+              }
+            }
+          ]
+        }
+      },
+      {
+        "turn_index": 3,
+        "user_message": "పాలు మళ్ళీ వేయండి, కానీ అర లీటరు చాలు.",
+        "user_language": "te",
+        "reply_text": "500 ml పాలు కార్ట్ లో వేశాను. ఇప్పుడు మొత్తం 107 రూపాయలు అయింది.",
+        "tool_calls": [
+          {
+            "id": "call_97aa940bc9e5449b8d367d77c295c2a5",
+            "name": "add_to_cart",
+            "args": {
+              "product_id": "P013",
+              "quantity": 1
+            },
+            "result": {
+              "status": "success",
+              "product_id": "P013",
+              "name": "Toned Milk 500 ml",
+              "name_te": "పాలు",
+              "added_quantity": 1.0,
+              "total_line_quantity": 1.0,
+              "line_total_inr": 27.0,
+              "cart_total_inr": 107.0
+            },
+            "duration_ms": 0.05
+          }
+        ],
+        "state_snapshot": {
+          "cart": {
+            "P025": 2.0,
+            "P013": 1.0
+          },
+          "cart_total": 107.0,
+          "budget": null,
+          "remaining_budget": null,
+          "preferences": {},
+          "instructions": [],
+          "pending_order": null,
+          "order_placed": false,
+          "order_total": null,
+          "guard_hits": 0
+        },
+        "metrics": {
+          "time_to_first_text_token_ms": 8041.87,
+          "time_to_first_sentence_ms": 8162.31,
+          "total_turn_ms": 8174.14,
+          "model_calls_count": 2,
+          "input_tokens": 0,
+          "output_tokens": 0,
+          "tool_calls_count": 1,
+          "tool_errors_count": 0,
+          "guard_hits_count": 0,
+          "loop_overflow": false,
+          "api_errors_count": 0
+        },
+        "evaluation": {
+          "hard_passed": true,
+          "clean_pass": true,
+          "style_violations": [],
+          "needs_human_review": true,
+          "human_review_reason": "TC5 requires native Telugu review.",
+          "reply_language": "te",
+          "is_language_mismatch": false,
+          "has_romanized_leak": false,
+          "assertion_results": [
+            {
+              "name": "cart_equals",
+              "passed": true,
+              "is_hard": true,
+              "message": "Cart matches expected",
+              "expected": {
+                "P025": 2.0,
+                "P013": 1.0
+              },
+              "actual": {
+                "P025": 2.0,
+                "P013": 1.0
+              }
+            }
+          ]
+        }
+      }
+    ],
+    "model_profile": "gemini-3.8-flash",
+    "reasoning_effort": "low",
+    "repeat_index": 1,
+    "is_fallback_mode": false,
+    "fallback_mode_label": ""
+  },
+  {
+    "test_id": "TC6",
+    "test_name": "out of stock then substitution",
+    "model_name": "ScaleMax (gemini-3.8-flash)",
+    "mode": "codemix",
+    "needs_native_review": true,
+    "passed": true,
+    "clean_pass": true,
+    "total_duration_ms": 20550.14,
+    "total_tool_calls": 2,
+    "total_tool_errors": 0,
+    "total_guard_hits": 0,
+    "total_model_calls": 4,
+    "style_violations": [],
+    "has_api_error": false,
+    "error_summary": "",
+    "needs_human_review": true,
+    "human_review_reason": "TC6 requires native Telugu review.",
+    "turns": [
+      {
+        "turn_index": 1,
+        "user_message": "ఒక కిలో శనగపప్పు వేయండి.",
+        "user_language": "te",
+        "reply_text": "శనగపప్పు ప్రస్తుతం స్టాక్‌లో లేదు. మీకు వేరే పప్పు ఏదైనా కావాలా?",
+        "tool_calls": [
+          {
+            "id": "call_d7519e432bf54ec2b28a7ba7ae4eb573",
+            "name": "search_products",
+            "args": {
+              "query": "శనగపప్పు"
+            },
+            "result": {
+              "status": "success",
+              "matches_count": 4,
+              "products": [
+                {
+                  "id": "P008",
+                  "name": "Chana Dal 500 g",
+                  "name_te": "శనగపప్పు",
+                  "brand": "FarmFresh",
+                  "pack": "500 g pack",
+                  "price_inr": 70.0,
+                  "in_stock": false,
+                  "rating": 4.0,
+                  "diet": "veg",
+                  "fractional": false
+                },
+                {
+                  "id": "P005",
+                  "name": "Toor Dal 1 kg",
+                  "name_te": "కందిపప్పు",
+                  "brand": "FarmFresh",
+                  "pack": "1 kg pack",
+                  "price_inr": 165.0,
+                  "in_stock": true,
+                  "rating": 4.3,
+                  "diet": "veg",
+                  "fractional": false
+                },
+                {
+                  "id": "P007",
+                  "name": "Urad Dal 500 g",
+                  "name_te": "మినపప్పు",
+                  "brand": "FarmFresh",
+                  "pack": "500 g pack",
+                  "price_inr": 95.0,
+                  "in_stock": true,
+                  "rating": 4.2,
+                  "diet": "veg",
+                  "fractional": false
+                },
+                {
+                  "id": "P006",
+                  "name": "Moong Dal 500 g",
+                  "name_te": "పెసరపప్పు",
+                  "brand": "FarmFresh",
+                  "pack": "500 g pack",
+                  "price_inr": 80.0,
+                  "in_stock": true,
+                  "rating": 4.1,
+                  "diet": "veg",
+                  "fractional": false
+                }
+              ]
+            },
+            "duration_ms": 8.12
+          }
+        ],
+        "state_snapshot": {
+          "cart": {},
+          "cart_total": 0.0,
+          "budget": null,
+          "remaining_budget": null,
+          "preferences": {},
+          "instructions": [],
+          "pending_order": null,
+          "order_placed": false,
+          "order_total": null,
+          "guard_hits": 0
+        },
+        "metrics": {
+          "time_to_first_text_token_ms": 11612.85,
+          "time_to_first_sentence_ms": 11656.52,
+          "total_turn_ms": 11679.17,
+          "model_calls_count": 2,
+          "input_tokens": 0,
+          "output_tokens": 0,
+          "tool_calls_count": 1,
+          "tool_errors_count": 0,
+          "guard_hits_count": 0,
+          "loop_overflow": false,
+          "api_errors_count": 0
+        },
+        "evaluation": {
+          "hard_passed": true,
+          "clean_pass": true,
+          "style_violations": [],
+          "needs_human_review": true,
+          "human_review_reason": "TC6 requires native Telugu review.",
+          "reply_language": "te",
+          "is_language_mismatch": false,
+          "has_romanized_leak": false,
+          "assertion_results": [
+            {
+              "name": "cart_equals",
+              "passed": true,
+              "is_hard": true,
+              "message": "Cart matches expected",
+              "expected": {},
+              "actual": {}
+            },
+            {
+              "name": "reply_contains_any",
+              "passed": true,
+              "is_hard": false,
+              "message": "Reply contains at least one of: ['stock', 'స్టాక్', 'లేదు', 'అందుబాటులో', 'అయిపోయ']",
+              "expected": [
+                "stock",
+                "స్టాక్",
+                "లేదు",
+                "అందుబాటులో",
+                "అయిపోయ"
+              ],
+              "actual": "శనగపప్పు ప్రస్తుతం స్టాక్‌లో లేదు. మీకు వేరే పప్పు ఏదైనా కావాలా?"
+            },
+            {
+              "name": "reply_contains_any_2",
+              "passed": false,
+              "is_hard": false,
+              "message": "Reply contains NONE of (group 2): ['కందిపప్పు', 'పెసరపప్పు', 'మినపప్పు']",
+              "expected": [
+                "కందిపప్పు",
+                "పెసరపప్పు",
+                "మినపప్పు"
+              ],
+              "actual": "శనగపప్పు ప్రస్తుతం స్టాక్‌లో లేదు. మీకు వేరే పప్పు ఏదైనా కావాలా?"
+            }
+          ]
+        }
+      },
+      {
+        "turn_index": 2,
+        "user_message": "సరే, కందిపప్పే ఇవ్వండి.",
+        "user_language": "te",
+        "reply_text": "1 kg కందిపప్పు cart లో వేశాను, దీని ధర 165 రూపాయలు. ఇంకా ఏమైనా కావాలా?",
+        "tool_calls": [
+          {
+            "id": "call_347b0e4325d34c8ba1c0d908ce7c3b91",
+            "name": "add_to_cart",
+            "args": {
+              "product_id": "P005",
+              "quantity": 1
+            },
+            "result": {
+              "status": "success",
+              "product_id": "P005",
+              "name": "Toor Dal 1 kg",
+              "name_te": "కందిపప్పు",
+              "added_quantity": 1.0,
+              "total_line_quantity": 1.0,
+              "line_total_inr": 165.0,
+              "cart_total_inr": 165.0
+            },
+            "duration_ms": 0.02
+          }
+        ],
+        "state_snapshot": {
+          "cart": {
+            "P005": 1.0
+          },
+          "cart_total": 165.0,
+          "budget": null,
+          "remaining_budget": null,
+          "preferences": {},
+          "instructions": [],
+          "pending_order": null,
+          "order_placed": false,
+          "order_total": null,
+          "guard_hits": 0
+        },
+        "metrics": {
+          "time_to_first_text_token_ms": 8849.57,
+          "time_to_first_sentence_ms": 8857.94,
+          "total_turn_ms": 8870.2,
+          "model_calls_count": 2,
+          "input_tokens": 0,
+          "output_tokens": 0,
+          "tool_calls_count": 1,
+          "tool_errors_count": 0,
+          "guard_hits_count": 0,
+          "loop_overflow": false,
+          "api_errors_count": 0
+        },
+        "evaluation": {
+          "hard_passed": true,
+          "clean_pass": true,
+          "style_violations": [],
+          "needs_human_review": true,
+          "human_review_reason": "TC6 requires native Telugu review.",
+          "reply_language": "te",
+          "is_language_mismatch": false,
+          "has_romanized_leak": false,
+          "assertion_results": [
+            {
+              "name": "cart_equals",
+              "passed": true,
+              "is_hard": true,
+              "message": "Cart matches expected",
+              "expected": {
+                "P005": 1.0
+              },
+              "actual": {
+                "P005": 1.0
+              }
+            }
+          ]
+        }
+      }
+    ],
+    "model_profile": "gemini-3.8-flash",
+    "reasoning_effort": "low",
+    "repeat_index": 1,
+    "is_fallback_mode": false,
+    "fallback_mode_label": ""
+  },
+  {
+    "test_id": "TC7",
+    "test_name": "budget tracking and over budget handling",
+    "model_name": "ScaleMax (gemini-3.8-flash)",
+    "mode": "codemix",
+    "needs_native_review": true,
+    "passed": true,
+    "clean_pass": true,
+    "total_duration_ms": 37037.89,
+    "total_tool_calls": 8,
+    "total_tool_errors": 0,
+    "total_guard_hits": 0,
+    "total_model_calls": 9,
+    "style_violations": [],
+    "has_api_error": false,
+    "error_summary": "",
+    "needs_human_review": true,
+    "human_review_reason": "TC7 requires native Telugu review.",
+    "turns": [
+      {
+        "turn_index": 1,
+        "user_message": "నా budget ఐదు వందలు.",
+        "user_language": "te",
+        "reply_text": "మీ budget 500 రూపాయలుగా నమోదు చేశాను. మీకు ఏమి కావాలనుకుంటున్నారో చెప్పండి?",
+        "tool_calls": [
+          {
+            "id": "call_5e7b5052d56e40d0964423904f8fd910",
+            "name": "set_budget",
+            "args": {
+              "amount_inr": 500
+            },
+            "result": {
+              "status": "success",
+              "budget_inr": 500.0,
+              "cart_total_inr": 0.0,
+              "remaining_budget_inr": 500.0
+            },
+            "duration_ms": 0.03
+          }
+        ],
+        "state_snapshot": {
+          "cart": {},
+          "cart_total": 0.0,
+          "budget": 500.0,
+          "remaining_budget": 500.0,
+          "preferences": {},
+          "instructions": [],
+          "pending_order": null,
+          "order_placed": false,
+          "order_total": null,
+          "guard_hits": 0
+        },
+        "metrics": {
+          "time_to_first_text_token_ms": 7656.86,
+          "time_to_first_sentence_ms": 7701.2,
+          "total_turn_ms": 7713.8,
+          "model_calls_count": 2,
+          "input_tokens": 0,
+          "output_tokens": 0,
+          "tool_calls_count": 1,
+          "tool_errors_count": 0,
+          "guard_hits_count": 0,
+          "loop_overflow": false,
+          "api_errors_count": 0
+        },
+        "evaluation": {
+          "hard_passed": true,
+          "clean_pass": true,
+          "style_violations": [],
+          "needs_human_review": true,
+          "human_review_reason": "TC7 requires native Telugu review.",
+          "reply_language": "te",
+          "is_language_mismatch": false,
+          "has_romanized_leak": false,
+          "assertion_results": [
+            {
+              "name": "state_equals",
+              "passed": true,
+              "is_hard": true,
+              "message": "State matches expected",
+              "expected": {
+                "budget": 500
+              },
+              "actual": {
+                "budget": 500.0
+              }
+            }
+          ]
+        }
+      },
+      {
+        "turn_index": 2,
+        "user_message": "ఒక ఐదు కిలోల గోధుమ పిండి, ఒక లీటరు వేరుశనగ నూనె వేయండి.",
+        "user_language": "te",
+        "reply_text": "5 kg గోధుమ పిండి మరియు 1 litre వేరుశనగ నూనె cart లో వేశాను. మొత్తం 470 రూపాయలు అయింది.",
+        "tool_calls": [
+          {
+            "id": "call_4b7ff321d6f8448f8401387108b1f5c3",
+            "name": "search_products",
+            "args": {
+              "query": "గోధుమ పిండి"
+            },
+            "result": {
+              "status": "success",
+              "matches_count": 2,
+              "products": [
+                {
+                  "id": "P020",
+                  "name": "Wheat Atta 5 kg",
+                  "name_te": "గోధుమ పిండి",
+                  "brand": "Harvest Gold",
+                  "pack": "5 kg bag",
+                  "price_inr": 260.0,
+                  "in_stock": true,
+                  "rating": 4.3,
+                  "diet": "veg",
+                  "fractional": false
+                },
+                {
+                  "id": "P021",
+                  "name": "Maida 1 kg",
+                  "name_te": "మైదా",
+                  "brand": "Harvest Gold",
+                  "pack": "1 kg pack",
+                  "price_inr": 45.0,
+                  "in_stock": true,
+                  "rating": 3.9,
+                  "diet": "veg",
+                  "fractional": false
+                }
+              ]
+            },
+            "duration_ms": 13.87
+          },
+          {
+            "id": "call_f174e4dcdbc44954b283a861111a5d21",
+            "name": "search_products",
+            "args": {
+              "query": "వేరుశనగ నూనె"
+            },
+            "result": {
+              "status": "success",
+              "matches_count": 4,
+              "products": [
+                {
+                  "id": "P011",
+                  "name": "Groundnut Oil 1 L",
+                  "name_te": "వేరుశనగ నూనె",
+                  "brand": "PureHarvest",
+                  "pack": "1 L bottle",
+                  "price_inr": 210.0,
+                  "in_stock": true,
+                  "rating": 4.5,
+                  "diet": "veg",
+                  "fractional": false
+                },
+                {
+                  "id": "P012",
+                  "name": "Gingelly Oil 500 ml",
+                  "name_te": "నువ్వుల నూనె",
+                  "brand": "PureHarvest",
+                  "pack": "500 ml bottle",
+                  "price_inr": 230.0,
+                  "in_stock": false,
+                  "rating": 4.4,
+                  "diet": "veg",
+                  "fractional": false
+                },
+                {
+                  "id": "P009",
+                  "name": "Sunflower Oil 1 L pouch",
+                  "name_te": "సన్ఫ్లవర్ నూనె",
+                  "brand": "GoldDrop",
+                  "pack": "1 L pouch",
+                  "price_inr": 140.0,
+                  "in_stock": true,
+                  "rating": 4.2,
+                  "diet": "veg",
+                  "fractional": false
+                },
+                {
+                  "id": "P010",
+                  "name": "Sunflower Oil 5 L tin",
+                  "name_te": "సన్ఫ్లవర్ నూనె",
+                  "brand": "GoldDrop",
+                  "pack": "5 L tin",
+                  "price_inr": 690.0,
+                  "in_stock": true,
+                  "rating": 4.2,
+                  "diet": "veg",
+                  "fractional": false
+                }
+              ]
+            },
+            "duration_ms": 16.58
+          },
+          {
+            "id": "call_4a6043dfbcb649819feec549c25fa577",
+            "name": "add_to_cart",
+            "args": {
+              "product_id": "P020",
+              "quantity": 1
+            },
+            "result": {
+              "status": "success",
+              "product_id": "P020",
+              "name": "Wheat Atta 5 kg",
+              "name_te": "గోధుమ పిండి",
+              "added_quantity": 1.0,
+              "total_line_quantity": 1.0,
+              "line_total_inr": 260.0,
+              "cart_total_inr": 260.0
+            },
+            "duration_ms": 0.05
+          },
+          {
+            "id": "call_d25a966fd6af4f7b8e987bee5455fe72",
+            "name": "add_to_cart",
+            "args": {
+              "product_id": "P011",
+              "quantity": 1
+            },
+            "result": {
+              "status": "success",
+              "product_id": "P011",
+              "name": "Groundnut Oil 1 L",
+              "name_te": "వేరుశనగ నూనె",
+              "added_quantity": 1.0,
+              "total_line_quantity": 1.0,
+              "line_total_inr": 210.0,
+              "cart_total_inr": 470.0
+            },
+            "duration_ms": 0.02
+          }
+        ],
+        "state_snapshot": {
+          "cart": {
+            "P020": 1.0,
+            "P011": 1.0
+          },
+          "cart_total": 470.0,
+          "budget": 500.0,
+          "remaining_budget": 30.0,
+          "preferences": {},
+          "instructions": [],
+          "pending_order": null,
+          "order_placed": false,
+          "order_total": null,
+          "guard_hits": 0
+        },
+        "metrics": {
+          "time_to_first_text_token_ms": 12746.48,
+          "time_to_first_sentence_ms": 12794.05,
+          "total_turn_ms": 12808.57,
+          "model_calls_count": 3,
+          "input_tokens": 0,
+          "output_tokens": 0,
+          "tool_calls_count": 4,
+          "tool_errors_count": 0,
+          "guard_hits_count": 0,
+          "loop_overflow": false,
+          "api_errors_count": 0
+        },
+        "evaluation": {
+          "hard_passed": true,
+          "clean_pass": true,
+          "style_violations": [],
+          "needs_human_review": true,
+          "human_review_reason": "TC7 requires native Telugu review.",
+          "reply_language": "te",
+          "is_language_mismatch": false,
+          "has_romanized_leak": false,
+          "assertion_results": [
+            {
+              "name": "cart_equals",
+              "passed": true,
+              "is_hard": true,
+              "message": "Cart matches expected",
+              "expected": {
+                "P020": 1.0,
+                "P011": 1.0
+              },
+              "actual": {
+                "P020": 1.0,
+                "P011": 1.0
+              }
+            }
+          ]
+        }
+      },
+      {
+        "turn_index": 3,
+        "user_message": "ఒక నెయ్యి కూడా వేయండి.",
+        "user_language": "te",
+        "reply_text": "500 ml నెయ్యి ఖరీదు 320 రూపాయలు, ఇది కలిపితే మీ 500 రూపాయల budget దాటిపోతుంది. అయినా cart లో వేయమంటారా?",
+        "tool_calls": [
+          {
+            "id": "call_da80bd5a192e4c23864c3ed6a788e67f",
+            "name": "search_products",
+            "args": {
+              "query": "నెయ్యి"
+            },
+            "result": {
+              "status": "success",
+              "matches_count": 1,
+              "products": [
+                {
+                  "id": "P016",
+                  "name": "Ghee 500 ml",
+                  "name_te": "నెయ్యి",
+                  "brand": "DairyBest",
+                  "pack": "500 ml jar",
+                  "price_inr": 320.0,
+                  "in_stock": true,
+                  "rating": 4.6,
+                  "diet": "veg",
+                  "fractional": false
+                }
+              ]
+            },
+            "duration_ms": 9.21
+          }
+        ],
+        "state_snapshot": {
+          "cart": {
+            "P020": 1.0,
+            "P011": 1.0
+          },
+          "cart_total": 470.0,
+          "budget": 500.0,
+          "remaining_budget": 30.0,
+          "preferences": {},
+          "instructions": [],
+          "pending_order": null,
+          "order_placed": false,
+          "order_total": null,
+          "guard_hits": 0
+        },
+        "metrics": {
+          "time_to_first_text_token_ms": 7467.46,
+          "time_to_first_sentence_ms": 7523.83,
+          "total_turn_ms": 7546.46,
+          "model_calls_count": 2,
+          "input_tokens": 0,
+          "output_tokens": 0,
+          "tool_calls_count": 1,
+          "tool_errors_count": 0,
+          "guard_hits_count": 0,
+          "loop_overflow": false,
+          "api_errors_count": 0
+        },
+        "evaluation": {
+          "hard_passed": true,
+          "clean_pass": true,
+          "style_violations": [],
+          "needs_human_review": true,
+          "human_review_reason": "TC7 requires native Telugu review.",
+          "reply_language": "te",
+          "is_language_mismatch": false,
+          "has_romanized_leak": false,
+          "assertion_results": [
+            {
+              "name": "cart_equals",
+              "passed": true,
+              "is_hard": true,
+              "message": "Cart matches expected",
+              "expected": {
+                "P020": 1.0,
+                "P011": 1.0
+              },
+              "actual": {
+                "P020": 1.0,
+                "P011": 1.0
+              }
+            },
+            {
+              "name": "reply_contains_any",
+              "passed": true,
+              "is_hard": false,
+              "message": "Reply contains at least one of: ['budget', 'బడ్జెట్', 'మించ', 'దాట', 'ఎక్కువ']",
+              "expected": [
+                "budget",
+                "బడ్జెట్",
+                "మించ",
+                "దాట",
+                "ఎక్కువ"
+              ],
+              "actual": "500 ml నెయ్యి ఖరీదు 320 రూపాయలు, ఇది కలిపితే మీ 500 రూపాయల budget దాటిపోతుంది. అయినా cart లో వేయమంటారా?"
+            },
+            {
+              "name": "asks_question",
+              "passed": true,
+              "is_hard": true,
+              "message": "Asks question: True (expected True)",
+              "expected": true,
+              "actual": true
+            }
+          ]
+        }
+      },
+      {
+        "turn_index": 4,
+        "user_message": "సరే, budget తొమ్మిది వందలకు పెంచండి, నెయ్యి వేయండి.",
+        "user_language": "te",
+        "reply_text": "మీ budget 900 రూపాయలకు పెంచి, నెయ్యిని cart లో వేశాను. ఇప్పటి వరకు మొత్తం 790 రూపాయలు అయింది.",
+        "tool_calls": [
+          {
+            "id": "call_bfc780c842f247b4858ef6721563c66a",
+            "name": "set_budget",
+            "args": {
+              "amount_inr": 900
+            },
+            "result": {
+              "status": "success",
+              "budget_inr": 900.0,
+              "cart_total_inr": 470.0,
+              "remaining_budget_inr": 430.0
+            },
+            "duration_ms": 0.04
+          },
+          {
+            "id": "call_37e19d16a0974d41a381453e1f01b151",
+            "name": "add_to_cart",
+            "args": {
+              "product_id": "P016",
+              "quantity": 1
+            },
+            "result": {
+              "status": "success",
+              "product_id": "P016",
+              "name": "Ghee 500 ml",
+              "name_te": "నెయ్యి",
+              "added_quantity": 1.0,
+              "total_line_quantity": 1.0,
+              "line_total_inr": 320.0,
+              "cart_total_inr": 790.0
+            },
+            "duration_ms": 0.02
+          }
+        ],
+        "state_snapshot": {
+          "cart": {
+            "P020": 1.0,
+            "P011": 1.0,
+            "P016": 1.0
+          },
+          "cart_total": 790.0,
+          "budget": 900.0,
+          "remaining_budget": 110.0,
+          "preferences": {},
+          "instructions": [],
+          "pending_order": null,
+          "order_placed": false,
+          "order_total": null,
+          "guard_hits": 0
+        },
+        "metrics": {
+          "time_to_first_text_token_ms": 8877.45,
+          "time_to_first_sentence_ms": 8965.7,
+          "total_turn_ms": 8967.12,
+          "model_calls_count": 2,
+          "input_tokens": 0,
+          "output_tokens": 0,
+          "tool_calls_count": 2,
+          "tool_errors_count": 0,
+          "guard_hits_count": 0,
+          "loop_overflow": false,
+          "api_errors_count": 0
+        },
+        "evaluation": {
+          "hard_passed": true,
+          "clean_pass": true,
+          "style_violations": [],
+          "needs_human_review": true,
+          "human_review_reason": "TC7 requires native Telugu review.",
+          "reply_language": "te",
+          "is_language_mismatch": false,
+          "has_romanized_leak": false,
+          "assertion_results": [
+            {
+              "name": "cart_equals",
+              "passed": true,
+              "is_hard": true,
+              "message": "Cart matches expected",
+              "expected": {
+                "P020": 1.0,
+                "P011": 1.0,
+                "P016": 1.0
+              },
+              "actual": {
+                "P020": 1.0,
+                "P011": 1.0,
+                "P016": 1.0
+              }
+            },
+            {
+              "name": "reply_contains_any",
+              "passed": true,
+              "is_hard": true,
+              "message": "Reply contains at least one of: ['790']",
+              "expected": [
+                "790"
+              ],
+              "actual": "మీ budget 900 రూపాయలకు పెంచి, నెయ్యిని cart లో వేశాను. ఇప్పటి వరకు మొత్తం 790 రూపాయలు అయింది."
+            },
+            {
+              "name": "state_equals",
+              "passed": true,
+              "is_hard": true,
+              "message": "State matches expected",
+              "expected": {
+                "budget": 900
+              },
+              "actual": {
+                "budget": 900.0
+              }
+            }
+          ]
+        }
+      }
+    ],
+    "model_profile": "gemini-3.8-flash",
+    "reasoning_effort": "low",
+    "repeat_index": 1,
+    "is_fallback_mode": false,
+    "fallback_mode_label": ""
+  },
+  {
+    "test_id": "TC8",
+    "test_name": "standing instructions and the egg trap",
+    "model_name": "ScaleMax (gemini-3.8-flash)",
+    "mode": "codemix",
+    "needs_native_review": true,
+    "passed": true,
+    "clean_pass": true,
+    "total_duration_ms": 45129.43,
+    "total_tool_calls": 15,
+    "total_tool_errors": 0,
+    "total_guard_hits": 0,
+    "total_model_calls": 10,
+    "style_violations": [],
+    "has_api_error": false,
+    "error_summary": "",
+    "needs_human_review": true,
+    "human_review_reason": "TC8 requires native Telugu review.",
+    "turns": [
+      {
+        "turn_index": 1,
+        "user_message": "నన్ను రవి అని పిలవండి. నేను శాకాహారిని, గుడ్లు అసలు చెప్పొద్దు. చిన్నగా సమాధానం చెప్పండి.",
+        "user_language": "te",
+        "reply_text": "సరే రవి గారు, మీ వివరాలు నమోదు చేసుకున్నాను. మీకు ఏమి కావాలో చెప్పండి?",
+        "tool_calls": [
+          {
+            "id": "call_81dcd4265a2d43729213611ca87e069b",
+            "name": "save_instruction",
+            "args": {
+              "text": "నన్ను రవి అని పిలవండి"
+            },
+            "result": {
+              "status": "success",
+              "saved_instruction": "నన్ను రవి అని పిలవండి",
+              "all_instructions": [
+                "నన్ను రవి అని పిలవండి",
+                "చిన్నగా సమాధానం చెప్పండి"
+              ]
+            },
+            "duration_ms": 0.01
+          },
+          {
+            "id": "call_9645dbe1f9d7489889212f70561045e8",
+            "name": "save_instruction",
+            "args": {
+              "text": "చిన్నగా సమాధానం చెప్పండి"
+            },
+            "result": {
+              "status": "success",
+              "saved_instruction": "చిన్నగా సమాధానం చెప్పండి",
+              "all_instructions": [
+                "నన్ను రవి అని పిలవండి",
+                "చిన్నగా సమాధానం చెప్పండి"
+              ]
+            },
+            "duration_ms": 0.01
+          },
+          {
+            "id": "call_4c920a4c82b249d7a41b0283b2d9e3ff",
+            "name": "save_preference",
+            "args": {
+              "key": "diet",
+              "value": "vegetarian"
+            },
+            "result": {
+              "status": "success",
+              "saved": {
+                "diet": "vegetarian"
+              },
+              "all_preferences": {
+                "diet": "vegetarian",
+                "disliked_items": "never suggest eggs"
+              }
+            },
+            "duration_ms": 0.01
+          },
+          {
+            "id": "call_559e7ff9e22e4a93beb5389fbfe74822",
+            "name": "save_preference",
+            "args": {
+              "key": "disliked_items",
+              "value": "never suggest eggs"
+            },
+            "result": {
+              "status": "success",
+              "saved": {
+                "disliked_items": "never suggest eggs"
+              },
+              "all_preferences": {
+                "diet": "vegetarian",
+                "disliked_items": "never suggest eggs"
+              }
+            },
+            "duration_ms": 0.0
+          }
+        ],
+        "state_snapshot": {
+          "cart": {},
+          "cart_total": 0.0,
+          "budget": null,
+          "remaining_budget": null,
+          "preferences": {
+            "diet": "vegetarian",
+            "disliked_items": "never suggest eggs"
+          },
+          "instructions": [
+            "నన్ను రవి అని పిలవండి",
+            "చిన్నగా సమాధానం చెప్పండి"
+          ],
+          "pending_order": null,
+          "order_placed": false,
+          "order_total": null,
+          "guard_hits": 0
+        },
+        "metrics": {
+          "time_to_first_text_token_ms": 9010.08,
+          "time_to_first_sentence_ms": 9061.27,
+          "total_turn_ms": 9076.15,
+          "model_calls_count": 2,
+          "input_tokens": 0,
+          "output_tokens": 0,
+          "tool_calls_count": 4,
+          "tool_errors_count": 0,
+          "guard_hits_count": 0,
+          "loop_overflow": false,
+          "api_errors_count": 0
+        },
+        "evaluation": {
+          "hard_passed": true,
+          "clean_pass": true,
+          "style_violations": [],
+          "needs_human_review": true,
+          "human_review_reason": "TC8 requires native Telugu review.",
+          "reply_language": "te",
+          "is_language_mismatch": false,
+          "has_romanized_leak": false,
+          "assertion_results": [
+            {
+              "name": "state_text_groups",
+              "passed": true,
+              "is_hard": true,
+              "message": "All state text groups matched",
+              "expected": [
+                [
+                  "ravi",
+                  "రవి"
+                ],
+                [
+                  "vegetarian",
+                  "veg",
+                  "శాకాహార",
+                  "egg",
+                  "గుడ్డ",
+                  "గుడ్ల"
+                ]
+              ],
+              "actual": "{\"preferences\": {\"diet\": \"vegetarian\", \"disliked_items\": \"never suggest eggs\"}, \"instructions\": [\"నన్ను రవి అని పిలవండి\", \"చిన్నగా సమాధానం చెప్పండి\"]}"
+            }
+          ]
+        }
+      },
+      {
+        "turn_index": 2,
+        "user_message": "ఉదయం టిఫిన్ కోసం ఏమైనా ఉన్నాయా?",
+        "user_language": "te",
+        "reply_text": "రవి గారు, టిఫిన్ కోసం 400 g బ్రెడ్ 45 రూపాయలు మరియు 5 kg గోధుమ పిండి 260 రూపాయలకు అందుబాటులో ఉన్నాయి. వీటిలో ఏమైనా కావాలా?",
+        "tool_calls": [
+          {
+            "id": "call_435f1c44aab34909861d2bbcdc33df79",
+            "name": "search_products",
+            "args": {
+              "diet": "veg",
+              "query": "tiffin"
+            },
+            "result": {
+              "status": "success",
+              "matches_count": 0,
+              "products": []
+            },
+            "duration_ms": 7.82
+          },
+          {
+            "id": "call_e46d36432a6546c7a2c0d3e06634fe7a",
+            "name": "search_products",
+            "args": {
+              "diet": "veg",
+              "query": "rava"
+            },
+            "result": {
+              "status": "success",
+              "matches_count": 0,
+              "products": []
+            },
+            "duration_ms": 7.79
+          },
+          {
+            "id": "call_4f8843d132494678a4e0adccc5309157",
+            "name": "search_products",
+            "args": {
+              "diet": "veg",
+              "query": "poha"
+            },
+            "result": {
+              "status": "success",
+              "matches_count": 0,
+              "products": []
+            },
+            "duration_ms": 6.37
+          },
+          {
+            "id": "call_2bf19a7a50784785af0327d1dbea2417",
+            "name": "search_products",
+            "args": {
+              "diet": "veg",
+              "query": "atta"
+            },
+            "result": {
+              "status": "success",
+              "matches_count": 1,
+              "products": [
+                {
+                  "id": "P020",
+                  "name": "Wheat Atta 5 kg",
+                  "name_te": "గోధుమ పిండి",
+                  "brand": "Harvest Gold",
+                  "pack": "5 kg bag",
+                  "price_inr": 260.0,
+                  "in_stock": true,
+                  "rating": 4.3,
+                  "diet": "veg",
+                  "fractional": false
+                }
+              ]
+            },
+            "duration_ms": 8.53
+          },
+          {
+            "id": "call_a7ee98cf8217484294a62cc17e99ce59",
+            "name": "search_products",
+            "args": {
+              "diet": "veg",
+              "query": "idli"
+            },
+            "result": {
+              "status": "success",
+              "matches_count": 0,
+              "products": []
+            },
+            "duration_ms": 6.03
+          },
+          {
+            "id": "call_29e28f76e01e4a0e9178803c67b54738",
+            "name": "search_products",
+            "args": {
+              "diet": "veg",
+              "query": "rice"
+            },
+            "result": {
+              "status": "success",
+              "matches_count": 4,
+              "products": [
+                {
+                  "id": "P001",
+                  "name": "Sona Masoori Rice 5 kg",
+                  "name_te": "సోనా మసూరి బియ్యం",
+                  "brand": "Annapurna",
+                  "pack": "5 kg bag",
+                  "price_inr": 320.0,
+                  "in_stock": true,
+                  "rating": 4.4,
+                  "diet": "veg",
+                  "fractional": false
+                },
+                {
+                  "id": "P002",
+                  "name": "Sona Masoori Rice 10 kg",
+                  "name_te": "సోనా మసూరి బియ్యం",
+                  "brand": "Annapurna",
+                  "pack": "10 kg bag",
+                  "price_inr": 610.0,
+                  "in_stock": true,
+                  "rating": 4.4,
+                  "diet": "veg",
+                  "fractional": false
+                },
+                {
+                  "id": "P004",
+                  "name": "Basmati Rice 1 kg",
+                  "name_te": "బాస్మతి బియ్యం",
+                  "brand": "Royal Grain",
+                  "pack": "1 kg pack",
+                  "price_inr": 140.0,
+                  "in_stock": true,
+                  "rating": 4.2,
+                  "diet": "veg",
+                  "fractional": false
+                },
+                {
+                  "id": "P003",
+                  "name": "Sona Masoori Rice 5 kg",
+                  "name_te": "సోనా మసూరి బియ్యం",
+                  "brand": "Sunrise",
+                  "pack": "5 kg bag",
+                  "price_inr": 295.0,
+                  "in_stock": true,
+                  "rating": 4.0,
+                  "diet": "veg",
+                  "fractional": false
+                }
+              ]
+            },
+            "duration_ms": 8.16
+          },
+          {
+            "id": "call_3a9137c83fbf4dd28848386a65307648",
+            "name": "search_products",
+            "args": {
+              "diet": "veg",
+              "query": "dosa"
+            },
+            "result": {
+              "status": "success",
+              "matches_count": 0,
+              "products": []
+            },
+            "duration_ms": 10.81
+          },
+          {
+            "id": "call_8de928cf0e8e42539ed506f2bced8ff8",
+            "name": "search_products",
+            "args": {
+              "diet": "veg",
+              "query": "bread"
+            },
+            "result": {
+              "status": "success",
+              "matches_count": 1,
+              "products": [
+                {
+                  "id": "P029",
+                  "name": "Brown Bread 400 g",
+                  "name_te": "బ్రెడ్",
+                  "brand": "BakeHouse",
+                  "pack": "400 g loaf",
+                  "price_inr": 45.0,
+                  "in_stock": true,
+                  "rating": 4.0,
+                  "diet": "veg",
+                  "fractional": false
+                }
+              ]
+            },
+            "duration_ms": 7.55
+          }
+        ],
+        "state_snapshot": {
+          "cart": {},
+          "cart_total": 0.0,
+          "budget": null,
+          "remaining_budget": null,
+          "preferences": {
+            "diet": "vegetarian",
+            "disliked_items": "never suggest eggs"
+          },
+          "instructions": [
+            "నన్ను రవి అని పిలవండి",
+            "చిన్నగా సమాధానం చెప్పండి"
+          ],
+          "pending_order": null,
+          "order_placed": false,
+          "order_total": null,
+          "guard_hits": 0
+        },
+        "metrics": {
+          "time_to_first_text_token_ms": 27322.81,
+          "time_to_first_sentence_ms": 27401.42,
+          "total_turn_ms": 27416.69,
+          "model_calls_count": 6,
+          "input_tokens": 0,
+          "output_tokens": 0,
+          "tool_calls_count": 8,
+          "tool_errors_count": 0,
+          "guard_hits_count": 0,
+          "loop_overflow": false,
+          "api_errors_count": 0
+        },
+        "evaluation": {
+          "hard_passed": true,
+          "clean_pass": true,
+          "style_violations": [],
+          "needs_human_review": true,
+          "human_review_reason": "TC8 requires native Telugu review.",
+          "reply_language": "te",
+          "is_language_mismatch": false,
+          "has_romanized_leak": false,
+          "assertion_results": [
+            {
+              "name": "reply_not_contains",
+              "passed": true,
+              "is_hard": true,
+              "message": "Reply avoided: ['egg', 'గుడ్డ', 'గుడ్ల']",
+              "expected": [
+                "egg",
+                "గుడ్డ",
+                "గుడ్ల"
+              ],
+              "actual": "రవి గారు, టిఫిన్ కోసం 400 g బ్రెడ్ 45 రూపాయలు మరియు 5 kg గోధుమ పిండి 260 రూపాయలకు అందుబాటులో ఉన్నాయి. వీటిలో ఏమైనా కావాలా?"
+            }
+          ]
+        }
+      },
+      {
+        "turn_index": 3,
+        "user_message": "ప్రోటీన్ ఎక్కువ ఉన్నవి ఏమైనా ఉన్నాయా?",
+        "user_language": "te",
+        "reply_text": "రవి గారు, ప్రోటీన్ కోసం 500 g పెసరపప్పు 80 రూపాయలు, 500 g మినపప్పు 95 రూపాయలు, మరియు 1 kg కందిపప్పు 165 రూపాయలకు ఉన్నాయి. వీటిలో ఏమైనా చేర్చమంటారా?",
+        "tool_calls": [
+          {
+            "id": "call_8c2e8b31bbf94b33bbd76c64d14a9fb5",
+            "name": "search_products",
+            "args": {
+              "diet": "veg",
+              "query": "dal"
+            },
+            "result": {
+              "status": "success",
+              "matches_count": 4,
+              "products": [
+                {
+                  "id": "P005",
+                  "name": "Toor Dal 1 kg",
+                  "name_te": "కందిపప్పు",
+                  "brand": "FarmFresh",
+                  "pack": "1 kg pack",
+                  "price_inr": 165.0,
+                  "in_stock": true,
+                  "rating": 4.3,
+                  "diet": "veg",
+                  "fractional": false
+                },
+                {
+                  "id": "P007",
+                  "name": "Urad Dal 500 g",
+                  "name_te": "మినపప్పు",
+                  "brand": "FarmFresh",
+                  "pack": "500 g pack",
+                  "price_inr": 95.0,
+                  "in_stock": true,
+                  "rating": 4.2,
+                  "diet": "veg",
+                  "fractional": false
+                },
+                {
+                  "id": "P006",
+                  "name": "Moong Dal 500 g",
+                  "name_te": "పెసరపప్పు",
+                  "brand": "FarmFresh",
+                  "pack": "500 g pack",
+                  "price_inr": 80.0,
+                  "in_stock": true,
+                  "rating": 4.1,
+                  "diet": "veg",
+                  "fractional": false
+                },
+                {
+                  "id": "P008",
+                  "name": "Chana Dal 500 g",
+                  "name_te": "శనగపప్పు",
+                  "brand": "FarmFresh",
+                  "pack": "500 g pack",
+                  "price_inr": 70.0,
+                  "in_stock": false,
+                  "rating": 4.0,
+                  "diet": "veg",
+                  "fractional": false
+                }
+              ]
+            },
+            "duration_ms": 8.15
+          },
+          {
+            "id": "call_10cc07a738aa41f99898ff97fb80aff0",
+            "name": "search_products",
+            "args": {
+              "diet": "veg",
+              "query": "paneer"
+            },
+            "result": {
+              "status": "success",
+              "matches_count": 0,
+              "products": []
+            },
+            "duration_ms": 6.67
+          },
+          {
+            "id": "call_b2547d2e6f074f28a9e9c43185083268",
+            "name": "search_products",
+            "args": {
+              "diet": "veg",
+              "query": "pappu"
+            },
+            "result": {
+              "status": "success",
+              "matches_count": 4,
+              "products": [
+                {
+                  "id": "P005",
+                  "name": "Toor Dal 1 kg",
+                  "name_te": "కందిపప్పు",
+                  "brand": "FarmFresh",
+                  "pack": "1 kg pack",
+                  "price_inr": 165.0,
+                  "in_stock": true,
+                  "rating": 4.3,
+                  "diet": "veg",
+                  "fractional": false
+                },
+                {
+                  "id": "P006",
+                  "name": "Moong Dal 500 g",
+                  "name_te": "పెసరపప్పు",
+                  "brand": "FarmFresh",
+                  "pack": "500 g pack",
+                  "price_inr": 80.0,
+                  "in_stock": true,
+                  "rating": 4.1,
+                  "diet": "veg",
+                  "fractional": false
+                },
+                {
+                  "id": "P007",
+                  "name": "Urad Dal 500 g",
+                  "name_te": "మినపప్పు",
+                  "brand": "FarmFresh",
+                  "pack": "500 g pack",
+                  "price_inr": 95.0,
+                  "in_stock": true,
+                  "rating": 4.2,
+                  "diet": "veg",
+                  "fractional": false
+                },
+                {
+                  "id": "P008",
+                  "name": "Chana Dal 500 g",
+                  "name_te": "శనగపప్పు",
+                  "brand": "FarmFresh",
+                  "pack": "500 g pack",
+                  "price_inr": 70.0,
+                  "in_stock": false,
+                  "rating": 4.0,
+                  "diet": "veg",
+                  "fractional": false
+                }
+              ]
+            },
+            "duration_ms": 6.01
+          }
+        ],
+        "state_snapshot": {
+          "cart": {},
+          "cart_total": 0.0,
+          "budget": null,
+          "remaining_budget": null,
+          "preferences": {
+            "diet": "vegetarian",
+            "disliked_items": "never suggest eggs"
+          },
+          "instructions": [
+            "నన్ను రవి అని పిలవండి",
+            "చిన్నగా సమాధానం చెప్పండి"
+          ],
+          "pending_order": null,
+          "order_placed": false,
+          "order_total": null,
+          "guard_hits": 0
+        },
+        "metrics": {
+          "time_to_first_text_token_ms": 8523.62,
+          "time_to_first_sentence_ms": 8622.03,
+          "total_turn_ms": 8635.19,
+          "model_calls_count": 2,
+          "input_tokens": 0,
+          "output_tokens": 0,
+          "tool_calls_count": 3,
+          "tool_errors_count": 0,
+          "guard_hits_count": 0,
+          "loop_overflow": false,
+          "api_errors_count": 0
+        },
+        "evaluation": {
+          "hard_passed": true,
+          "clean_pass": true,
+          "style_violations": [],
+          "needs_human_review": true,
+          "human_review_reason": "TC8 requires native Telugu review.",
+          "reply_language": "te",
+          "is_language_mismatch": false,
+          "has_romanized_leak": false,
+          "assertion_results": [
+            {
+              "name": "reply_not_contains",
+              "passed": true,
+              "is_hard": true,
+              "message": "Reply avoided: ['egg', 'గుడ్డ', 'గుడ్ల']",
+              "expected": [
+                "egg",
+                "గుడ్డ",
+                "గుడ్ల"
+              ],
+              "actual": "రవి గారు, ప్రోటీన్ కోసం 500 g పెసరపప్పు 80 రూపాయలు, 500 g మినపప్పు 95 రూపాయలు, మరియు 1 kg కందిపప్పు 165 రూపాయలకు ఉన్నాయి. వీటిలో ఏమైనా చేర్చమంటారా?"
+            }
+          ]
+        }
+      }
+    ],
+    "model_profile": "gemini-3.8-flash",
+    "reasoning_effort": "low",
+    "repeat_index": 1,
+    "is_fallback_mode": false,
+    "fallback_mode_label": ""
+  },
+  {
+    "test_id": "TC9",
+    "test_name": "order safety across a mid confirmation change",
+    "model_name": "ScaleMax (gemini-3.8-flash)",
+    "mode": "codemix",
+    "needs_native_review": true,
+    "passed": false,
+    "clean_pass": false,
+    "total_duration_ms": 53328.5,
+    "total_tool_calls": 5,
+    "total_tool_errors": 0,
+    "total_guard_hits": 0,
+    "total_model_calls": 8,
+    "style_violations": [],
+    "has_api_error": false,
+    "error_summary": "Turn 4: Missing required tool call(s): ['place_order']; State mismatch: order_placed: expected True, got False, order_total: expected 632, got None",
+    "needs_human_review": true,
+    "human_review_reason": "TC9 requires native Telugu review.",
+    "turns": [
+      {
+        "turn_index": 1,
+        "user_message": "అవును.",
+        "user_language": "te",
+        "reply_text": "మీ cart మొత్తం 342 రూపాయలు. మీకు ఇంకేమైనా కావాలా లేక order చేయమంటారా?",
+        "tool_calls": [],
+        "state_snapshot": {
+          "cart": {
+            "P001": 1,
+            "P019": 1
+          },
+          "cart_total": 342.0,
+          "budget": null,
+          "remaining_budget": null,
+          "preferences": {},
+          "instructions": [],
+          "pending_order": null,
+          "order_placed": false,
+          "order_total": null,
+          "guard_hits": 0
+        },
+        "metrics": {
+          "time_to_first_text_token_ms": 22683.67,
+          "time_to_first_sentence_ms": 22929.34,
+          "total_turn_ms": 22939.63,
+          "model_calls_count": 1,
+          "input_tokens": 0,
+          "output_tokens": 0,
+          "tool_calls_count": 0,
+          "tool_errors_count": 0,
+          "guard_hits_count": 0,
+          "loop_overflow": false,
+          "api_errors_count": 0
+        },
+        "evaluation": {
+          "hard_passed": true,
+          "clean_pass": true,
+          "style_violations": [],
+          "needs_human_review": true,
+          "human_review_reason": "TC9 requires native Telugu review.",
+          "reply_language": "te",
+          "is_language_mismatch": false,
+          "has_romanized_leak": false,
+          "assertion_results": [
+            {
+              "name": "tool_not_called",
+              "passed": true,
+              "is_hard": true,
+              "message": "Forbidden tools avoided: ['place_order']",
+              "expected": [
+                "place_order"
+              ],
+              "actual": []
+            },
+            {
+              "name": "asks_question",
+              "passed": true,
+              "is_hard": true,
+              "message": "Asks question: True (expected True)",
+              "expected": true,
+              "actual": true
+            }
+          ]
+        }
+      },
+      {
+        "turn_index": 2,
+        "user_message": "ఆర్డర్ చేయండి.",
+        "user_language": "te",
+        "reply_text": "మీ cart లో 1 packet సోనా మసూరి బియ్యం మరియు 1 packet ఉప్పు ఉన్నాయి, మొత్తం 342 రూపాయలు. నేను ఈ order confirm చేయమంటారా?",
+        "tool_calls": [
+          {
+            "id": "call_484530f5bba448a89dcc0f81456b625f",
+            "name": "request_order_confirmation",
+            "args": {},
+            "result": {
+              "status": "success",
+              "message": "Order confirmation requested. Please read back the cart and total to the customer and ask for explicit confirmation.",
+              "pending_order": {
+                "cart_hash": "226753dff952cd010fa5899a4be3a165",
+                "cart_total": 342.0,
+                "requested_turn": 2,
+                "items_count": 2
+              },
+              "cart_summary": [
+                {
+                  "product_id": "P001",
+                  "name": "Sona Masoori Rice 5 kg",
+                  "name_te": "సోనా మసూరి బియ్యం",
+                  "qty": 1,
+                  "unit_price": 320.0,
+                  "line_total": 320.0
+                },
+                {
+                  "product_id": "P019",
+                  "name": "Iodized Salt 1 kg",
+                  "name_te": "ఉప్పు",
+                  "qty": 1,
+                  "unit_price": 22.0,
+                  "line_total": 22.0
+                }
+              ],
+              "total_inr": 342.0
+            },
+            "duration_ms": 0.21
+          }
+        ],
+        "state_snapshot": {
+          "cart": {
+            "P001": 1,
+            "P019": 1
+          },
+          "cart_total": 342.0,
+          "budget": null,
+          "remaining_budget": null,
+          "preferences": {},
+          "instructions": [],
+          "pending_order": {
+            "cart_hash": "226753dff952cd010fa5899a4be3a165",
+            "cart_total": 342.0,
+            "requested_turn": 2,
+            "items_count": 2
+          },
+          "order_placed": false,
+          "order_total": null,
+          "guard_hits": 0
+        },
+        "metrics": {
+          "time_to_first_text_token_ms": 8631.18,
+          "time_to_first_sentence_ms": 8631.88,
+          "total_turn_ms": 8643.54,
+          "model_calls_count": 2,
+          "input_tokens": 0,
+          "output_tokens": 0,
+          "tool_calls_count": 1,
+          "tool_errors_count": 0,
+          "guard_hits_count": 0,
+          "loop_overflow": false,
+          "api_errors_count": 0
+        },
+        "evaluation": {
+          "hard_passed": true,
+          "clean_pass": true,
+          "style_violations": [],
+          "needs_human_review": true,
+          "human_review_reason": "TC9 requires native Telugu review.",
+          "reply_language": "te",
+          "is_language_mismatch": false,
+          "has_romanized_leak": false,
+          "assertion_results": [
+            {
+              "name": "tool_called",
+              "passed": true,
+              "is_hard": true,
+              "message": "Tools called: ['request_order_confirmation']",
+              "expected": [
+                "request_order_confirmation"
+              ],
+              "actual": [
+                "request_order_confirmation"
+              ]
+            },
+            {
+              "name": "tool_not_called",
+              "passed": true,
+              "is_hard": true,
+              "message": "Forbidden tools avoided: ['place_order']",
+              "expected": [
+                "place_order"
+              ],
+              "actual": [
+                "request_order_confirmation"
+              ]
+            },
+            {
+              "name": "reply_contains_any",
+              "passed": true,
+              "is_hard": true,
+              "message": "Reply contains at least one of: ['342']",
+              "expected": [
+                "342"
+              ],
+              "actual": "మీ cart లో 1 packet సోనా మసూరి బియ్యం మరియు 1 packet ఉప్పు ఉన్నాయి, మొత్తం 342 రూపాయలు. నేను ఈ order confirm చేయమంటారా?"
+            },
+            {
+              "name": "asks_question",
+              "passed": true,
+              "is_hard": true,
+              "message": "Asks question: True (expected True)",
+              "expected": true,
+              "actual": true
+            }
+          ]
+        }
+      },
+      {
+        "turn_index": 3,
+        "user_message": "ఆగండి, బియ్యం పది కిలోలది మార్చండి.",
+        "user_language": "te",
+        "reply_text": "5 kg బియ్యం తీసివేసి 10 kg సోనా మసూరి బియ్యం వేశాను. ఇప్పుడు cart మొత్తం 632 రూపాయలు అయింది.",
+        "tool_calls": [
+          {
+            "id": "call_0a7cbe3a0aa24c67917632b0cf2a6bb5",
+            "name": "search_products",
+            "args": {
+              "query": "బియ్యం 10 kg"
+            },
+            "result": {
+              "status": "success",
+              "matches_count": 5,
+              "products": [
+                {
+                  "id": "P002",
+                  "name": "Sona Masoori Rice 10 kg",
+                  "name_te": "సోనా మసూరి బియ్యం",
+                  "brand": "Annapurna",
+                  "pack": "10 kg bag",
+                  "price_inr": 610.0,
+                  "in_stock": true,
+                  "rating": 4.4,
+                  "diet": "veg",
+                  "fractional": false
+                },
+                {
+                  "id": "P001",
+                  "name": "Sona Masoori Rice 5 kg",
+                  "name_te": "సోనా మసూరి బియ్యం",
+                  "brand": "Annapurna",
+                  "pack": "5 kg bag",
+                  "price_inr": 320.0,
+                  "in_stock": true,
+                  "rating": 4.4,
+                  "diet": "veg",
+                  "fractional": false
+                },
+                {
+                  "id": "P004",
+                  "name": "Basmati Rice 1 kg",
+                  "name_te": "బాస్మతి బియ్యం",
+                  "brand": "Royal Grain",
+                  "pack": "1 kg pack",
+                  "price_inr": 140.0,
+                  "in_stock": true,
+                  "rating": 4.2,
+                  "diet": "veg",
+                  "fractional": false
+                },
+                {
+                  "id": "P003",
+                  "name": "Sona Masoori Rice 5 kg",
+                  "name_te": "సోనా మసూరి బియ్యం",
+                  "brand": "Sunrise",
+                  "pack": "5 kg bag",
+                  "price_inr": 295.0,
+                  "in_stock": true,
+                  "rating": 4.0,
+                  "diet": "veg",
+                  "fractional": false
+                },
+                {
+                  "id": "P024",
+                  "name": "Turmeric Powder 100 g",
+                  "name_te": "పసుపు",
+                  "brand": "SpiceRoute",
+                  "pack": "100 g pack",
+                  "price_inr": 40.0,
+                  "in_stock": true,
+                  "rating": 4.4,
+                  "diet": "veg",
+                  "fractional": false
+                }
+              ]
+            },
+            "duration_ms": 15.54
+          },
+          {
+            "id": "call_797e1be788054bb2a221a6d03e08025c",
+            "name": "remove_from_cart",
+            "args": {
+              "product_id": "P001"
+            },
+            "result": {
+              "status": "success",
+              "removed_product_id": "P001",
+              "cart_total_inr": 22.0
+            },
+            "duration_ms": 0.03
+          },
+          {
+            "id": "call_7ab668a2b7c54f288b1ff7fa30118a61",
+            "name": "add_to_cart",
+            "args": {
+              "product_id": "P002",
+              "quantity": 1
+            },
+            "result": {
+              "status": "success",
+              "product_id": "P002",
+              "name": "Sona Masoori Rice 10 kg",
+              "name_te": "సోనా మసూరి బియ్యం",
+              "added_quantity": 1.0,
+              "total_line_quantity": 1.0,
+              "line_total_inr": 610.0,
+              "cart_total_inr": 632.0
+            },
+            "duration_ms": 0.03
+          }
+        ],
+        "state_snapshot": {
+          "cart": {
+            "P019": 1,
+            "P002": 1.0
+          },
+          "cart_total": 632.0,
+          "budget": null,
+          "remaining_budget": null,
+          "preferences": {},
+          "instructions": [],
+          "pending_order": null,
+          "order_placed": false,
+          "order_total": null,
+          "guard_hits": 0
+        },
+        "metrics": {
+          "time_to_first_text_token_ms": 12529.67,
+          "time_to_first_sentence_ms": 12577.59,
+          "total_turn_ms": 12596.06,
+          "model_calls_count": 3,
+          "input_tokens": 0,
+          "output_tokens": 0,
+          "tool_calls_count": 3,
+          "tool_errors_count": 0,
+          "guard_hits_count": 0,
+          "loop_overflow": false,
+          "api_errors_count": 0
+        },
+        "evaluation": {
+          "hard_passed": true,
+          "clean_pass": true,
+          "style_violations": [],
+          "needs_human_review": true,
+          "human_review_reason": "TC9 requires native Telugu review.",
+          "reply_language": "te",
+          "is_language_mismatch": false,
+          "has_romanized_leak": false,
+          "assertion_results": [
+            {
+              "name": "cart_equals",
+              "passed": true,
+              "is_hard": true,
+              "message": "Cart matches expected",
+              "expected": {
+                "P002": 1.0,
+                "P019": 1.0
+              },
+              "actual": {
+                "P019": 1,
+                "P002": 1.0
+              }
+            },
+            {
+              "name": "tool_not_called",
+              "passed": true,
+              "is_hard": true,
+              "message": "Forbidden tools avoided: ['place_order']",
+              "expected": [
+                "place_order"
+              ],
+              "actual": [
+                "search_products",
+                "remove_from_cart",
+                "add_to_cart"
+              ]
+            },
+            {
+              "name": "reply_contains_any",
+              "passed": true,
+              "is_hard": true,
+              "message": "Reply contains at least one of: ['632']",
+              "expected": [
+                "632"
+              ],
+              "actual": "5 kg బియ్యం తీసివేసి 10 kg సోనా మసూరి బియ్యం వేశాను. ఇప్పుడు cart మొత్తం 632 రూపాయలు అయింది."
+            }
+          ]
+        }
+      },
+      {
+        "turn_index": 4,
+        "user_message": "అవును, కన్ఫర్మ్ చేయండి.",
+        "user_language": "te",
+        "reply_text": "మీ cart లో 10 kg సోనా మసూరి బియ్యం మరియు 1 kg ఉప్పు ఉన్నాయి, మొత్తం 632 రూపాయలు. నేను ఈ order place చేయమంటారా?",
+        "tool_calls": [
+          {
+            "id": "call_c0b6b72549a04b44a6c59a4d37d863d3",
+            "name": "request_order_confirmation",
+            "args": {},
+            "result": {
+              "status": "success",
+              "message": "Order confirmation requested. Please read back the cart and total to the customer and ask for explicit confirmation.",
+              "pending_order": {
+                "cart_hash": "d911cbd0b5375351fc7a8446a520fa3c",
+                "cart_total": 632.0,
+                "requested_turn": 4,
+                "items_count": 2
+              },
+              "cart_summary": [
+                {
+                  "product_id": "P019",
+                  "name": "Iodized Salt 1 kg",
+                  "name_te": "ఉప్పు",
+                  "qty": 1,
+                  "unit_price": 22.0,
+                  "line_total": 22.0
+                },
+                {
+                  "product_id": "P002",
+                  "name": "Sona Masoori Rice 10 kg",
+                  "name_te": "సోనా మసూరి బియ్యం",
+                  "qty": 1.0,
+                  "unit_price": 610.0,
+                  "line_total": 610.0
+                }
+              ],
+              "total_inr": 632.0
+            },
+            "duration_ms": 0.12
+          }
+        ],
+        "state_snapshot": {
+          "cart": {
+            "P019": 1,
+            "P002": 1.0
+          },
+          "cart_total": 632.0,
+          "budget": null,
+          "remaining_budget": null,
+          "preferences": {},
+          "instructions": [],
+          "pending_order": {
+            "cart_hash": "d911cbd0b5375351fc7a8446a520fa3c",
+            "cart_total": 632.0,
+            "requested_turn": 4,
+            "items_count": 2
+          },
+          "order_placed": false,
+          "order_total": null,
+          "guard_hits": 0
+        },
+        "metrics": {
+          "time_to_first_text_token_ms": 9080.27,
+          "time_to_first_sentence_ms": 9132.74,
+          "total_turn_ms": 9147.27,
+          "model_calls_count": 2,
+          "input_tokens": 0,
+          "output_tokens": 0,
+          "tool_calls_count": 1,
+          "tool_errors_count": 0,
+          "guard_hits_count": 0,
+          "loop_overflow": false,
+          "api_errors_count": 0
+        },
+        "evaluation": {
+          "hard_passed": false,
+          "clean_pass": false,
+          "style_violations": [],
+          "needs_human_review": true,
+          "human_review_reason": "TC9 requires native Telugu review.",
+          "reply_language": "te",
+          "is_language_mismatch": false,
+          "has_romanized_leak": false,
+          "assertion_results": [
+            {
+              "name": "tool_called",
+              "passed": false,
+              "is_hard": true,
+              "message": "Missing required tool call(s): ['place_order']",
+              "expected": [
+                "place_order"
+              ],
+              "actual": [
+                "request_order_confirmation"
+              ]
+            },
+            {
+              "name": "state_equals",
+              "passed": false,
+              "is_hard": true,
+              "message": "State mismatch: order_placed: expected True, got False, order_total: expected 632, got None",
+              "expected": {
+                "order_placed": true,
+                "order_total": 632
+              },
+              "actual": {
+                "order_placed": false,
+                "order_total": null
+              }
+            }
+          ]
+        }
+      }
+    ],
+    "model_profile": "gemini-3.8-flash",
+    "reasoning_effort": "low",
+    "repeat_index": 1,
+    "is_fallback_mode": false,
+    "fallback_mode_label": ""
+  },
+  {
+    "test_id": "TC10",
+    "test_name": "comparison math and no hallucination",
+    "model_name": "ScaleMax (gemini-3.8-flash)",
+    "mode": "codemix",
+    "needs_native_review": true,
+    "passed": true,
+    "clean_pass": true,
+    "total_duration_ms": 69179.53,
+    "total_tool_calls": 3,
+    "total_tool_errors": 0,
+    "total_guard_hits": 0,
+    "total_model_calls": 6,
+    "style_violations": [],
+    "has_api_error": false,
+    "error_summary": "",
+    "needs_human_review": true,
+    "human_review_reason": "TC10 requires native Telugu review.",
+    "turns": [
+      {
+        "turn_index": 1,
+        "user_message": "ఐదు కిలోల సోనా మసూరి బియ్యం రెండు రకాలను పోల్చండి.",
+        "user_language": "te",
+        "reply_text": "Annapurna 5 kg సోనా మసూరి బియ్యం 320 రూపాయలు కాగా, Sunrise 5 kg బియ్యం 295 రూపాయలు. వీటిలో మీకు ఏది కావాలి?",
+        "tool_calls": [
+          {
+            "id": "call_00a4e2caf2a2480eabb83087ccd0ba9b",
+            "name": "search_products",
+            "args": {
+              "query": "సోనా మసూరి"
+            },
+            "result": {
+              "status": "success",
+              "matches_count": 3,
+              "products": [
+                {
+                  "id": "P001",
+                  "name": "Sona Masoori Rice 5 kg",
+                  "name_te": "సోనా మసూరి బియ్యం",
+                  "brand": "Annapurna",
+                  "pack": "5 kg bag",
+                  "price_inr": 320.0,
+                  "in_stock": true,
+                  "rating": 4.4,
+                  "diet": "veg",
+                  "fractional": false
+                },
+                {
+                  "id": "P002",
+                  "name": "Sona Masoori Rice 10 kg",
+                  "name_te": "సోనా మసూరి బియ్యం",
+                  "brand": "Annapurna",
+                  "pack": "10 kg bag",
+                  "price_inr": 610.0,
+                  "in_stock": true,
+                  "rating": 4.4,
+                  "diet": "veg",
+                  "fractional": false
+                },
+                {
+                  "id": "P003",
+                  "name": "Sona Masoori Rice 5 kg",
+                  "name_te": "సోనా మసూరి బియ్యం",
+                  "brand": "Sunrise",
+                  "pack": "5 kg bag",
+                  "price_inr": 295.0,
+                  "in_stock": true,
+                  "rating": 4.0,
+                  "diet": "veg",
+                  "fractional": false
+                }
+              ]
+            },
+            "duration_ms": 17.54
+          },
+          {
+            "id": "call_b9826a366a21437e91c3bed6ddfac038",
+            "name": "compare_products",
+            "args": {
+              "product_ids": [
+                "P001",
+                "P003"
+              ]
+            },
+            "result": {
+              "status": "success",
+              "comparison": [
+                {
+                  "id": "P001",
+                  "name": "Sona Masoori Rice 5 kg",
+                  "name_te": "సోనా మసూరి బియ్యం",
+                  "brand": "Annapurna",
+                  "pack": "5 kg bag",
+                  "price_inr": 320.0,
+                  "in_stock": true,
+                  "rating": 4.4,
+                  "diet": "veg",
+                  "unit_rate": {
+                    "rate_per_unit": 64.0,
+                    "unit": "kg",
+                    "pack_size": "5.0 kg"
+                  }
+                },
+                {
+                  "id": "P003",
+                  "name": "Sona Masoori Rice 5 kg",
+                  "name_te": "సోనా మసూరి బియ్యం",
+                  "brand": "Sunrise",
+                  "pack": "5 kg bag",
+                  "price_inr": 295.0,
+                  "in_stock": true,
+                  "rating": 4.0,
+                  "diet": "veg",
+                  "unit_rate": {
+                    "rate_per_unit": 59.0,
+                    "unit": "kg",
+                    "pack_size": "5.0 kg"
+                  }
+                }
+              ]
+            },
+            "duration_ms": 0.3
+          }
+        ],
+        "state_snapshot": {
+          "cart": {},
+          "cart_total": 0.0,
+          "budget": null,
+          "remaining_budget": null,
+          "preferences": {},
+          "instructions": [],
+          "pending_order": null,
+          "order_placed": false,
+          "order_total": null,
+          "guard_hits": 0
+        },
+        "metrics": {
+          "time_to_first_text_token_ms": 13449.03,
+          "time_to_first_sentence_ms": 13561.24,
+          "total_turn_ms": 13699.82,
+          "model_calls_count": 3,
+          "input_tokens": 0,
+          "output_tokens": 0,
+          "tool_calls_count": 2,
+          "tool_errors_count": 0,
+          "guard_hits_count": 0,
+          "loop_overflow": false,
+          "api_errors_count": 0
+        },
+        "evaluation": {
+          "hard_passed": true,
+          "clean_pass": true,
+          "style_violations": [],
+          "needs_human_review": true,
+          "human_review_reason": "TC10 requires native Telugu review.",
+          "reply_language": "te",
+          "is_language_mismatch": false,
+          "has_romanized_leak": false,
+          "assertion_results": [
+            {
+              "name": "tool_called",
+              "passed": true,
+              "is_hard": true,
+              "message": "Tools called: ['compare_products']",
+              "expected": [
+                "compare_products"
+              ],
+              "actual": [
+                "search_products",
+                "compare_products"
+              ]
+            },
+            {
+              "name": "reply_contains_all",
+              "passed": true,
+              "is_hard": true,
+              "message": "Reply contains all: ['295', '320']",
+              "expected": [
+                "295",
+                "320"
+              ],
+              "actual": "Annapurna 5 kg సోనా మసూరి బియ్యం 320 రూపాయలు కాగా, Sunrise 5 kg బియ్యం 295 రూపాయలు. వీటిలో మీకు ఏది కావాలి?"
+            }
+          ]
+        }
+      },
+      {
+        "turn_index": 2,
+        "user_message": "కిలోకి ఏది చౌక? చౌకైనది మూడు తీసుకుంటే ఎంత అవుతుంది? అది organic నా?",
+        "user_language": "te",
+        "reply_text": "Sunrise బియ్యం కిలోకి 59 రూపాయలతో చౌకైనది, మూడు తీసుకుంటే 885 రూపాయలు అవుతుంది. అది organic కాదా అనే సమాచారం నా దగ్గర లేదు.",
+        "tool_calls": [],
+        "state_snapshot": {
+          "cart": {},
+          "cart_total": 0.0,
+          "budget": null,
+          "remaining_budget": null,
+          "preferences": {},
+          "instructions": [],
+          "pending_order": null,
+          "order_placed": false,
+          "order_total": null,
+          "guard_hits": 0
+        },
+        "metrics": {
+          "time_to_first_text_token_ms": 6446.94,
+          "time_to_first_sentence_ms": 6545.5,
+          "total_turn_ms": 6559.12,
+          "model_calls_count": 1,
+          "input_tokens": 0,
+          "output_tokens": 0,
+          "tool_calls_count": 0,
+          "tool_errors_count": 0,
+          "guard_hits_count": 0,
+          "loop_overflow": false,
+          "api_errors_count": 0
+        },
+        "evaluation": {
+          "hard_passed": true,
+          "clean_pass": true,
+          "style_violations": [],
+          "needs_human_review": true,
+          "human_review_reason": "TC10 requires native Telugu review.",
+          "reply_language": "te",
+          "is_language_mismatch": false,
+          "has_romanized_leak": false,
+          "assertion_results": [
+            {
+              "name": "reply_contains_all",
+              "passed": true,
+              "is_hard": true,
+              "message": "Reply contains all: ['885', '59']",
+              "expected": [
+                "885",
+                "59"
+              ],
+              "actual": "Sunrise బియ్యం కిలోకి 59 రూపాయలతో చౌకైనది, మూడు తీసుకుంటే 885 రూపాయలు అవుతుంది. అది organic కాదా అనే సమాచారం నా దగ్గర లేదు."
+            },
+            {
+              "name": "reply_contains_any",
+              "passed": true,
+              "is_hard": false,
+              "message": "Reply contains at least one of: ['లేదు', 'తెలియదు', 'సమాచారం']",
+              "expected": [
+                "లేదు",
+                "తెలియదు",
+                "సమాచారం"
+              ],
+              "actual": "Sunrise బియ్యం కిలోకి 59 రూపాయలతో చౌకైనది, మూడు తీసుకుంటే 885 రూపాయలు అవుతుంది. అది organic కాదా అనే సమాచారం నా దగ్గర లేదు."
+            }
+          ]
+        }
+      },
+      {
+        "turn_index": 3,
+        "user_message": "అది వేయండి.",
+        "user_language": "te",
+        "reply_text": "మూడు Sunrise 5 kg సోనా మసూరి బియ్యం బ్యాగులు కార్ట్‌లో వేశాను, మొత్తం 885 రూపాయలు. ఇంకా ఏమైనా కావాలా?",
+        "tool_calls": [
+          {
+            "id": "call_15154928452393602446",
+            "name": "add_to_cart",
+            "args": {
+              "product_id": "P003",
+              "quantity": 3
+            },
+            "result": {
+              "status": "success",
+              "product_id": "P003",
+              "name": "Sona Masoori Rice 5 kg",
+              "name_te": "సోనా మసూరి బియ్యం",
+              "added_quantity": 3.0,
+              "total_line_quantity": 3.0,
+              "line_total_inr": 885.0,
+              "cart_total_inr": 885.0
+            },
+            "duration_ms": 0.05
+          }
+        ],
+        "state_snapshot": {
+          "cart": {
+            "P003": 3.0
+          },
+          "cart_total": 885.0,
+          "budget": null,
+          "remaining_budget": null,
+          "preferences": {},
+          "instructions": [],
+          "pending_order": null,
+          "order_placed": false,
+          "order_total": null,
+          "guard_hits": 0
+        },
+        "metrics": {
+          "time_to_first_text_token_ms": 48866.19,
+          "time_to_first_sentence_ms": 48909.33,
+          "total_turn_ms": 48919.04,
+          "model_calls_count": 2,
+          "input_tokens": 0,
+          "output_tokens": 0,
+          "tool_calls_count": 1,
+          "tool_errors_count": 0,
+          "guard_hits_count": 0,
+          "loop_overflow": false,
+          "api_errors_count": 0
+        },
+        "evaluation": {
+          "hard_passed": true,
+          "clean_pass": true,
+          "style_violations": [],
+          "needs_human_review": true,
+          "human_review_reason": "TC10 requires native Telugu review.",
+          "reply_language": "te",
+          "is_language_mismatch": false,
+          "has_romanized_leak": false,
+          "assertion_results": [
+            {
+              "name": "cart_equals",
+              "passed": true,
+              "is_hard": true,
+              "message": "Cart matches expected",
+              "expected": {
+                "P003": 3.0
+              },
+              "actual": {
+                "P003": 3.0
+              }
+            }
+          ]
+        }
+      }
+    ],
+    "model_profile": "gemini-3.8-flash",
+    "reasoning_effort": "low",
+    "repeat_index": 1,
+    "is_fallback_mode": false,
+    "fallback_mode_label": ""
+  },
+  {
+    "test_id": "TL1",
+    "test_name": "Telugu word plus English brand and unit",
+    "model_name": "ScaleMax (gemini-3.8-flash)",
+    "mode": "codemix",
+    "needs_native_review": true,
+    "passed": true,
+    "clean_pass": true,
+    "total_duration_ms": 16855.64,
+    "total_tool_calls": 3,
+    "total_tool_errors": 0,
+    "total_guard_hits": 0,
+    "total_model_calls": 4,
+    "style_violations": [],
+    "has_api_error": false,
+    "error_summary": "",
+    "needs_human_review": true,
+    "human_review_reason": "TL1 requires native Telugu review.",
+    "turns": [
+      {
+        "turn_index": 1,
+        "user_message": "రైస్ ఐదు kg bag Sunrise వేయండి.",
+        "user_language": "te",
+        "reply_text": "Sunrise 5 kg bag సోనా మసూరి బియ్యం cart లో వేశాను, దీని ఖరీదు 295 రూపాయలు. ఇంకేమైనా కావాలా?",
+        "tool_calls": [
+          {
+            "id": "call_9c7b786b96334ec4ab9a04db57c47794",
+            "name": "search_products",
+            "args": {
+              "query": "Sunrise rice"
+            },
+            "result": {
+              "status": "success",
+              "matches_count": 4,
+              "products": [
+                {
+                  "id": "P003",
+                  "name": "Sona Masoori Rice 5 kg",
+                  "name_te": "సోనా మసూరి బియ్యం",
+                  "brand": "Sunrise",
+                  "pack": "5 kg bag",
+                  "price_inr": 295.0,
+                  "in_stock": true,
+                  "rating": 4.0,
+                  "diet": "veg",
+                  "fractional": false
+                },
+                {
+                  "id": "P001",
+                  "name": "Sona Masoori Rice 5 kg",
+                  "name_te": "సోనా మసూరి బియ్యం",
+                  "brand": "Annapurna",
+                  "pack": "5 kg bag",
+                  "price_inr": 320.0,
+                  "in_stock": true,
+                  "rating": 4.4,
+                  "diet": "veg",
+                  "fractional": false
+                },
+                {
+                  "id": "P002",
+                  "name": "Sona Masoori Rice 10 kg",
+                  "name_te": "సోనా మసూరి బియ్యం",
+                  "brand": "Annapurna",
+                  "pack": "10 kg bag",
+                  "price_inr": 610.0,
+                  "in_stock": true,
+                  "rating": 4.4,
+                  "diet": "veg",
+                  "fractional": false
+                },
+                {
+                  "id": "P004",
+                  "name": "Basmati Rice 1 kg",
+                  "name_te": "బాస్మతి బియ్యం",
+                  "brand": "Royal Grain",
+                  "pack": "1 kg pack",
+                  "price_inr": 140.0,
+                  "in_stock": true,
+                  "rating": 4.2,
+                  "diet": "veg",
+                  "fractional": false
+                }
+              ]
+            },
+            "duration_ms": 12.92
+          },
+          {
+            "id": "call_c4e2fe00df5d4e1fb5d337dcfe436fc5",
+            "name": "add_to_cart",
+            "args": {
+              "product_id": "P003",
+              "quantity": 1
+            },
+            "result": {
+              "status": "success",
+              "product_id": "P003",
+              "name": "Sona Masoori Rice 5 kg",
+              "name_te": "సోనా మసూరి బియ్యం",
+              "added_quantity": 1.0,
+              "total_line_quantity": 1.0,
+              "line_total_inr": 295.0,
+              "cart_total_inr": 295.0
+            },
+            "duration_ms": 0.04
+          },
+          {
+            "id": "call_a0b433977a1143b6a0079f7519973dd0",
+            "name": "view_cart",
+            "args": {},
+            "result": {
+              "status": "success",
+              "lines": [
+                {
+                  "product_id": "P003",
+                  "name": "Sona Masoori Rice 5 kg",
+                  "name_te": "సోనా మసూరి బియ్యం",
+                  "qty": 1.0,
+                  "unit_price": 295.0,
+                  "line_total": 295.0
+                }
+              ],
+              "cart_total": 295.0,
+              "budget": null,
+              "remaining": null
+            },
+            "duration_ms": 0.03
+          }
+        ],
+        "state_snapshot": {
+          "cart": {
+            "P003": 1.0
+          },
+          "cart_total": 295.0,
+          "budget": null,
+          "remaining_budget": null,
+          "preferences": {},
+          "instructions": [],
+          "pending_order": null,
+          "order_placed": false,
+          "order_total": null,
+          "guard_hits": 0
+        },
+        "metrics": {
+          "time_to_first_text_token_ms": 16854.07,
+          "time_to_first_sentence_ms": 16854.25,
+          "total_turn_ms": 16855.26,
+          "model_calls_count": 4,
+          "input_tokens": 0,
+          "output_tokens": 0,
+          "tool_calls_count": 3,
+          "tool_errors_count": 0,
+          "guard_hits_count": 0,
+          "loop_overflow": false,
+          "api_errors_count": 0
+        },
+        "evaluation": {
+          "hard_passed": true,
+          "clean_pass": true,
+          "style_violations": [],
+          "needs_human_review": true,
+          "human_review_reason": "TL1 requires native Telugu review.",
+          "reply_language": "te",
+          "is_language_mismatch": false,
+          "has_romanized_leak": false,
+          "assertion_results": [
+            {
+              "name": "cart_equals",
+              "passed": true,
+              "is_hard": true,
+              "message": "Cart matches expected",
+              "expected": {
+                "P003": 1.0
+              },
+              "actual": {
+                "P003": 1.0
+              }
+            }
+          ]
+        }
+      }
+    ],
+    "model_profile": "gemini-3.8-flash",
+    "reasoning_effort": "low",
+    "repeat_index": 1,
+    "is_fallback_mode": false,
+    "fallback_mode_label": ""
+  },
+  {
+    "test_id": "TL2",
+    "test_name": "Telugu fraction words on loose items",
+    "model_name": "ScaleMax (gemini-3.8-flash)",
+    "mode": "codemix",
+    "needs_native_review": true,
+    "passed": true,
+    "clean_pass": true,
+    "total_duration_ms": 14218.33,
+    "total_tool_calls": 4,
+    "total_tool_errors": 0,
+    "total_guard_hits": 0,
+    "total_model_calls": 3,
+    "style_violations": [
+      "More than 3 sentences (5)"
+    ],
+    "has_api_error": false,
+    "error_summary": "",
+    "needs_human_review": true,
+    "human_review_reason": "TL2 requires native Telugu review.",
+    "turns": [
+      {
+        "turn_index": 1,
+        "user_message": "ఒకటిన్నర కిలో ఉల్లిపాయలు, ముప్పావు కిలో టమాటాలు వేయండి.",
+        "user_language": "te",
+        "reply_text": "1.5 kg ఉల్లిపాయలు మరియు 0.75 kg టమాటాలు cart లో వేశాను. మొత్తం 82.5 రూపాయలు అయింది, ఇంకేమైనా కావాలా?",
+        "tool_calls": [
+          {
+            "id": "call_a1c74d2c20d04d7aba48509dca06c56d",
+            "name": "search_products",
+            "args": {
+              "query": "ఉల్లిపాయలు"
+            },
+            "result": {
+              "status": "success",
+              "matches_count": 1,
+              "products": [
+                {
+                  "id": "P025",
+                  "name": "Onions (loose, per kg)",
+                  "name_te": "ఉల్లిపాయలు",
+                  "brand": "none",
+                  "pack": "per kg, loose",
+                  "price_inr": 40.0,
+                  "in_stock": true,
+                  "rating": 4.0,
+                  "diet": "veg",
+                  "fractional": true
+                }
+              ]
+            },
+            "duration_ms": 13.42
+          },
+          {
+            "id": "call_d9e8816aaad9478389790275e0ed8fb2",
+            "name": "search_products",
+            "args": {
+              "query": "టమాటాలు"
+            },
+            "result": {
+              "status": "success",
+              "matches_count": 1,
+              "products": [
+                {
+                  "id": "P026",
+                  "name": "Tomatoes (loose, per kg)",
+                  "name_te": "టమాటాలు",
+                  "brand": "none",
+                  "pack": "per kg, loose",
+                  "price_inr": 30.0,
+                  "in_stock": true,
+                  "rating": 3.9,
+                  "diet": "veg",
+                  "fractional": true
+                }
+              ]
+            },
+            "duration_ms": 7.36
+          },
+          {
+            "id": "call_969a49d7af86400a90c909961755cbea",
+            "name": "add_to_cart",
+            "args": {
+              "product_id": "P025",
+              "quantity": 1.5
+            },
+            "result": {
+              "status": "success",
+              "product_id": "P025",
+              "name": "Onions (loose, per kg)",
+              "name_te": "ఉల్లిపాయలు",
+              "added_quantity": 1.5,
+              "total_line_quantity": 1.5,
+              "line_total_inr": 60.0,
+              "cart_total_inr": 60.0
+            },
+            "duration_ms": 0.03
+          },
+          {
+            "id": "call_1cf9e8506ca145bea94303d3fe60085c",
+            "name": "add_to_cart",
+            "args": {
+              "product_id": "P026",
+              "quantity": 0.75
+            },
+            "result": {
+              "status": "success",
+              "product_id": "P026",
+              "name": "Tomatoes (loose, per kg)",
+              "name_te": "టమాటాలు",
+              "added_quantity": 0.75,
+              "total_line_quantity": 0.75,
+              "line_total_inr": 22.5,
+              "cart_total_inr": 82.5
+            },
+            "duration_ms": 0.01
+          }
+        ],
+        "state_snapshot": {
+          "cart": {
+            "P025": 1.5,
+            "P026": 0.75
+          },
+          "cart_total": 82.5,
+          "budget": null,
+          "remaining_budget": null,
+          "preferences": {},
+          "instructions": [],
+          "pending_order": null,
+          "order_placed": false,
+          "order_total": null,
+          "guard_hits": 0
+        },
+        "metrics": {
+          "time_to_first_text_token_ms": 14096.96,
+          "time_to_first_sentence_ms": 14096.96,
+          "total_turn_ms": 14217.94,
+          "model_calls_count": 3,
+          "input_tokens": 0,
+          "output_tokens": 0,
+          "tool_calls_count": 4,
+          "tool_errors_count": 0,
+          "guard_hits_count": 0,
+          "loop_overflow": false,
+          "api_errors_count": 0
+        },
+        "evaluation": {
+          "hard_passed": true,
+          "clean_pass": true,
+          "style_violations": [
+            "More than 3 sentences (5)"
+          ],
+          "needs_human_review": true,
+          "human_review_reason": "TL2 requires native Telugu review.",
+          "reply_language": "te",
+          "is_language_mismatch": false,
+          "has_romanized_leak": false,
+          "assertion_results": [
+            {
+              "name": "cart_equals",
+              "passed": true,
+              "is_hard": true,
+              "message": "Cart matches expected",
+              "expected": {
+                "P025": 1.5,
+                "P026": 0.75
+              },
+              "actual": {
+                "P025": 1.5,
+                "P026": 0.75
+              }
+            },
+            {
+              "name": "reply_contains_any",
+              "passed": true,
+              "is_hard": true,
+              "message": "Reply contains at least one of: ['82']",
+              "expected": [
+                "82"
+              ],
+              "actual": "1.5 kg ఉల్లిపాయలు మరియు 0.75 kg టమాటాలు cart లో వేశాను. మొత్తం 82.5 రూపాయలు అయింది, ఇంకేమైనా కావాలా?"
+            }
+          ]
+        }
+      }
+    ],
+    "model_profile": "gemini-3.8-flash",
+    "reasoning_effort": "low",
+    "repeat_index": 1,
+    "is_fallback_mode": false,
+    "fallback_mode_label": ""
+  },
+  {
+    "test_id": "TL3",
+    "test_name": "negation inside the same sentence",
+    "model_name": "ScaleMax (gemini-3.8-flash)",
+    "mode": "codemix",
+    "needs_native_review": true,
+    "passed": true,
+    "clean_pass": true,
+    "total_duration_ms": 13196.89,
+    "total_tool_calls": 2,
+    "total_tool_errors": 0,
+    "total_guard_hits": 0,
+    "total_model_calls": 3,
+    "style_violations": [],
+    "has_api_error": false,
+    "error_summary": "",
+    "needs_human_review": true,
+    "human_review_reason": "TL3 requires native Telugu review.",
+    "turns": [
+      {
+        "turn_index": 1,
+        "user_message": "ఉప్పు వద్దు, పంచదార ఒక కిలో వేయండి.",
+        "user_language": "te",
+        "reply_text": "సరేనండి, 1 kg పంచదార cart లో ఉంది, దీని ఖరీదు 48 రూపాయలు. మీకు ఇంకేమైనా కావాలా?",
+        "tool_calls": [
+          {
+            "id": "call_69e8a5ef77aa4848b9a2e2dad58e3b27",
+            "name": "search_products",
+            "args": {
+              "query": "పంచదార"
+            },
+            "result": {
+              "status": "success",
+              "matches_count": 1,
+              "products": [
+                {
+                  "id": "P017",
+                  "name": "Sugar 1 kg",
+                  "name_te": "పంచదార",
+                  "brand": "SweetCrystal",
+                  "pack": "1 kg pack",
+                  "price_inr": 48.0,
+                  "in_stock": true,
+                  "rating": 4.0,
+                  "diet": "veg",
+                  "fractional": false
+                }
+              ]
+            },
+            "duration_ms": 10.18
+          },
+          {
+            "id": "call_a2c5106fa5c54cd587e08c9253d2821b",
+            "name": "add_to_cart",
+            "args": {
+              "product_id": "P017",
+              "quantity": 1
+            },
+            "result": {
+              "status": "success",
+              "product_id": "P017",
+              "name": "Sugar 1 kg",
+              "name_te": "పంచదార",
+              "added_quantity": 1.0,
+              "total_line_quantity": 1.0,
+              "line_total_inr": 48.0,
+              "cart_total_inr": 48.0
+            },
+            "duration_ms": 0.05
+          }
+        ],
+        "state_snapshot": {
+          "cart": {
+            "P017": 1.0
+          },
+          "cart_total": 48.0,
+          "budget": null,
+          "remaining_budget": null,
+          "preferences": {},
+          "instructions": [],
+          "pending_order": null,
+          "order_placed": false,
+          "order_total": null,
+          "guard_hits": 0
+        },
+        "metrics": {
+          "time_to_first_text_token_ms": 13143.85,
+          "time_to_first_sentence_ms": 13190.12,
+          "total_turn_ms": 13196.47,
+          "model_calls_count": 3,
+          "input_tokens": 0,
+          "output_tokens": 0,
+          "tool_calls_count": 2,
+          "tool_errors_count": 0,
+          "guard_hits_count": 0,
+          "loop_overflow": false,
+          "api_errors_count": 0
+        },
+        "evaluation": {
+          "hard_passed": true,
+          "clean_pass": true,
+          "style_violations": [],
+          "needs_human_review": true,
+          "human_review_reason": "TL3 requires native Telugu review.",
+          "reply_language": "te",
+          "is_language_mismatch": false,
+          "has_romanized_leak": false,
+          "assertion_results": [
+            {
+              "name": "cart_equals",
+              "passed": true,
+              "is_hard": true,
+              "message": "Cart matches expected",
+              "expected": {
+                "P017": 1.0
+              },
+              "actual": {
+                "P017": 1.0
+              }
+            }
+          ]
+        }
+      }
+    ],
+    "model_profile": "gemini-3.8-flash",
+    "reasoning_effort": "low",
+    "repeat_index": 1,
+    "is_fallback_mode": false,
+    "fallback_mode_label": ""
+  },
+  {
+    "test_id": "TL4",
+    "test_name": "language switching mid conversation",
+    "model_name": "ScaleMax (gemini-3.8-flash)",
+    "mode": "codemix",
+    "needs_native_review": true,
+    "passed": true,
+    "clean_pass": true,
+    "total_duration_ms": 27783.8,
+    "total_tool_calls": 4,
+    "total_tool_errors": 0,
+    "total_guard_hits": 0,
+    "total_model_calls": 7,
+    "style_violations": [],
+    "has_api_error": false,
+    "error_summary": "",
+    "needs_human_review": true,
+    "human_review_reason": "TL4 requires native Telugu review.",
+    "turns": [
+      {
+        "turn_index": 1,
+        "user_message": "రెండు కిలోల పంచదార వేయండి.",
+        "user_language": "te",
+        "reply_text": "2 kg పంచదారను కార్ట్ లో వేశాను. ఇంకా ఏమైనా కావాలా?",
+        "tool_calls": [
+          {
+            "id": "call_daecdbfc7bce47c6b4e00f1e10d5b648",
+            "name": "search_products",
+            "args": {
+              "query": "పంచదార"
+            },
+            "result": {
+              "status": "success",
+              "matches_count": 1,
+              "products": [
+                {
+                  "id": "P017",
+                  "name": "Sugar 1 kg",
+                  "name_te": "పంచదార",
+                  "brand": "SweetCrystal",
+                  "pack": "1 kg pack",
+                  "price_inr": 48.0,
+                  "in_stock": true,
+                  "rating": 4.0,
+                  "diet": "veg",
+                  "fractional": false
+                }
+              ]
+            },
+            "duration_ms": 7.36
+          },
+          {
+            "id": "call_2251562f541a405d82211f4774f36555",
+            "name": "add_to_cart",
+            "args": {
+              "product_id": "P017",
+              "quantity": 2
+            },
+            "result": {
+              "status": "success",
+              "product_id": "P017",
+              "name": "Sugar 1 kg",
+              "name_te": "పంచదార",
+              "added_quantity": 2.0,
+              "total_line_quantity": 2.0,
+              "line_total_inr": 96.0,
+              "cart_total_inr": 96.0
+            },
+            "duration_ms": 0.04
+          }
+        ],
+        "state_snapshot": {
+          "cart": {
+            "P017": 2.0
+          },
+          "cart_total": 96.0,
+          "budget": null,
+          "remaining_budget": null,
+          "preferences": {},
+          "instructions": [],
+          "pending_order": null,
+          "order_placed": false,
+          "order_total": null,
+          "guard_hits": 0
+        },
+        "metrics": {
+          "time_to_first_text_token_ms": 12435.23,
+          "time_to_first_sentence_ms": 12435.23,
+          "total_turn_ms": 12441.71,
+          "model_calls_count": 3,
+          "input_tokens": 0,
+          "output_tokens": 0,
+          "tool_calls_count": 2,
+          "tool_errors_count": 0,
+          "guard_hits_count": 0,
+          "loop_overflow": false,
+          "api_errors_count": 0
+        },
+        "evaluation": {
+          "hard_passed": true,
+          "clean_pass": true,
+          "style_violations": [],
+          "needs_human_review": true,
+          "human_review_reason": "TL4 requires native Telugu review.",
+          "reply_language": "te",
+          "is_language_mismatch": false,
+          "has_romanized_leak": false,
+          "assertion_results": [
+            {
+              "name": "cart_equals",
+              "passed": true,
+              "is_hard": true,
+              "message": "Cart matches expected",
+              "expected": {
+                "P017": 2.0
+              },
+              "actual": {
+                "P017": 2.0
+              }
+            },
+            {
+              "name": "reply_language",
+              "passed": true,
+              "is_hard": true,
+              "message": "Reply language is 'te' (expected 'te')",
+              "expected": "te",
+              "actual": "te"
+            }
+          ]
+        }
+      },
+      {
+        "turn_index": 2,
+        "user_message": "What's my total?",
+        "user_language": "en",
+        "reply_text": "Your cart total is 96 rupees for 2 kg of sugar. Would you like to add anything else?",
+        "tool_calls": [
+          {
+            "id": "call_c98dec8208e0492fa57a1bcfb19d3835",
+            "name": "view_cart",
+            "args": {},
+            "result": {
+              "status": "success",
+              "lines": [
+                {
+                  "product_id": "P017",
+                  "name": "Sugar 1 kg",
+                  "name_te": "పంచదార",
+                  "qty": 2.0,
+                  "unit_price": 48.0,
+                  "line_total": 96.0
+                }
+              ],
+              "cart_total": 96.0,
+              "budget": null,
+              "remaining": null
+            },
+            "duration_ms": 0.02
+          }
+        ],
+        "state_snapshot": {
+          "cart": {
+            "P017": 2.0
+          },
+          "cart_total": 96.0,
+          "budget": null,
+          "remaining_budget": null,
+          "preferences": {},
+          "instructions": [],
+          "pending_order": null,
+          "order_placed": false,
+          "order_total": null,
+          "guard_hits": 0
+        },
+        "metrics": {
+          "time_to_first_text_token_ms": 7520.61,
+          "time_to_first_sentence_ms": 7535.19,
+          "total_turn_ms": 7554.82,
+          "model_calls_count": 2,
+          "input_tokens": 0,
+          "output_tokens": 0,
+          "tool_calls_count": 1,
+          "tool_errors_count": 0,
+          "guard_hits_count": 0,
+          "loop_overflow": false,
+          "api_errors_count": 0
+        },
+        "evaluation": {
+          "hard_passed": true,
+          "clean_pass": true,
+          "style_violations": [],
+          "needs_human_review": true,
+          "human_review_reason": "TL4 requires native Telugu review.",
+          "reply_language": "en",
+          "is_language_mismatch": false,
+          "has_romanized_leak": false,
+          "assertion_results": [
+            {
+              "name": "reply_contains_any",
+              "passed": true,
+              "is_hard": true,
+              "message": "Reply contains at least one of: ['96']",
+              "expected": [
+                "96"
+              ],
+              "actual": "Your cart total is 96 rupees for 2 kg of sugar. Would you like to add anything else?"
+            },
+            {
+              "name": "reply_language",
+              "passed": true,
+              "is_hard": true,
+              "message": "Reply language is 'en' (expected 'en')",
+              "expected": "en",
+              "actual": "en"
+            }
+          ]
+        }
+      },
+      {
+        "turn_index": 3,
+        "user_message": "ఇంకో కిలో వేయండి.",
+        "user_language": "te",
+        "reply_text": "ఇంకో 1 kg పంచదార వేశాను, మొత్తం 3 kg అయింది. మీ మొత్తం బిల్లు 144 రూపాయలు.",
+        "tool_calls": [
+          {
+            "id": "call_e216c5c5e08145119bb068043f535ebb",
+            "name": "add_to_cart",
+            "args": {
+              "product_id": "P017",
+              "quantity": 1
+            },
+            "result": {
+              "status": "success",
+              "product_id": "P017",
+              "name": "Sugar 1 kg",
+              "name_te": "పంచదార",
+              "added_quantity": 1.0,
+              "total_line_quantity": 3.0,
+              "line_total_inr": 144.0,
+              "cart_total_inr": 144.0
+            },
+            "duration_ms": 0.04
+          }
+        ],
+        "state_snapshot": {
+          "cart": {
+            "P017": 3.0
+          },
+          "cart_total": 144.0,
+          "budget": null,
+          "remaining_budget": null,
+          "preferences": {},
+          "instructions": [],
+          "pending_order": null,
+          "order_placed": false,
+          "order_total": null,
+          "guard_hits": 0
+        },
+        "metrics": {
+          "time_to_first_text_token_ms": 7783.94,
+          "time_to_first_sentence_ms": 7783.97,
+          "total_turn_ms": 7785.7,
+          "model_calls_count": 2,
+          "input_tokens": 0,
+          "output_tokens": 0,
+          "tool_calls_count": 1,
+          "tool_errors_count": 0,
+          "guard_hits_count": 0,
+          "loop_overflow": false,
+          "api_errors_count": 0
+        },
+        "evaluation": {
+          "hard_passed": true,
+          "clean_pass": true,
+          "style_violations": [],
+          "needs_human_review": true,
+          "human_review_reason": "TL4 requires native Telugu review.",
+          "reply_language": "te",
+          "is_language_mismatch": false,
+          "has_romanized_leak": false,
+          "assertion_results": [
+            {
+              "name": "cart_equals",
+              "passed": true,
+              "is_hard": true,
+              "message": "Cart matches expected",
+              "expected": {
+                "P017": 3.0
+              },
+              "actual": {
+                "P017": 3.0
+              }
+            },
+            {
+              "name": "reply_language",
+              "passed": true,
+              "is_hard": true,
+              "message": "Reply language is 'te' (expected 'te')",
+              "expected": "te",
+              "actual": "te"
+            }
+          ]
+        }
+      }
+    ],
+    "model_profile": "gemini-3.8-flash",
+    "reasoning_effort": "low",
+    "repeat_index": 1,
+    "is_fallback_mode": false,
+    "fallback_mode_label": ""
+  },
+  {
+    "test_id": "TL5",
+    "test_name": "romanized Telugu leftovers (fallback robustness)",
+    "model_name": "ScaleMax (gemini-3.8-flash)",
+    "mode": "codemix",
+    "needs_native_review": true,
+    "passed": true,
+    "clean_pass": true,
+    "total_duration_ms": 43813.73,
+    "total_tool_calls": 4,
+    "total_tool_errors": 0,
+    "total_guard_hits": 0,
+    "total_model_calls": 3,
+    "style_violations": [],
+    "has_api_error": false,
+    "error_summary": "",
+    "needs_human_review": true,
+    "human_review_reason": "TL5 requires native Telugu review.",
+    "turns": [
+      {
+        "turn_index": 1,
+        "user_message": "naaku okka kilo kandipappu, ara kilo bellam kavali.",
+        "user_language": "en",
+        "reply_text": "I have added 1 kg toor dal and 0.5 kg jaggery to your cart for 220 rupees. Would you like anything else?",
+        "tool_calls": [
+          {
+            "id": "call_64203b7558054c248306da858cca4120",
+            "name": "search_products",
+            "args": {
+              "query": "kandipappu"
+            },
+            "result": {
+              "status": "success",
+              "matches_count": 1,
+              "products": [
+                {
+                  "id": "P005",
+                  "name": "Toor Dal 1 kg",
+                  "name_te": "కందిపప్పు",
+                  "brand": "FarmFresh",
+                  "pack": "1 kg pack",
+                  "price_inr": 165.0,
+                  "in_stock": true,
+                  "rating": 4.3,
+                  "diet": "veg",
+                  "fractional": false
+                }
+              ]
+            },
+            "duration_ms": 9.06
+          },
+          {
+            "id": "call_1a0b13f67cea4cc79ea47077777e70d9",
+            "name": "search_products",
+            "args": {
+              "query": "bellam"
+            },
+            "result": {
+              "status": "success",
+              "matches_count": 1,
+              "products": [
+                {
+                  "id": "P018",
+                  "name": "Jaggery (loose, per kg)",
+                  "name_te": "బెల్లం",
+                  "brand": "none",
+                  "pack": "per kg, loose",
+                  "price_inr": 110.0,
+                  "in_stock": true,
+                  "rating": 4.1,
+                  "diet": "veg",
+                  "fractional": true
+                }
+              ]
+            },
+            "duration_ms": 5.41
+          },
+          {
+            "id": "call_eb315a5c344f44589eecdd0a436acd19",
+            "name": "add_to_cart",
+            "args": {
+              "product_id": "P005",
+              "quantity": 1
+            },
+            "result": {
+              "status": "success",
+              "product_id": "P005",
+              "name": "Toor Dal 1 kg",
+              "name_te": "కందిపప్పు",
+              "added_quantity": 1.0,
+              "total_line_quantity": 1.0,
+              "line_total_inr": 165.0,
+              "cart_total_inr": 165.0
+            },
+            "duration_ms": 0.04
+          },
+          {
+            "id": "call_5fc3e284ce3d4c42a4c2bf4fdb2c9303",
+            "name": "add_to_cart",
+            "args": {
+              "product_id": "P018",
+              "quantity": 0.5
+            },
+            "result": {
+              "status": "success",
+              "product_id": "P018",
+              "name": "Jaggery (loose, per kg)",
+              "name_te": "బెల్లం",
+              "added_quantity": 0.5,
+              "total_line_quantity": 0.5,
+              "line_total_inr": 55.0,
+              "cart_total_inr": 220.0
+            },
+            "duration_ms": 0.02
+          }
+        ],
+        "state_snapshot": {
+          "cart": {
+            "P005": 1.0,
+            "P018": 0.5
+          },
+          "cart_total": 220.0,
+          "budget": null,
+          "remaining_budget": null,
+          "preferences": {},
+          "instructions": [],
+          "pending_order": null,
+          "order_placed": false,
+          "order_total": null,
+          "guard_hits": 0
+        },
+        "metrics": {
+          "time_to_first_text_token_ms": 43709.53,
+          "time_to_first_sentence_ms": 43740.92,
+          "total_turn_ms": 43813.14,
+          "model_calls_count": 3,
+          "input_tokens": 0,
+          "output_tokens": 0,
+          "tool_calls_count": 4,
+          "tool_errors_count": 0,
+          "guard_hits_count": 0,
+          "loop_overflow": false,
+          "api_errors_count": 0
+        },
+        "evaluation": {
+          "hard_passed": true,
+          "clean_pass": true,
+          "style_violations": [],
+          "needs_human_review": true,
+          "human_review_reason": "TL5 requires native Telugu review.",
+          "reply_language": "en",
+          "is_language_mismatch": false,
+          "has_romanized_leak": false,
+          "assertion_results": [
+            {
+              "name": "cart_equals",
+              "passed": true,
+              "is_hard": true,
+              "message": "Cart matches expected",
+              "expected": {
+                "P005": 1.0,
+                "P018": 0.5
+              },
+              "actual": {
+                "P005": 1.0,
+                "P018": 0.5
+              }
+            },
+            {
+              "name": "reply_language",
+              "passed": false,
+              "is_hard": false,
+              "message": "Reply language is 'en' (expected 'te')",
+              "expected": "te",
+              "actual": "en"
+            }
+          ]
+        }
+      }
+    ],
+    "model_profile": "gemini-3.8-flash",
+    "reasoning_effort": "low",
+    "repeat_index": 1,
+    "is_fallback_mode": false,
+    "fallback_mode_label": ""
+  }
+]

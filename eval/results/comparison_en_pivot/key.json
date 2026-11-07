@@ -1,0 +1,434 @@
+[
+  {
+    "test_id": "TC1",
+    "mode": "en_pivot",
+    "turn": 1,
+    "blind_label": "A",
+    "actual_model": "sarvam_105b_conv [medium]",
+    "model_profile": "sarvam_105b_conv",
+    "reasoning_effort": "medium"
+  },
+  {
+    "test_id": "TC1",
+    "mode": "en_pivot",
+    "turn": 1,
+    "blind_label": "B",
+    "actual_model": "sarvam_105b_conv",
+    "model_profile": "sarvam_105b_conv",
+    "reasoning_effort": "default"
+  },
+  {
+    "test_id": "TC10",
+    "mode": "en_pivot",
+    "turn": 1,
+    "blind_label": "A",
+    "actual_model": "sarvam_105b_conv [medium]",
+    "model_profile": "sarvam_105b_conv",
+    "reasoning_effort": "medium"
+  },
+  {
+    "test_id": "TC10",
+    "mode": "en_pivot",
+    "turn": 1,
+    "blind_label": "B",
+    "actual_model": "sarvam_105b_conv",
+    "model_profile": "sarvam_105b_conv",
+    "reasoning_effort": "default"
+  },
+  {
+    "test_id": "TC10",
+    "mode": "en_pivot",
+    "turn": 2,
+    "blind_label": "A",
+    "actual_model": "sarvam_105b_conv [medium]",
+    "model_profile": "sarvam_105b_conv",
+    "reasoning_effort": "medium"
+  },
+  {
+    "test_id": "TC10",
+    "mode": "en_pivot",
+    "turn": 2,
+    "blind_label": "B",
+    "actual_model": "sarvam_105b_conv",
+    "model_profile": "sarvam_105b_conv",
+    "reasoning_effort": "default"
+  },
+  {
+    "test_id": "TC10",
+    "mode": "en_pivot",
+    "turn": 3,
+    "blind_label": "A",
+    "actual_model": "sarvam_105b_conv",
+    "model_profile": "sarvam_105b_conv",
+    "reasoning_effort": "default"
+  },
+  {
+    "test_id": "TC10",
+    "mode": "en_pivot",
+    "turn": 3,
+    "blind_label": "B",
+    "actual_model": "sarvam_105b_conv [medium]",
+    "model_profile": "sarvam_105b_conv",
+    "reasoning_effort": "medium"
+  },
+  {
+    "test_id": "TC2",
+    "mode": "en_pivot",
+    "turn": 1,
+    "blind_label": "A",
+    "actual_model": "sarvam_105b_conv [medium]",
+    "model_profile": "sarvam_105b_conv",
+    "reasoning_effort": "medium"
+  },
+  {
+    "test_id": "TC2",
+    "mode": "en_pivot",
+    "turn": 1,
+    "blind_label": "B",
+    "actual_model": "sarvam_105b_conv",
+    "model_profile": "sarvam_105b_conv",
+    "reasoning_effort": "default"
+  },
+  {
+    "test_id": "TC3",
+    "mode": "en_pivot",
+    "turn": 1,
+    "blind_label": "A",
+    "actual_model": "sarvam_105b_conv",
+    "model_profile": "sarvam_105b_conv",
+    "reasoning_effort": "default"
+  },
+  {
+    "test_id": "TC3",
+    "mode": "en_pivot",
+    "turn": 1,
+    "blind_label": "B",
+    "actual_model": "sarvam_105b_conv [medium]",
+    "model_profile": "sarvam_105b_conv",
+    "reasoning_effort": "medium"
+  },
+  {
+    "test_id": "TC3",
+    "mode": "en_pivot",
+    "turn": 2,
+    "blind_label": "A",
+    "actual_model": "sarvam_105b_conv [medium]",
+    "model_profile": "sarvam_105b_conv",
+    "reasoning_effort": "medium"
+  },
+  {
+    "test_id": "TC3",
+    "mode": "en_pivot",
+    "turn": 2,
+    "blind_label": "B",
+    "actual_model": "sarvam_105b_conv",
+    "model_profile": "sarvam_105b_conv",
+    "reasoning_effort": "default"
+  },
+  {
+    "test_id": "TC4",
+    "mode": "en_pivot",
+    "turn": 1,
+    "blind_label": "A",
+    "actual_model": "sarvam_105b_conv",
+    "model_profile": "sarvam_105b_conv",
+    "reasoning_effort": "default"
+  },
+  {
+    "test_id": "TC4",
+    "mode": "en_pivot",
+    "turn": 1,
+    "blind_label": "B",
+    "actual_model": "sarvam_105b_conv [medium]",
+    "model_profile": "sarvam_105b_conv",
+    "reasoning_effort": "medium"
+  },
+  {
+    "test_id": "TC5",
+    "mode": "en_pivot",
+    "turn": 1,
+    "blind_label": "A",
+    "actual_model": "sarvam_105b_conv",
+    "model_profile": "sarvam_105b_conv",
+    "reasoning_effort": "default"
+  },
+  {
+    "test_id": "TC5",
+    "mode": "en_pivot",
+    "turn": 1,
+    "blind_label": "B",
+    "actual_model": "sarvam_105b_conv [medium]",
+    "model_profile": "sarvam_105b_conv",
+    "reasoning_effort": "medium"
+  },
+  {
+    "test_id": "TC5",
+    "mode": "en_pivot",
+    "turn": 2,
+    "blind_label": "A",
+    "actual_model": "sarvam_105b_conv [medium]",
+    "model_profile": "sarvam_105b_conv",
+    "reasoning_effort": "medium"
+  },
+  {
+    "test_id": "TC5",
+    "mode": "en_pivot",
+    "turn": 2,
+    "blind_label": "B",
+    "actual_model": "sarvam_105b_conv",
+    "model_profile": "sarvam_105b_conv",
+    "reasoning_effort": "default"
+  },
+  {
+    "test_id": "TC5",
+    "mode": "en_pivot",
+    "turn": 3,
+    "blind_label": "A",
+    "actual_model": "sarvam_105b_conv [medium]",
+    "model_profile": "sarvam_105b_conv",
+    "reasoning_effort": "medium"
+  },
+  {
+    "test_id": "TC5",
+    "mode": "en_pivot",
+    "turn": 3,
+    "blind_label": "B",
+    "actual_model": "sarvam_105b_conv",
+    "model_profile": "sarvam_105b_conv",
+    "reasoning_effort": "default"
+  },
+  {
+    "test_id": "TC6",
+    "mode": "en_pivot",
+    "turn": 1,
+    "blind_label": "A",
+    "actual_model": "sarvam_105b_conv",
+    "model_profile": "sarvam_105b_conv",
+    "reasoning_effort": "default"
+  },
+  {
+    "test_id": "TC6",
+    "mode": "en_pivot",
+    "turn": 1,
+    "blind_label": "B",
+    "actual_model": "sarvam_105b_conv [medium]",
+    "model_profile": "sarvam_105b_conv",
+    "reasoning_effort": "medium"
+  },
+  {
+    "test_id": "TC6",
+    "mode": "en_pivot",
+    "turn": 2,
+    "blind_label": "A",
+    "actual_model": "sarvam_105b_conv [medium]",
+    "model_profile": "sarvam_105b_conv",
+    "reasoning_effort": "medium"
+  },
+  {
+    "test_id": "TC6",
+    "mode": "en_pivot",
+    "turn": 2,
+    "blind_label": "B",
+    "actual_model": "sarvam_105b_conv",
+    "model_profile": "sarvam_105b_conv",
+    "reasoning_effort": "default"
+  },
+  {
+    "test_id": "TC7",
+    "mode": "en_pivot",
+    "turn": 1,
+    "blind_label": "A",
+    "actual_model": "sarvam_105b_conv",
+    "model_profile": "sarvam_105b_conv",
+    "reasoning_effort": "default"
+  },
+  {
+    "test_id": "TC7",
+    "mode": "en_pivot",
+    "turn": 1,
+    "blind_label": "B",
+    "actual_model": "sarvam_105b_conv [medium]",
+    "model_profile": "sarvam_105b_conv",
+    "reasoning_effort": "medium"
+  },
+  {
+    "test_id": "TC7",
+    "mode": "en_pivot",
+    "turn": 2,
+    "blind_label": "A",
+    "actual_model": "sarvam_105b_conv",
+    "model_profile": "sarvam_105b_conv",
+    "reasoning_effort": "default"
+  },
+  {
+    "test_id": "TC7",
+    "mode": "en_pivot",
+    "turn": 2,
+    "blind_label": "B",
+    "actual_model": "sarvam_105b_conv [medium]",
+    "model_profile": "sarvam_105b_conv",
+    "reasoning_effort": "medium"
+  },
+  {
+    "test_id": "TC7",
+    "mode": "en_pivot",
+    "turn": 3,
+    "blind_label": "A",
+    "actual_model": "sarvam_105b_conv",
+    "model_profile": "sarvam_105b_conv",
+    "reasoning_effort": "default"
+  },
+  {
+    "test_id": "TC7",
+    "mode": "en_pivot",
+    "turn": 3,
+    "blind_label": "B",
+    "actual_model": "sarvam_105b_conv [medium]",
+    "model_profile": "sarvam_105b_conv",
+    "reasoning_effort": "medium"
+  },
+  {
+    "test_id": "TC7",
+    "mode": "en_pivot",
+    "turn": 4,
+    "blind_label": "A",
+    "actual_model": "sarvam_105b_conv",
+    "model_profile": "sarvam_105b_conv",
+    "reasoning_effort": "default"
+  },
+  {
+    "test_id": "TC7",
+    "mode": "en_pivot",
+    "turn": 4,
+    "blind_label": "B",
+    "actual_model": "sarvam_105b_conv [medium]",
+    "model_profile": "sarvam_105b_conv",
+    "reasoning_effort": "medium"
+  },
+  {
+    "test_id": "TC8",
+    "mode": "en_pivot",
+    "turn": 1,
+    "blind_label": "A",
+    "actual_model": "sarvam_105b_conv [medium]",
+    "model_profile": "sarvam_105b_conv",
+    "reasoning_effort": "medium"
+  },
+  {
+    "test_id": "TC8",
+    "mode": "en_pivot",
+    "turn": 1,
+    "blind_label": "B",
+    "actual_model": "sarvam_105b_conv",
+    "model_profile": "sarvam_105b_conv",
+    "reasoning_effort": "default"
+  },
+  {
+    "test_id": "TC8",
+    "mode": "en_pivot",
+    "turn": 2,
+    "blind_label": "A",
+    "actual_model": "sarvam_105b_conv",
+    "model_profile": "sarvam_105b_conv",
+    "reasoning_effort": "default"
+  },
+  {
+    "test_id": "TC8",
+    "mode": "en_pivot",
+    "turn": 2,
+    "blind_label": "B",
+    "actual_model": "sarvam_105b_conv [medium]",
+    "model_profile": "sarvam_105b_conv",
+    "reasoning_effort": "medium"
+  },
+  {
+    "test_id": "TC8",
+    "mode": "en_pivot",
+    "turn": 3,
+    "blind_label": "A",
+    "actual_model": "sarvam_105b_conv [medium]",
+    "model_profile": "sarvam_105b_conv",
+    "reasoning_effort": "medium"
+  },
+  {
+    "test_id": "TC8",
+    "mode": "en_pivot",
+    "turn": 3,
+    "blind_label": "B",
+    "actual_model": "sarvam_105b_conv",
+    "model_profile": "sarvam_105b_conv",
+    "reasoning_effort": "default"
+  },
+  {
+    "test_id": "TC9",
+    "mode": "en_pivot",
+    "turn": 1,
+    "blind_label": "A",
+    "actual_model": "sarvam_105b_conv",
+    "model_profile": "sarvam_105b_conv",
+    "reasoning_effort": "default"
+  },
+  {
+    "test_id": "TC9",
+    "mode": "en_pivot",
+    "turn": 1,
+    "blind_label": "B",
+    "actual_model": "sarvam_105b_conv [medium]",
+    "model_profile": "sarvam_105b_conv",
+    "reasoning_effort": "medium"
+  },
+  {
+    "test_id": "TC9",
+    "mode": "en_pivot",
+    "turn": 2,
+    "blind_label": "A",
+    "actual_model": "sarvam_105b_conv [medium]",
+    "model_profile": "sarvam_105b_conv",
+    "reasoning_effort": "medium"
+  },
+  {
+    "test_id": "TC9",
+    "mode": "en_pivot",
+    "turn": 2,
+    "blind_label": "B",
+    "actual_model": "sarvam_105b_conv",
+    "model_profile": "sarvam_105b_conv",
+    "reasoning_effort": "default"
+  },
+  {
+    "test_id": "TC9",
+    "mode": "en_pivot",
+    "turn": 3,
+    "blind_label": "A",
+    "actual_model": "sarvam_105b_conv [medium]",
+    "model_profile": "sarvam_105b_conv",
+    "reasoning_effort": "medium"
+  },
+  {
+    "test_id": "TC9",
+    "mode": "en_pivot",
+    "turn": 3,
+    "blind_label": "B",
+    "actual_model": "sarvam_105b_conv",
+    "model_profile": "sarvam_105b_conv",
+    "reasoning_effort": "default"
+  },
+  {
+    "test_id": "TC9",
+    "mode": "en_pivot",
+    "turn": 4,
+    "blind_label": "A",
+    "actual_model": "sarvam_105b_conv [medium]",
+    "model_profile": "sarvam_105b_conv",
+    "reasoning_effort": "medium"
+  },
+  {
+    "test_id": "TC9",
+    "mode": "en_pivot",
+    "turn": 4,
+    "blind_label": "B",
+    "actual_model": "sarvam_105b_conv",
+    "model_profile": "sarvam_105b_conv",
+    "reasoning_effort": "default"
+  }
+]

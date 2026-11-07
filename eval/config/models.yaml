@@ -1,0 +1,67 @@
+models:
+  gemini_scalemax:
+    name: "Gemini via ScaleMax"
+    provider: "scalemax"
+    model_id: "gemini-2.5-flash"
+    env_override_key: "GEMINI_MODEL"
+    params:
+      temperature: 0.3
+      max_output_tokens: 1024
+
+  gemini:
+    name: "Gemini Flash (Configured via GEMINI_MODEL)"
+    provider: "gemini"
+    model_id: "gemini-3.6-flash"
+    env_override_key: "GEMINI_MODEL"
+    params:
+      temperature: 0.3
+      thinking_level: "LOW"
+      max_output_tokens: 1024
+
+  gemini_36_low:
+    name: "Gemini 3.6 Flash (Thinking: Low)"
+    provider: "gemini"
+    model_id: "gemini-3.6-flash"
+    env_override_key: "GEMINI_36_MODEL_OVERRIDE"
+    params:
+      temperature: 0.3
+      thinking_level: "LOW"
+      max_output_tokens: 1024
+
+  gemini_37_low:
+    name: "Gemini 3.7 Flash (Thinking: Low)"
+    provider: "gemini"
+    model_id: "gemini-3.7-flash"
+    env_override_key: "GEMINI_37_MODEL_OVERRIDE"
+    params:
+      temperature: 0.3
+      thinking_level: "LOW"
+      max_output_tokens: 1024
+
+  sarvam_105b_conv:
+    name: "Sarvam 105B Conversations"
+    provider: "sarvam"
+    model_id: "sarvam-105b-conversations"
+    env_override_key: "SARVAM_CONV_MODEL_OVERRIDE"
+    params:
+      temperature: 0.3
+      reasoning_effort: null
+      max_output_tokens: 1024
+
+  sarvam_105b_base:
+    name: "Sarvam 105B Base"
+    provider: "sarvam"
+    model_id: "sarvam-105b"
+    env_override_key: "SARVAM_BASE_MODEL_OVERRIDE"
+    params:
+      temperature: 0.3
+      reasoning_effort: null
+      max_output_tokens: 1024
+
+  mock:
+    name: "Mock Scripted Adapter"
+    provider: "mock"
+    model_id: "mock-v1"
+    params:
+      temperature: 0.0
+

@@ -1,0 +1,19 @@
+AGENTS.md
+ARCHITECTURE_AND_PLAN.md
+BUILD_STATUS.md
+
+# Virtual environment
+.venv/
+venv/
+ENV/
+
+# Secrets & environment variables
+.env
+*.env
+
+# Python artifacts
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.pytest_cache/

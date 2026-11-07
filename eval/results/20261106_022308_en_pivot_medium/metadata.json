@@ -1,0 +1,27 @@
+{
+  "timestamp": "20261106_022308",
+  "mode": "en_pivot",
+  "reasoning_effort": "medium",
+  "tests_file": "C:\\projects\\voice shopping agent\\eval\\data\\tests.yaml",
+  "prompt_file": "C:\\projects\\voice shopping agent\\eval\\config\\system_prompt.txt",
+  "models": [
+    "sarvam_105b_conv"
+  ],
+  "models_config": {
+    "sarvam_105b_conv": {
+      "name": "Sarvam 105B Conversations",
+      "provider": "sarvam",
+      "model_id": "sarvam-105b-conversations",
+      "env_override_key": "SARVAM_CONV_MODEL_OVERRIDE",
+      "params": {
+        "temperature": 0.3,
+        "reasoning_effort": null,
+        "max_output_tokens": 1024
+      }
+    }
+  },
+  "tests_count": 10,
+  "repeats": 1,
+  "total_runs": 10,
+  "seed": null
+}

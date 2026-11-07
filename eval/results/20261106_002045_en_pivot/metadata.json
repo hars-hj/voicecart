@@ -1,0 +1,16 @@
+{
+  "timestamp": "20261106_002045",
+  "mode": "en_pivot",
+  "tests_file": "C:\\projects\\voice shopping agent\\eval\\data\\tests.yaml",
+  "prompt_file": "C:\\projects\\voice shopping agent\\eval\\config\\system_prompt.txt",
+  "models": [
+    "gemini-3.8-flash"
+  ],
+  "models_config": {
+    "gemini-3.8-flash": null
+  },
+  "tests_count": 10,
+  "repeats": 1,
+  "total_runs": 10,
+  "seed": null
+}

@@ -1,0 +1,16 @@
+{
+  "timestamp": "20261106_003755",
+  "mode": "codemix",
+  "tests_file": "C:\\projects\\voice shopping agent\\eval\\data\\tests_codemix.yaml",
+  "prompt_file": "C:\\projects\\voice shopping agent\\eval\\config\\system_prompt_codemix.txt",
+  "models": [
+    "gemini-3.8-flash"
+  ],
+  "models_config": {
+    "gemini-3.8-flash": null
+  },
+  "tests_count": 15,
+  "repeats": 1,
+  "total_runs": 15,
+  "seed": null
+}

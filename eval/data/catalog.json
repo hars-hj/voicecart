@@ -1,0 +1,643 @@
+[
+  {
+    "id": "P001",
+    "name": "Sona Masoori Rice 5 kg",
+    "aliases": [
+      "biyyam",
+      "rice",
+      "sona masoori",
+      "chawal"
+    ],
+    "brand": "Annapurna",
+    "pack": "5 kg bag",
+    "price_inr": 320.0,
+    "in_stock": true,
+    "rating": 4.4,
+    "diet": "veg",
+    "fractional": false,
+    "name_te": "సోనా మసూరి బియ్యం",
+    "aliases_te": [
+      "బియ్యం",
+      "రైస్",
+      "సోనా మసూరి",
+      "సోనామసూరి"
+    ]
+  },
+  {
+    "id": "P002",
+    "name": "Sona Masoori Rice 10 kg",
+    "aliases": [
+      "biyyam",
+      "rice",
+      "sona masoori",
+      "chawal"
+    ],
+    "brand": "Annapurna",
+    "pack": "10 kg bag",
+    "price_inr": 610.0,
+    "in_stock": true,
+    "rating": 4.4,
+    "diet": "veg",
+    "fractional": false,
+    "name_te": "సోనా మసూరి బియ్యం",
+    "aliases_te": [
+      "బియ్యం",
+      "రైస్",
+      "సోనా మసూరి",
+      "సోనామసూరి"
+    ]
+  },
+  {
+    "id": "P003",
+    "name": "Sona Masoori Rice 5 kg",
+    "aliases": [
+      "biyyam",
+      "rice",
+      "sona masoori",
+      "chawal"
+    ],
+    "brand": "Sunrise",
+    "pack": "5 kg bag",
+    "price_inr": 295.0,
+    "in_stock": true,
+    "rating": 4.0,
+    "diet": "veg",
+    "fractional": false,
+    "name_te": "సోనా మసూరి బియ్యం",
+    "aliases_te": [
+      "బియ్యం",
+      "రైస్",
+      "సోనా మసూరి",
+      "సోనామసూరి"
+    ]
+  },
+  {
+    "id": "P004",
+    "name": "Basmati Rice 1 kg",
+    "aliases": [
+      "basmati",
+      "chawal",
+      "rice"
+    ],
+    "brand": "Royal Grain",
+    "pack": "1 kg pack",
+    "price_inr": 140.0,
+    "in_stock": true,
+    "rating": 4.2,
+    "diet": "veg",
+    "fractional": false,
+    "name_te": "బాస్మతి బియ్యం",
+    "aliases_te": [
+      "బాస్మతి",
+      "బాస్మతి రైస్",
+      "బియ్యం",
+      "రైస్"
+    ]
+  },
+  {
+    "id": "P005",
+    "name": "Toor Dal 1 kg",
+    "aliases": [
+      "kandipappu",
+      "toor",
+      "arhar",
+      "tur dal",
+      "pappu",
+      "dal"
+    ],
+    "brand": "FarmFresh",
+    "pack": "1 kg pack",
+    "price_inr": 165.0,
+    "in_stock": true,
+    "rating": 4.3,
+    "diet": "veg",
+    "fractional": false,
+    "name_te": "కందిపప్పు",
+    "aliases_te": [
+      "కందిపప్పు",
+      "కంది పప్పు",
+      "తూర్ దాల్",
+      "పప్పు"
+    ]
+  },
+  {
+    "id": "P006",
+    "name": "Moong Dal 500 g",
+    "aliases": [
+      "pesarapappu",
+      "pesara pappu",
+      "moong",
+      "dal"
+    ],
+    "brand": "FarmFresh",
+    "pack": "500 g pack",
+    "price_inr": 80.0,
+    "in_stock": true,
+    "rating": 4.1,
+    "diet": "veg",
+    "fractional": false,
+    "name_te": "పెసరపప్పు",
+    "aliases_te": [
+      "పెసరపప్పు",
+      "పెసర పప్పు",
+      "మూంగ్ దాల్",
+      "పప్పు"
+    ]
+  },
+  {
+    "id": "P007",
+    "name": "Urad Dal 500 g",
+    "aliases": [
+      "minapappu",
+      "urad",
+      "black gram",
+      "dal"
+    ],
+    "brand": "FarmFresh",
+    "pack": "500 g pack",
+    "price_inr": 95.0,
+    "in_stock": true,
+    "rating": 4.2,
+    "diet": "veg",
+    "fractional": false,
+    "name_te": "మినపప్పు",
+    "aliases_te": [
+      "మినపప్పు",
+      "మినప పప్పు",
+      "ఉరద్ దాల్",
+      "పప్పు"
+    ]
+  },
+  {
+    "id": "P008",
+    "name": "Chana Dal 500 g",
+    "aliases": [
+      "senagapappu",
+      "chana",
+      "bengal gram",
+      "dal"
+    ],
+    "brand": "FarmFresh",
+    "pack": "500 g pack",
+    "price_inr": 70.0,
+    "in_stock": false,
+    "rating": 4.0,
+    "diet": "veg",
+    "fractional": false,
+    "name_te": "శనగపప్పు",
+    "aliases_te": [
+      "శనగపప్పు",
+      "శనగ పప్పు",
+      "చనా దాల్",
+      "పప్పు"
+    ]
+  },
+  {
+    "id": "P009",
+    "name": "Sunflower Oil 1 L pouch",
+    "aliases": [
+      "pouch",
+      "sunflower oil",
+      "nune",
+      "oil"
+    ],
+    "brand": "GoldDrop",
+    "pack": "1 L pouch",
+    "price_inr": 140.0,
+    "in_stock": true,
+    "rating": 4.2,
+    "diet": "veg",
+    "fractional": false,
+    "name_te": "సన్ఫ్లవర్ నూనె",
+    "aliases_te": [
+      "సన్ఫ్లవర్ ఆయిల్",
+      "సన్ ఫ్లవర్ ఆయిల్",
+      "సన్ఫ్లవర్ నూనె",
+      "నూనె",
+      "ఆయిల్",
+      "పౌచ్"
+    ]
+  },
+  {
+    "id": "P010",
+    "name": "Sunflower Oil 5 L tin",
+    "aliases": [
+      "tin",
+      "sunflower oil",
+      "nune",
+      "oil"
+    ],
+    "brand": "GoldDrop",
+    "pack": "5 L tin",
+    "price_inr": 690.0,
+    "in_stock": true,
+    "rating": 4.2,
+    "diet": "veg",
+    "fractional": false,
+    "name_te": "సన్ఫ్లవర్ నూనె",
+    "aliases_te": [
+      "సన్ఫ్లవర్ ఆయిల్",
+      "సన్ ఫ్లవర్ ఆయిల్",
+      "సన్ఫ్లవర్ నూనె",
+      "నూనె",
+      "ఆయిల్",
+      "టిన్"
+    ]
+  },
+  {
+    "id": "P011",
+    "name": "Groundnut Oil 1 L",
+    "aliases": [
+      "palli nune",
+      "peanut oil",
+      "groundnut oil",
+      "oil"
+    ],
+    "brand": "PureHarvest",
+    "pack": "1 L bottle",
+    "price_inr": 210.0,
+    "in_stock": true,
+    "rating": 4.5,
+    "diet": "veg",
+    "fractional": false,
+    "name_te": "వేరుశనగ నూనె",
+    "aliases_te": [
+      "పల్లీ నూనె",
+      "పల్లీ ఆయిల్",
+      "వేరుశనగ ఆయిల్",
+      "గ్రౌండ్నట్ ఆయిల్",
+      "నూనె",
+      "ఆయిల్"
+    ]
+  },
+  {
+    "id": "P012",
+    "name": "Gingelly Oil 500 ml",
+    "aliases": [
+      "nuvvula nune",
+      "til oil",
+      "sesame oil",
+      "oil"
+    ],
+    "brand": "PureHarvest",
+    "pack": "500 ml bottle",
+    "price_inr": 230.0,
+    "in_stock": false,
+    "rating": 4.4,
+    "diet": "veg",
+    "fractional": false,
+    "name_te": "నువ్వుల నూనె",
+    "aliases_te": [
+      "నువ్వుల ఆయిల్",
+      "తిల్ ఆయిల్",
+      "నూనె",
+      "ఆయిల్"
+    ]
+  },
+  {
+    "id": "P013",
+    "name": "Toned Milk 500 ml",
+    "aliases": [
+      "paalu",
+      "milk",
+      "packet milk",
+      "packet"
+    ],
+    "brand": "DairyBest",
+    "pack": "500 ml packet",
+    "price_inr": 27.0,
+    "in_stock": true,
+    "rating": 4.1,
+    "diet": "veg",
+    "fractional": false,
+    "name_te": "పాలు",
+    "aliases_te": [
+      "మిల్క్",
+      "ప్యాకెట్ పాలు",
+      "ప్యాకెట్"
+    ]
+  },
+  {
+    "id": "P014",
+    "name": "Full Cream Milk 1 L",
+    "aliases": [
+      "paalu",
+      "milk"
+    ],
+    "brand": "DairyBest",
+    "pack": "1 L packet",
+    "price_inr": 68.0,
+    "in_stock": true,
+    "rating": 4.2,
+    "diet": "veg",
+    "fractional": false,
+    "name_te": "పాలు",
+    "aliases_te": [
+      "మిల్క్"
+    ]
+  },
+  {
+    "id": "P015",
+    "name": "Curd 400 g",
+    "aliases": [
+      "perugu",
+      "dahi",
+      "curd",
+      "yogurt"
+    ],
+    "brand": "DairyBest",
+    "pack": "400 g cup",
+    "price_inr": 40.0,
+    "in_stock": true,
+    "rating": 4.0,
+    "diet": "veg",
+    "fractional": false,
+    "name_te": "పెరుగు",
+    "aliases_te": [
+      "కర్డ్",
+      "దహీ"
+    ]
+  },
+  {
+    "id": "P016",
+    "name": "Ghee 500 ml",
+    "aliases": [
+      "nayyi",
+      "ghee"
+    ],
+    "brand": "DairyBest",
+    "pack": "500 ml jar",
+    "price_inr": 320.0,
+    "in_stock": true,
+    "rating": 4.6,
+    "diet": "veg",
+    "fractional": false,
+    "name_te": "నెయ్యి",
+    "aliases_te": [
+      "ఘీ"
+    ]
+  },
+  {
+    "id": "P017",
+    "name": "Sugar 1 kg",
+    "aliases": [
+      "panchadara",
+      "chakkera",
+      "sugar"
+    ],
+    "brand": "SweetCrystal",
+    "pack": "1 kg pack",
+    "price_inr": 48.0,
+    "in_stock": true,
+    "rating": 4.0,
+    "diet": "veg",
+    "fractional": false,
+    "name_te": "పంచదార",
+    "aliases_te": [
+      "చక్కెర",
+      "షుగర్"
+    ]
+  },
+  {
+    "id": "P018",
+    "name": "Jaggery (loose, per kg)",
+    "aliases": [
+      "bellam",
+      "gud",
+      "jaggery"
+    ],
+    "brand": "none",
+    "pack": "per kg, loose",
+    "price_inr": 110.0,
+    "in_stock": true,
+    "rating": 4.1,
+    "diet": "veg",
+    "fractional": true,
+    "name_te": "బెల్లం",
+    "aliases_te": [
+      "జాగరీ"
+    ]
+  },
+  {
+    "id": "P019",
+    "name": "Iodized Salt 1 kg",
+    "aliases": [
+      "uppu",
+      "salt"
+    ],
+    "brand": "PureSalt",
+    "pack": "1 kg pack",
+    "price_inr": 22.0,
+    "in_stock": true,
+    "rating": 4.0,
+    "diet": "veg",
+    "fractional": false,
+    "name_te": "ఉప్పు",
+    "aliases_te": [
+      "సాల్ట్"
+    ]
+  },
+  {
+    "id": "P020",
+    "name": "Wheat Atta 5 kg",
+    "aliases": [
+      "godhuma pindi",
+      "atta",
+      "wheat flour"
+    ],
+    "brand": "Harvest Gold",
+    "pack": "5 kg bag",
+    "price_inr": 260.0,
+    "in_stock": true,
+    "rating": 4.3,
+    "diet": "veg",
+    "fractional": false,
+    "name_te": "గోధుమ పిండి",
+    "aliases_te": [
+      "గోధుమపిండి",
+      "ఆటా"
+    ]
+  },
+  {
+    "id": "P021",
+    "name": "Maida 1 kg",
+    "aliases": [
+      "maida",
+      "refined flour"
+    ],
+    "brand": "Harvest Gold",
+    "pack": "1 kg pack",
+    "price_inr": 45.0,
+    "in_stock": true,
+    "rating": 3.9,
+    "diet": "veg",
+    "fractional": false,
+    "name_te": "మైదా",
+    "aliases_te": [
+      "మైదాపిండి"
+    ]
+  },
+  {
+    "id": "P022",
+    "name": "Tamarind 250 g",
+    "aliases": [
+      "chinta pandu",
+      "imli"
+    ],
+    "brand": "SpiceRoute",
+    "pack": "250 g pack",
+    "price_inr": 60.0,
+    "in_stock": true,
+    "rating": 4.0,
+    "diet": "veg",
+    "fractional": false,
+    "name_te": "చింతపండు",
+    "aliases_te": [
+      "చింత పండు",
+      "ఇమ్లీ"
+    ]
+  },
+  {
+    "id": "P023",
+    "name": "Red Chilli Powder 200 g",
+    "aliases": [
+      "mirapa podi",
+      "karam",
+      "chilli powder"
+    ],
+    "brand": "SpiceRoute",
+    "pack": "200 g pack",
+    "price_inr": 85.0,
+    "in_stock": true,
+    "rating": 4.3,
+    "diet": "veg",
+    "fractional": false,
+    "name_te": "కారం",
+    "aliases_te": [
+      "మిరప పొడి",
+      "మిరపకాయ పొడి",
+      "కారంపొడి"
+    ]
+  },
+  {
+    "id": "P024",
+    "name": "Turmeric Powder 100 g",
+    "aliases": [
+      "pasupu",
+      "haldi"
+    ],
+    "brand": "SpiceRoute",
+    "pack": "100 g pack",
+    "price_inr": 40.0,
+    "in_stock": true,
+    "rating": 4.4,
+    "diet": "veg",
+    "fractional": false,
+    "name_te": "పసుపు",
+    "aliases_te": [
+      "హల్దీ"
+    ]
+  },
+  {
+    "id": "P025",
+    "name": "Onions (loose, per kg)",
+    "aliases": [
+      "ullipaya",
+      "pyaaz",
+      "onion"
+    ],
+    "brand": "none",
+    "pack": "per kg, loose",
+    "price_inr": 40.0,
+    "in_stock": true,
+    "rating": 4.0,
+    "diet": "veg",
+    "fractional": true,
+    "name_te": "ఉల్లిపాయలు",
+    "aliases_te": [
+      "ఉల్లిపాయ",
+      "ఆనియన్"
+    ]
+  },
+  {
+    "id": "P026",
+    "name": "Tomatoes (loose, per kg)",
+    "aliases": [
+      "tamata",
+      "tomato"
+    ],
+    "brand": "none",
+    "pack": "per kg, loose",
+    "price_inr": 30.0,
+    "in_stock": true,
+    "rating": 3.9,
+    "diet": "veg",
+    "fractional": true,
+    "name_te": "టమాటాలు",
+    "aliases_te": [
+      "టమాటా",
+      "టొమాటో"
+    ]
+  },
+  {
+    "id": "P027",
+    "name": "Eggs (per piece)",
+    "aliases": [
+      "guddu",
+      "egg",
+      "eggs"
+    ],
+    "brand": "FarmNest",
+    "pack": "1 piece",
+    "price_inr": 7.0,
+    "in_stock": true,
+    "rating": 4.2,
+    "diet": "non_veg",
+    "fractional": false,
+    "name_te": "గుడ్లు",
+    "aliases_te": [
+      "గుడ్డు",
+      "ఎగ్",
+      "ఎగ్స్"
+    ]
+  },
+  {
+    "id": "P028",
+    "name": "Tea Powder 250 g",
+    "aliases": [
+      "chai powder",
+      "tea"
+    ],
+    "brand": "ChaiMaster",
+    "pack": "250 g pack",
+    "price_inr": 130.0,
+    "in_stock": true,
+    "rating": 4.2,
+    "diet": "veg",
+    "fractional": false,
+    "name_te": "టీ పొడి",
+    "aliases_te": [
+      "చాయ్ పొడి",
+      "టీ"
+    ]
+  },
+  {
+    "id": "P029",
+    "name": "Brown Bread 400 g",
+    "aliases": [
+      "bread",
+      "brown bread"
+    ],
+    "brand": "BakeHouse",
+    "pack": "400 g loaf",
+    "price_inr": 45.0,
+    "in_stock": true,
+    "rating": 4.0,
+    "diet": "veg",
+    "fractional": false,
+    "name_te": "బ్రెడ్",
+    "aliases_te": [
+      "బ్రౌన్ బ్రెడ్"
+    ]
+  }
+]

@@ -1,0 +1,24 @@
+{
+  "timestamp": "20261106_023255",
+  "mode": "en_pivot",
+  "reasoning_effort": "high",
+  "tests_file": "C:\\projects\\voice shopping agent\\eval\\data\\tests.yaml",
+  "prompt_file": "C:\\projects\\voice shopping agent\\eval\\config\\system_prompt.txt",
+  "models": [
+    "mock"
+  ],
+  "models_config": {
+    "mock": {
+      "name": "Mock Scripted Adapter",
+      "provider": "mock",
+      "model_id": "mock-v1",
+      "params": {
+        "temperature": 0.0
+      }
+    }
+  },
+  "tests_count": 1,
+  "repeats": 1,
+  "total_runs": 1,
+  "seed": null
+}

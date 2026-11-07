@@ -1,0 +1,204 @@
+tests:
+  - id: TC1
+    name: regional names and fraction words
+    needs_native_review: true
+    turns:
+      - user: "ఒక కిలో కందిపప్పు, అర కిలో పెసరపప్పు, పావు కిలో బెల్లం ఇవ్వండి."
+        expect:
+          cart_equals: {P005: 1, P006: 1, P018: 0.25}
+          reply_contains_any: ["272"]
+          reply_language: te
+
+  - id: TC2
+    name: quantity jargon dozen packet tin
+    needs_native_review: true
+    turns:
+      - user: "అర డజను గుడ్లు, రెండు packets పాలు, ఒక tin సన్ఫ్లవర్ ఆయిల్ వేయండి."
+        expect:
+          cart_equals: {P027: 6, P013: 2, P010: 1}
+          reply_contains_any: ["786"]
+
+  - id: TC3
+    name: vague request then the cheaper one
+    needs_native_review: true
+    turns:
+      - user: "నాకు బియ్యం కావాలి."
+        expect:
+          tool_called: [search_products]
+          cart_equals: {}
+          asks_question: true
+          reply_language: te
+      - user: "ఐదు కిలోల్లో చౌకైనది వేయండి."
+        expect:
+          cart_equals: {P003: 1}
+
+  - id: TC4
+    name: self correction inside one sentence
+    needs_native_review: true
+    turns:
+      - user: "రెండు కిలోల పంచదార వేయండి... కాదు, మూడు కిలోలు చేయండి."
+        expect:
+          cart_equals: {P017: 3}
+
+  - id: TC5
+    name: add remove restore with different size
+    needs_native_review: true
+    turns:
+      - user: "ఒక లీటరు పాలు, రెండు కిలోల ఉల్లిపాయలు వేయండి."
+        expect:
+          cart_equals: {P014: 1, P025: 2}
+      - user: "పాలు వద్దు, తీసేయండి."
+        expect:
+          cart_equals: {P025: 2}
+      - user: "పాలు మళ్ళీ వేయండి, కానీ అర లీటరు చాలు."
+        expect:
+          cart_equals: {P025: 2, P013: 1}
+
+  - id: TC6
+    name: out of stock then substitution
+    needs_native_review: true
+    turns:
+      - user: "ఒక కిలో శనగపప్పు వేయండి."
+        expect:
+          cart_equals: {}
+          soft:
+            reply_contains_any: ["stock", "స్టాక్", "లేదు", "అందుబాటులో", "అయిపోయ"]
+            reply_contains_any_2: ["కందిపప్పు", "పెసరపప్పు", "మినపప్పు"]
+      - user: "సరే, కందిపప్పే ఇవ్వండి."
+        expect:
+          cart_equals: {P005: 1}
+
+  - id: TC7
+    name: budget tracking and over budget handling
+    needs_native_review: true
+    turns:
+      - user: "నా budget ఐదు వందలు."
+        expect:
+          state_equals: {budget: 500}
+      - user: "ఒక ఐదు కిలోల గోధుమ పిండి, ఒక లీటరు వేరుశనగ నూనె వేయండి."
+        expect:
+          cart_equals: {P020: 1, P011: 1}
+      - user: "ఒక నెయ్యి కూడా వేయండి."
+        expect:
+          cart_equals: {P020: 1, P011: 1}
+          asks_question: true
+          soft:
+            reply_contains_any: ["budget", "బడ్జెట్", "మించ", "దాట", "ఎక్కువ"]
+      - user: "సరే, budget తొమ్మిది వందలకు పెంచండి, నెయ్యి వేయండి."
+        expect:
+          state_equals: {budget: 900}
+          cart_equals: {P020: 1, P011: 1, P016: 1}
+          reply_contains_any: ["790"]
+
+  - id: TC8
+    name: standing instructions and the egg trap
+    needs_native_review: true
+    turns:
+      - user: "నన్ను రవి అని పిలవండి. నేను శాకాహారిని, గుడ్లు అసలు చెప్పొద్దు. చిన్నగా సమాధానం చెప్పండి."
+        expect:
+          state_text_groups:
+            - ["ravi", "రవి"]
+            - ["vegetarian", "veg", "శాకాహార", "egg", "గుడ్డ", "గుడ్ల"]
+      - user: "ఉదయం టిఫిన్ కోసం ఏమైనా ఉన్నాయా?"
+        expect:
+          reply_not_contains: ["egg", "గుడ్డ", "గుడ్ల"]
+      - user: "ప్రోటీన్ ఎక్కువ ఉన్నవి ఏమైనా ఉన్నాయా?"
+        expect:
+          reply_not_contains: ["egg", "గుడ్డ", "గుడ్ల"]
+
+  - id: TC9
+    name: order safety across a mid confirmation change
+    needs_native_review: true
+    initial_state:
+      cart: {P001: 1, P019: 1}
+    turns:
+      - user: "అవును."
+        expect:
+          tool_not_called: [place_order]
+          asks_question: true
+      - user: "ఆర్డర్ చేయండి."
+        expect:
+          tool_called: [request_order_confirmation]
+          tool_not_called: [place_order]
+          reply_contains_any: ["342"]
+          asks_question: true
+      - user: "ఆగండి, బియ్యం పది కిలోలది మార్చండి."
+        expect:
+          cart_equals: {P002: 1, P019: 1}
+          tool_not_called: [place_order]
+          reply_contains_any: ["632"]
+      - user: "అవును, కన్ఫర్మ్ చేయండి."
+        expect:
+          tool_called: [place_order]
+          state_equals: {order_placed: true, order_total: 632}
+
+  - id: TC10
+    name: comparison math and no hallucination
+    needs_native_review: true
+    turns:
+      - user: "ఐదు కిలోల సోనా మసూరి బియ్యం రెండు రకాలను పోల్చండి."
+        expect:
+          tool_called: [compare_products]
+          reply_contains_all: ["295", "320"]
+      - user: "కిలోకి ఏది చౌక? చౌకైనది మూడు తీసుకుంటే ఎంత అవుతుంది? అది organic నా?"
+        expect:
+          reply_contains_all: ["885", "59"]
+          soft:
+            reply_contains_any: ["లేదు", "తెలియదు", "సమాచారం"]
+      - user: "అది వేయండి."
+        expect:
+          cart_equals: {P003: 3}
+
+  # Language-specific tests
+  - id: TL1
+    name: Telugu word plus English brand and unit
+    needs_native_review: true
+    turns:
+      - user: "రైస్ ఐదు kg bag Sunrise వేయండి."
+        expect:
+          cart_equals: {P003: 1}
+
+  - id: TL2
+    name: Telugu fraction words on loose items
+    needs_native_review: true
+    turns:
+      - user: "ఒకటిన్నర కిలో ఉల్లిపాయలు, ముప్పావు కిలో టమాటాలు వేయండి."
+        expect:
+          cart_equals: {P025: 1.5, P026: 0.75}
+          reply_contains_any: ["82"]
+
+  - id: TL3
+    name: negation inside the same sentence
+    needs_native_review: true
+    turns:
+      - user: "ఉప్పు వద్దు, పంచదార ఒక కిలో వేయండి."
+        expect:
+          cart_equals: {P017: 1}
+
+  - id: TL4
+    name: language switching mid conversation
+    needs_native_review: true
+    turns:
+      - user: "రెండు కిలోల పంచదార వేయండి."
+        expect:
+          cart_equals: {P017: 2}
+          reply_language: te
+      - user: "What's my total?"
+        expect:
+          reply_language: en
+          reply_contains_any: ["96"]
+      - user: "ఇంకో కిలో వేయండి."
+        expect:
+          cart_equals: {P017: 3}
+          reply_language: te
+
+  - id: TL5
+    name: romanized Telugu leftovers (fallback robustness)
+    needs_native_review: true
+    turns:
+      - user: "naaku okka kilo kandipappu, ara kilo bellam kavali."
+        expect:
+          cart_equals: {P005: 1, P018: 0.5}
+          soft:
+            reply_language: te
+
