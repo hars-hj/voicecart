@@ -1,0 +1,392 @@
+import fs from 'fs';
+import path from 'path';
+import { CatalogProduct, UnitRate } from '../types';
+import {
+  convertTeluguDigits,
+  normalizeText,
+  computeNgramSimilarity,
+  stripTeluguInflection
+} from '../util/telugu';
+
+export const GENERIC_ALIASES = new Set([
+  'పప్పు', 'దాల్', 'dal', 'pappu',
+  'నూనె', 'ఆయిల్', 'oil', 'nune',
+  'బియ్యం', 'రైస్', 'rice', 'chawal',
+  'పాలు', 'milk', 'paalu',
+  'ప్యాకెట్', 'packet', 'టిన్', 'tin', 'పౌచ్', 'pouch', 'loose', 'bag',
+  'సబ్బు', 'sabbu', 'soap', 'కేబుల్', 'cable', 'charger', 'ఛార్జర్'
+]);
+
+export interface SearchOptions {
+  max_price?: number;
+  in_stock_only?: boolean;
+  diet?: string;
+  category?: string;
+  limit?: number;
+}
+
+export interface SearchResult {
+  products: CatalogProduct[];
+  matches_count: number;
+  requested_item_unavailable?: { id: string; name: string };
+  suggested_alternatives?: CatalogProduct[];
+  filtered_out_of_stock?: string[];
+}
+
+export class Catalog {
+  private products: CatalogProduct[] = [];
+  private byId: Map<string, CatalogProduct> = new Map();
+
+  constructor(customPath?: string) {
+    const catalogPath = customPath || path.resolve(process.cwd(), 'data/catalog.json');
+    if (fs.existsSync(catalogPath)) {
+      const data = JSON.parse(fs.readFileSync(catalogPath, 'utf-8'));
+      this.setProducts(data);
+    }
+  }
+
+  public setProducts(products: CatalogProduct[]): void {
+    this.products = products;
+    this.byId.clear();
+    for (const p of products) {
+      this.byId.set(p.id, p);
+    }
+  }
+
+  public getAll(): CatalogProduct[] {
+    return this.products;
+  }
+
+  public getById(id: string): CatalogProduct | undefined {
+    if (!id) return undefined;
+    return this.byId.get(String(id).trim());
+  }
+
+  public deriveUnitRate(product: CatalogProduct): UnitRate | null {
+    const pack = (product.pack || '').toLowerCase();
+    const price = product.price_inr || 0.0;
+
+    // Match kg
+    const mKg = pack.match(/(\d+(?:\.\d+)?)\s*kg/);
+    if (mKg) {
+      const qtyKg = parseFloat(mKg[1]);
+      if (qtyKg > 0) {
+        return {
+          rate_per_unit: Math.round((price / qtyKg) * 100) / 100,
+          unit: 'kg',
+          pack_size: `${qtyKg} kg`
+        };
+      }
+    }
+
+    // Match g (grams)
+    const mG = pack.match(/(\d+(?:\.\d+)?)\s*g\b/);
+    if (mG) {
+      const qtyG = parseFloat(mG[1]);
+      if (qtyG > 0) {
+        return {
+          rate_per_unit: Math.round(((price / qtyG) * 1000) * 100) / 100,
+          unit: 'kg',
+          pack_size: `${qtyG} g`
+        };
+      }
+    }
+
+    // Match L (litres)
+    const mL = pack.match(/(\d+(?:\.\d+)?)\s*l\b/);
+    if (mL) {
+      const qtyL = parseFloat(mL[1]);
+      if (qtyL > 0) {
+        return {
+          rate_per_unit: Math.round((price / qtyL) * 100) / 100,
+          unit: 'litre',
+          pack_size: `${qtyL} L`
+        };
+      }
+    }
+
+    // Match ml (millilitres)
+    const mMl = pack.match(/(\d+(?:\.\d+)?)\s*ml\b/);
+    if (mMl) {
+      const qtyMl = parseFloat(mMl[1]);
+      if (qtyMl > 0) {
+        return {
+          rate_per_unit: Math.round(((price / qtyMl) * 1000) * 100) / 100,
+          unit: 'litre',
+          pack_size: `${qtyMl} ml`
+        };
+      }
+    }
+
+    // Loose per kg
+    if (pack.includes('per kg') || pack.includes('loose')) {
+      return {
+        rate_per_unit: price,
+        unit: 'kg',
+        pack_size: '1 kg'
+      };
+    }
+
+    // Single piece / egg / bar / pack
+    if (pack.includes('1 piece') || pack.includes('piece')) {
+      return {
+        rate_per_unit: price,
+        unit: 'piece',
+        pack_size: '1 piece'
+      };
+    }
+
+    return null;
+  }
+
+  public search(query: string, options: SearchOptions = {}): SearchResult {
+    const rawQ = convertTeluguDigits(query || '');
+    const q = normalizeText(rawQ);
+    const qNoSpace = q.replace(/\s+/g, '');
+    const limit = options.limit ?? 5;
+
+    // Generate base/uninflected forms for Telugu words (e.g. కందిపప్పే -> కందిపప్పు)
+    const queryVariants: string[] = [q];
+    if (qNoSpace && qNoSpace !== q) {
+      queryVariants.push(qNoSpace);
+    }
+    for (const base of stripTeluguInflection(q)) {
+      if (!queryVariants.includes(base)) {
+        queryVariants.push(base);
+      }
+      const baseNoSpace = base.replace(/\s+/g, '');
+      if (baseNoSpace && !queryVariants.includes(baseNoSpace)) {
+        queryVariants.push(baseNoSpace);
+      }
+    }
+
+    const tokens = q.split(/\s+/).filter(Boolean);
+
+    const scored: Array<{
+      score: number;
+      rating: number;
+      id: string;
+      product: CatalogProduct;
+      isExactMatch: boolean;
+    }> = [];
+
+    const filteredOutOfStockNames: string[] = [];
+
+    for (const p of this.products) {
+      // Basic static filters
+      if (options.max_price !== undefined && p.price_inr > options.max_price) {
+        continue;
+      }
+      if (options.diet !== undefined && p.diet !== options.diet) {
+        continue;
+      }
+      if (options.category !== undefined && p.category !== options.category) {
+        continue;
+      }
+
+      const nameEn = normalizeText(p.name);
+      const nameTe = normalizeText(p.name_te || '');
+      const brand = normalizeText(p.brand);
+      const aliasesEn = (p.aliases || []).map(normalizeText);
+      const aliasesTe = (p.aliases_te || []).map(normalizeText);
+      const allAliases = [...aliasesEn, ...aliasesTe];
+      const tags = (p.tags || []).map(normalizeText);
+      const subcat = normalizeText(p.subcategory || '');
+
+      const nameTeNoSpace = nameTe.replace(/\s+/g, '');
+      const nameEnNoSpace = nameEn.replace(/\s+/g, '');
+
+      // Strip trailing pack/weight suffix from product name (e.g. 'Chana Dal 500 g' -> 'chana dal')
+      const nameBaseEn = nameEn
+        .replace(/\s+\d+(?:\.\d+)?\s*(?:kg|g|l|ml|piece|pack|bag|bottle|bar|tin|pouch|box|pcs|wipes|pulls|pairs?)\b.*$/i, '')
+        .trim();
+      const nameBaseEnNoSpace = nameBaseEn.replace(/\s+/g, '');
+
+      let score = 0.0;
+      let isExactMatch = false;
+
+      if (q) {
+        // 1. Exact match on product name (English or Telugu, full or base without pack)
+        if (q === nameEn || q === nameTe || q === nameBaseEn) {
+          score += 1000.0;
+          isExactMatch = true;
+        } else if (
+          queryVariants.some(
+            (v) =>
+              v === nameTe ||
+              v === nameTeNoSpace ||
+              v === nameEn ||
+              v === nameEnNoSpace ||
+              v === nameBaseEn ||
+              v === nameBaseEnNoSpace
+          )
+        ) {
+          score += 900.0;
+          isExactMatch = true;
+        }
+
+        // 2. Exact match on aliases
+        for (const a of allAliases) {
+          const aNoSpace = a.replace(/\s+/g, '');
+          const isGeneric = GENERIC_ALIASES.has(a) || GENERIC_ALIASES.has(aNoSpace);
+          const aliasExactWeight = isGeneric ? 300.0 : 600.0;
+          const aliasVariantWeight = isGeneric ? 250.0 : 500.0;
+
+          if (q === a || qNoSpace === aNoSpace) {
+            score += aliasExactWeight;
+            if (!isGeneric) isExactMatch = true;
+          } else if (queryVariants.some((v) => v === a || v === aNoSpace)) {
+            score += aliasVariantWeight;
+            if (!isGeneric) isExactMatch = true;
+          }
+        }
+
+        // 3. Match in brand
+        if (q === brand || queryVariants.some((v) => v === brand)) {
+          score += 350.0;
+        } else if (brand && brand.includes(q)) {
+          score += 150.0;
+        }
+
+        // 4. Substring matches
+        if (q.length >= 3) {
+          if (nameEn.includes(q) || nameTe.includes(q)) {
+            score += 250.0;
+          }
+          for (const a of allAliases) {
+            if (a.length >= 3 && (a.includes(q) || q.includes(a))) {
+              const isGen = GENERIC_ALIASES.has(a);
+              score += isGen ? 80.0 : 200.0;
+            }
+          }
+        }
+
+        // 5. Tokens matching
+        for (const t of tokens) {
+          if (t.length < 2) continue;
+          if (nameEn.includes(t) || nameTe.includes(t)) {
+            score += 40.0;
+          }
+          if (allAliases.some((a) => a === t)) {
+            score += 30.0;
+          } else if (allAliases.some((a) => a.includes(t))) {
+            score += 15.0;
+          }
+          if (t === brand || brand.includes(t)) {
+            score += 25.0;
+          }
+          if (tags.some((tg) => tg === t || tg.includes(t))) {
+            score += 60.0;
+          }
+          if (subcat === t || subcat.includes(t)) {
+            score += 80.0;
+          }
+        }
+
+        // 6. Direct tag and subcategory matches (for vague requests like "breakfast", "spicy snack")
+        for (const tg of tags) {
+          if (q === tg || queryVariants.some((v) => v === tg)) {
+            score += 180.0;
+          }
+        }
+        if (q === subcat || queryVariants.some((v) => v === subcat)) {
+          score += 180.0;
+        }
+
+        // 7. Fuzzy character n-gram match (character 2-gram and 3-gram)
+        const allTargets = [
+          nameTe,
+          nameEn,
+          ...allAliases.filter((a) => !GENERIC_ALIASES.has(a))
+        ];
+        let bestSim = 0.0;
+        for (const tgt of allTargets) {
+          if (!tgt) continue;
+          let sim = computeNgramSimilarity(q, tgt);
+          for (const v of queryVariants) {
+            const vSim = computeNgramSimilarity(v, tgt);
+            if (vSim > sim) sim = vSim;
+          }
+          if (sim > bestSim) bestSim = sim;
+        }
+
+        // Threshold 0.55
+        if (bestSim >= 0.55) {
+          score += Math.round(bestSim * 100.0 * 10) / 10;
+        }
+
+        if (score <= 0.0) {
+          continue;
+        }
+      } else {
+        score = 1.0;
+      }
+
+      // Check in_stock_only visibility rule (Section 11.2):
+      // Always include exact name or alias matches that are out of stock.
+      // Non-exact matches that are out of stock get filtered out when in_stock_only is true.
+      if (options.in_stock_only && !p.in_stock && !isExactMatch) {
+        filteredOutOfStockNames.push(p.name);
+        continue;
+      }
+
+      scored.push({
+        score,
+        rating: p.rating || 0.0,
+        id: p.id,
+        product: p,
+        isExactMatch
+      });
+    }
+
+    // Sort: score desc, rating desc, id asc
+    scored.sort((a, b) => {
+      if (b.score !== a.score) return b.score - a.score;
+      if (b.rating !== a.rating) return b.rating - a.rating;
+      return a.id.localeCompare(b.id);
+    });
+
+    const matches = scored.slice(0, limit).map((s) => s.product);
+
+    const result: SearchResult = {
+      products: matches,
+      matches_count: matches.length
+    };
+
+    if (filteredOutOfStockNames.length > 0) {
+      result.filtered_out_of_stock = filteredOutOfStockNames;
+    }
+
+    // Section 11.2 out-of-stock guidance:
+    // If the top match is out of stock, add requested_item_unavailable and suggested_alternatives
+    if (matches.length > 0 && !matches[0].in_stock) {
+      const topOos = matches[0];
+      result.requested_item_unavailable = {
+        id: topOos.id,
+        name: topOos.name
+      };
+
+      // Suggested alternatives: up to 3 in-stock items of same subcategory, nearest price first
+      const alternatives = this.products
+        .filter(
+          (p) =>
+            p.id !== topOos.id &&
+            p.in_stock &&
+            p.subcategory === topOos.subcategory
+        )
+        .sort((a, b) => {
+          const diffA = Math.abs(a.price_inr - topOos.price_inr);
+          const diffB = Math.abs(b.price_inr - topOos.price_inr);
+          return diffA - diffB;
+        })
+        .slice(0, 3);
+
+      result.suggested_alternatives = alternatives;
+    }
+
+    return result;
+  }
+}
+
+// Singleton catalog instance
+export const defaultCatalog = new Catalog();

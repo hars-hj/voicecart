@@ -1,0 +1,118 @@
+import { ShoppingState, CartLine } from '../types';
+import { Catalog, defaultCatalog } from '../tools/catalog';
+import { getCartTotal, getCartLines, getRemainingBudget, computeCartHash } from '../tools/guards';
+
+/**
+ * Creates an empty, pristine ShoppingState.
+ */
+export function createInitialState(): ShoppingState {
+  return {
+    cart: {},
+    budget: null,
+    preferences: {},
+    instructions: [],
+    last_shown: [],
+    pending_order: null,
+    order_placed: false,
+    order_total: null,
+    turn_index: 0,
+    confirmation_turn_index: null,
+    guard_hits: 0,
+    last_user_language: 'en'
+  };
+}
+
+/**
+ * Validates and recomputes untrusted state received from client (Section 7.2):
+ * - Drops unknown product IDs
+ * - Coerces quantities (positive, fractional only where allowed)
+ * - Recomputes cart total from canonical catalog
+ * - Recomputes pending_order hash and total if pending_order is present
+ */
+export function recomputeState(
+  rawState: Partial<ShoppingState> | undefined,
+  catalog: Catalog = defaultCatalog
+): ShoppingState {
+  const base = createInitialState();
+  if (!rawState || typeof rawState !== 'object') {
+    return base;
+  }
+
+  // 1. Sanitize cart
+  const cleanCart: Record<string, number> = {};
+  if (rawState.cart && typeof rawState.cart === 'object') {
+    for (const [pid, rawQty] of Object.entries(rawState.cart)) {
+      const prod = catalog.getById(pid);
+      if (!prod) continue; // Drop unknown product IDs
+
+      let qty = typeof rawQty === 'number' ? rawQty : parseFloat(String(rawQty));
+      if (isNaN(qty) || qty <= 0) continue;
+
+      if (!prod.fractional) {
+        qty = Math.round(qty);
+        if (qty <= 0) continue;
+      } else {
+        qty = Math.round(qty * 1e6) / 1e6;
+      }
+
+      cleanCart[prod.id] = qty;
+    }
+  }
+  base.cart = cleanCart;
+
+  // 2. Budget
+  if (typeof rawState.budget === 'number' && rawState.budget > 0) {
+    base.budget = rawState.budget;
+  }
+
+  // 3. Preferences and instructions
+  if (rawState.preferences && typeof rawState.preferences === 'object') {
+    base.preferences = { ...rawState.preferences };
+  }
+  if (Array.isArray(rawState.instructions)) {
+    base.instructions = rawState.instructions.map(String);
+  }
+
+  // 4. Last shown
+  if (Array.isArray(rawState.last_shown)) {
+    base.last_shown = rawState.last_shown.slice(0, 5);
+  }
+
+  // 5. Turn index & guard hits
+  base.turn_index = typeof rawState.turn_index === 'number' && rawState.turn_index >= 0
+    ? rawState.turn_index
+    : 0;
+
+  base.guard_hits = typeof rawState.guard_hits === 'number' && rawState.guard_hits >= 0
+    ? rawState.guard_hits
+    : 0;
+
+  base.confirmation_turn_index = typeof rawState.confirmation_turn_index === 'number'
+    ? rawState.confirmation_turn_index
+    : null;
+
+  base.order_placed = Boolean(rawState.order_placed);
+  base.order_total = typeof rawState.order_total === 'number' ? rawState.order_total : null;
+  base.last_user_language = rawState.last_user_language || 'en';
+
+  // 6. Pending order recompute
+  const activeKeys = Object.keys(cleanCart);
+  if (rawState.pending_order && activeKeys.length > 0) {
+    const canonicalHash = computeCartHash(cleanCart);
+    const canonicalTotal = getCartTotal(cleanCart, catalog);
+    base.pending_order = {
+      cart_hash: canonicalHash,
+      cart_total: canonicalTotal,
+      confirmation_turn: typeof rawState.pending_order.confirmation_turn === 'number'
+        ? rawState.pending_order.confirmation_turn
+        : base.turn_index,
+      refreshed_by_cart_change: Boolean(rawState.pending_order.refreshed_by_cart_change),
+      items_count: activeKeys.length
+    };
+  } else {
+    base.pending_order = null;
+    base.confirmation_turn_index = null;
+  }
+
+  return base;
+}

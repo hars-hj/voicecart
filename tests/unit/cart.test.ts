@@ -1,0 +1,179 @@
+import { describe, it, expect, beforeEach } from 'vitest';
+import { ShoppingState } from '../../src/types';
+import { createInitialState } from '../../src/core/state';
+import { executeTool } from '../../src/tools/registry';
+import { defaultCatalog } from '../../src/tools/catalog';
+import { getCartTotal } from '../../src/tools/guards';
+
+describe('Cart operations & arithmetic', () => {
+  let state: ShoppingState;
+
+  beforeEach(() => {
+    state = createInitialState();
+  });
+
+  it('enforces fractional quantity rules', () => {
+    // Fractional on packaged item (P001) must fail
+    const res1 = executeTool(state, 'add_to_cart', {
+      product_id: 'P001',
+      quantity: 1.5
+    });
+    expect(res1.status).toBe('error');
+    expect(res1.message).toContain('fractional quantities');
+    expect(state.cart['P001']).toBeUndefined();
+
+    // Fractional on loose item (P018 Jaggery) must succeed
+    const res2 = executeTool(state, 'add_to_cart', {
+      product_id: 'P018',
+      quantity: 0.25
+    });
+    expect(res2.status).toBe('success');
+    expect(state.cart['P018']).toBe(0.25);
+    expect(getCartTotal(state.cart, defaultCatalog)).toBe(27.5); // 110 * 0.25
+
+    // Fractional on loose tomatoes (P026, 30/kg)
+    const res3 = executeTool(state, 'add_to_cart', {
+      product_id: 'P026',
+      quantity: 0.5
+    });
+    expect(res3.status).toBe('success');
+    expect(state.cart['P026']).toBe(0.5);
+    expect(getCartTotal(state.cart, defaultCatalog)).toBe(42.5); // 27.5 + 15
+  });
+
+  it('handles item addition, line stacking, and invalid inputs', () => {
+    // Add 1 pack of P020 Atta (260)
+    const res1 = executeTool(state, 'add_to_cart', {
+      product_id: 'P020',
+      quantity: 1
+    });
+    expect(res1.status).toBe('success');
+    expect(state.cart['P020']).toBe(1);
+    expect(res1.line_total_inr).toBe(260);
+
+    // Add 2 more packs of P020
+    const res2 = executeTool(state, 'add_to_cart', {
+      product_id: 'P020',
+      quantity: 2
+    });
+    expect(res2.status).toBe('success');
+    expect(state.cart['P020']).toBe(3);
+    expect(res2.total_line_quantity).toBe(3);
+    expect(res2.line_total_inr).toBe(780);
+
+    // Unknown product ID
+    const resUnknown = executeTool(state, 'add_to_cart', {
+      product_id: 'P999_UNKNOWN',
+      quantity: 1
+    });
+    expect(resUnknown.status).toBe('error');
+    expect(resUnknown.message).toContain('Unknown product');
+
+    // Out of stock product (P008 Chana Dal)
+    const resOos = executeTool(state, 'add_to_cart', {
+      product_id: 'P008',
+      quantity: 1
+    });
+    expect(resOos.status).toBe('error');
+    expect(resOos.message).toContain('OUT OF STOCK');
+    expect(state.cart['P008']).toBeUndefined();
+
+    // Zero or negative quantity
+    const resZero = executeTool(state, 'add_to_cart', {
+      product_id: 'P020',
+      quantity: 0
+    });
+    expect(resZero.status).toBe('error');
+  });
+
+  it('updates quantities and removes items when quantity reaches 0', () => {
+    executeTool(state, 'add_to_cart', { product_id: 'P020', quantity: 2 }); // Atta 2x = 520
+    executeTool(state, 'add_to_cart', { product_id: 'P019', quantity: 3 }); // Salt 3x @ 22 = 66
+
+    // Update quantity of Atta to 1
+    const resUpdate = executeTool(state, 'update_quantity', {
+      product_id: 'P020',
+      quantity: 1
+    });
+    expect(resUpdate.status).toBe('success');
+    expect(state.cart['P020']).toBe(1);
+    expect(resUpdate.line_total_inr).toBe(260);
+    expect(resUpdate.cart_total_inr).toBe(326); // 260 + 66
+
+    // Update quantity of Salt to 0 -> removes it
+    const resRemove = executeTool(state, 'update_quantity', {
+      product_id: 'P019',
+      quantity: 0
+    });
+    expect(resRemove.status).toBe('success');
+    expect(resRemove.removed).toBe(true);
+    expect(state.cart['P019']).toBeUndefined();
+    expect(resRemove.cart_total_inr).toBe(260);
+  });
+
+  it('removes items completely via remove_from_cart', () => {
+    executeTool(state, 'add_to_cart', { product_id: 'P020', quantity: 1 });
+    const res = executeTool(state, 'remove_from_cart', { product_id: 'P020' });
+    expect(res.status).toBe('success');
+    expect(state.cart['P020']).toBeUndefined();
+    expect(res.cart_total_inr).toBe(0);
+
+    // Removing item not in cart
+    const resFail = executeTool(state, 'remove_from_cart', { product_id: 'P020' });
+    expect(resFail.status).toBe('error');
+    expect(resFail.message).toContain('not in the cart');
+  });
+
+  it('views cart lines, totals, and remaining budget', () => {
+    executeTool(state, 'set_budget', { amount_inr: 500 });
+    executeTool(state, 'add_to_cart', { product_id: 'P020', quantity: 1 }); // Atta: 260
+    executeTool(state, 'add_to_cart', { product_id: 'P017', quantity: 2 }); // Sugar: 2x 48 = 96 -> Total 356
+
+    const resView = executeTool(state, 'view_cart', {});
+    expect(resView.status).toBe('success');
+    expect(resView.cart_total).toBe(356);
+    expect(resView.budget).toBe(500);
+    expect(resView.remaining).toBe(144);
+    expect(resView.lines).toHaveLength(2);
+  });
+
+  it('compares 2 or 3 products side by side with derived unit rates', () => {
+    // Compare P001 (Annapurna 5 kg @ 320) and P003 (Sunrise 5 kg @ 295)
+    const resCompare = executeTool(state, 'compare_products', {
+      product_ids: ['P001', 'P003']
+    });
+
+    expect(resCompare.status).toBe('success');
+    expect(resCompare.comparison).toHaveLength(2);
+    expect(resCompare.comparison[0].id).toBe('P001');
+    expect(resCompare.comparison[0].unit_rate.rate_per_unit).toBe(64.0);
+    expect(resCompare.comparison[1].id).toBe('P003');
+    expect(resCompare.comparison[1].unit_rate.rate_per_unit).toBe(59.0);
+
+    // Verify state.last_shown was recorded
+    expect(state.last_shown).toHaveLength(2);
+    expect(state.last_shown[0].product_id).toBe('P001');
+    expect(state.last_shown[1].product_id).toBe('P003');
+
+    // Fails with < 2 product IDs
+    const resFail = executeTool(state, 'compare_products', {
+      product_ids: ['P001']
+    });
+    expect(resFail.status).toBe('error');
+  });
+
+  it('saves preferences and instructions', () => {
+    const resPref = executeTool(state, 'save_preference', {
+      key: 'diet',
+      value: 'vegetarian'
+    });
+    expect(resPref.status).toBe('success');
+    expect(state.preferences['diet']).toBe('vegetarian');
+
+    const resInst = executeTool(state, 'save_instruction', {
+      text: 'Keep spoken answers under ten words'
+    });
+    expect(resInst.status).toBe('success');
+    expect(state.instructions).toContain('Keep spoken answers under ten words');
+  });
+});

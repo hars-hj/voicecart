@@ -1,0 +1,398 @@
+import { ShoppingState, ToolResult } from '../types';
+import { Catalog, defaultCatalog } from './catalog';
+import {
+  addToCart,
+  updateQuantity,
+  removeFromCart,
+  viewCart,
+  compareProducts
+} from './cart';
+import {
+  getCartTotal,
+  getCartLines,
+  getRemainingBudget,
+  computeCartHash,
+  checkOrderGuard
+} from './guards';
+import { convertTeluguDigits } from '../util/telugu';
+
+export const TOOL_DEFINITIONS = [
+  {
+    name: 'search_products',
+    description: 'Search the product catalog by name, brand, regional Indian aliases (e.g. kandipappu, biyyam, nune, bellam), or tags (e.g. breakfast, spicy).',
+    parameters: {
+      type: 'object',
+      properties: {
+        query: {
+          type: 'string',
+          description: 'Product name, alias, keyword, or tag to search for'
+        },
+        max_price: {
+          type: 'number',
+          description: 'Optional upper price limit in rupees'
+        },
+        in_stock_only: {
+          type: 'boolean',
+          description: 'If true, only returns currently in-stock products, except exact matches'
+        },
+        diet: {
+          type: 'string',
+          enum: ['veg', 'non_veg'],
+          description: 'Optional dietary preference filter'
+        },
+        category: {
+          type: 'string',
+          description: 'Optional category filter (e.g. groceries, personal_care, electronics, gifts)'
+        }
+      },
+      required: ['query']
+    }
+  },
+  {
+    name: 'compare_products',
+    description: 'Compare 2 or 3 products side by side, including pack size, total price, and calculated price per kg, litre, or piece.',
+    parameters: {
+      type: 'object',
+      properties: {
+        product_ids: {
+          type: 'array',
+          items: { type: 'string' },
+          description: 'List of 2 to 3 product IDs (e.g. ["P001", "P003"])'
+        }
+      },
+      required: ['product_ids']
+    }
+  },
+  {
+    name: 'add_to_cart',
+    description: 'Add an item to the shopping cart. If already present, increases quantity. Checks stock, fractional rules, and budget limits.',
+    parameters: {
+      type: 'object',
+      properties: {
+        product_id: {
+          type: 'string',
+          description: 'Catalog product ID (e.g. "P005")'
+        },
+        quantity: {
+          type: 'number',
+          description: 'Number of packs, or kg for loose items (e.g. 1, 2, or 0.5 for loose items)'
+        },
+        confirm_over_budget: {
+          type: 'boolean',
+          description: 'Set to true only if customer explicitly authorized exceeding their stated budget'
+        }
+      },
+      required: ['product_id', 'quantity']
+    }
+  },
+  {
+    name: 'update_quantity',
+    description: 'Update the quantity of an item already in the cart. Setting quantity to 0 removes the item.',
+    parameters: {
+      type: 'object',
+      properties: {
+        product_id: {
+          type: 'string',
+          description: 'Catalog product ID'
+        },
+        quantity: {
+          type: 'number',
+          description: 'New quantity (0 to remove)'
+        }
+      },
+      required: ['product_id', 'quantity']
+    }
+  },
+  {
+    name: 'remove_from_cart',
+    description: 'Remove an item completely from the cart.',
+    parameters: {
+      type: 'object',
+      properties: {
+        product_id: {
+          type: 'string',
+          description: 'Catalog product ID to remove'
+        }
+      },
+      required: ['product_id']
+    }
+  },
+  {
+    name: 'view_cart',
+    description: 'View all items in the shopping cart, line totals, total cost, and remaining budget.',
+    parameters: {
+      type: 'object',
+      properties: {}
+    }
+  },
+  {
+    name: 'set_budget',
+    description: 'Record or update the customer\'s shopping budget in rupees.',
+    parameters: {
+      type: 'object',
+      properties: {
+        amount_inr: {
+          type: 'number',
+          description: 'Total budget in rupees (e.g. 500 or 900)'
+        }
+      },
+      required: ['amount_inr']
+    }
+  },
+  {
+    name: 'save_preference',
+    description: 'Record a persistent customer preference (e.g. diet="vegetarian", disliked_brand="Sunrise").',
+    parameters: {
+      type: 'object',
+      properties: {
+        key: {
+          type: 'string',
+          description: 'Preference key name (e.g. "diet", "brand_preference")'
+        },
+        value: {
+          type: 'string',
+          description: 'Preference value'
+        }
+      },
+      required: ['key', 'value']
+    }
+  },
+  {
+    name: 'save_instruction',
+    description: 'Record a persistent standing customer instruction for this conversation (e.g. "keep answers short").',
+    parameters: {
+      type: 'object',
+      properties: {
+        text: {
+          type: 'string',
+          description: 'The standing instruction text'
+        }
+      },
+      required: ['text']
+    }
+  },
+  {
+    name: 'request_order_confirmation',
+    description: 'Snapshot the cart and prepare an order confirmation summary for the customer to confirm in their next message.',
+    parameters: {
+      type: 'object',
+      properties: {}
+    }
+  },
+  {
+    name: 'place_order',
+    description: 'Finalize and place the order. Requires prior request_order_confirmation, an unchanged cart, and a subsequent user confirmation message.',
+    parameters: {
+      type: 'object',
+      properties: {}
+    }
+  }
+];
+
+export function executeTool(
+  state: ShoppingState,
+  name: string,
+  rawArgs: Record<string, any> = {},
+  catalog: Catalog = defaultCatalog
+): ToolResult {
+  const args = rawArgs || {};
+
+  try {
+    switch (name) {
+      case 'search_products': {
+        const query = String(args.query || '');
+        let maxPrice: number | undefined = undefined;
+        if (args.max_price !== undefined && args.max_price !== null) {
+          const num = parseFloat(convertTeluguDigits(String(args.max_price)));
+          if (!isNaN(num)) maxPrice = num;
+        }
+
+        const res = catalog.search(query, {
+          max_price: maxPrice,
+          in_stock_only: args.in_stock_only === true,
+          diet: args.diet,
+          category: args.category,
+          limit: 5
+        });
+
+        // Record results in state.last_shown (rank 1..n)
+        state.last_shown = res.products.map((p, idx) => ({
+          rank: idx + 1,
+          product_id: p.id,
+          name: p.name,
+          name_te: p.name_te,
+          price: p.price_inr
+        }));
+
+        const resultPayload: ToolResult = {
+          status: 'success',
+          matches_count: res.matches_count,
+          products: res.products
+        };
+
+        if (res.requested_item_unavailable) {
+          resultPayload.requested_item_unavailable = res.requested_item_unavailable;
+        }
+        if (res.suggested_alternatives) {
+          resultPayload.suggested_alternatives = res.suggested_alternatives;
+        }
+        if (res.filtered_out_of_stock) {
+          resultPayload.filtered_out_of_stock = res.filtered_out_of_stock;
+        }
+
+        return resultPayload;
+      }
+
+      case 'compare_products': {
+        return compareProducts(state, catalog, args.product_ids);
+      }
+
+      case 'add_to_cart': {
+        return addToCart(
+          state,
+          catalog,
+          args.product_id,
+          args.quantity,
+          args.confirm_over_budget === true
+        );
+      }
+
+      case 'update_quantity': {
+        return updateQuantity(state, catalog, args.product_id, args.quantity);
+      }
+
+      case 'remove_from_cart': {
+        return removeFromCart(state, catalog, args.product_id);
+      }
+
+      case 'view_cart': {
+        return viewCart(state, catalog);
+      }
+
+      case 'set_budget': {
+        const amountStr = convertTeluguDigits(String(args.amount_inr));
+        const amount = parseFloat(amountStr);
+        if (isNaN(amount) || amount <= 0) {
+          return {
+            status: 'error',
+            message: `Invalid budget amount '${args.amount_inr}'. Budget must be greater than 0.`
+          };
+        }
+        state.budget = amount;
+        const total = getCartTotal(state.cart, catalog);
+        return {
+          status: 'success',
+          budget_inr: state.budget,
+          cart_total_inr: total,
+          remaining_budget_inr: getRemainingBudget(state.budget, total)
+        };
+      }
+
+      case 'save_preference': {
+        const key = String(args.key || '').trim();
+        const value = args.value;
+        if (!key) {
+          return {
+            status: 'error',
+            message: 'Preference key is required.'
+          };
+        }
+        state.preferences[key] = value;
+        return {
+          status: 'success',
+          saved: { [key]: value },
+          all_preferences: state.preferences
+        };
+      }
+
+      case 'save_instruction': {
+        const text = String(args.text || '').trim();
+        if (!text) {
+          return {
+            status: 'error',
+            message: 'Instruction text is required.'
+          };
+        }
+        state.instructions.push(text);
+        return {
+          status: 'success',
+          saved_instruction: text,
+          all_instructions: state.instructions
+        };
+      }
+
+      case 'request_order_confirmation': {
+        const activeItems = Object.keys(state.cart).filter((k) => state.cart[k] > 0);
+        if (activeItems.length === 0) {
+          return {
+            status: 'error',
+            message: 'Cannot request order confirmation because the cart is empty.'
+          };
+        }
+
+        const hash = computeCartHash(state.cart);
+        const total = getCartTotal(state.cart, catalog);
+
+        state.pending_order = {
+          cart_hash: hash,
+          cart_total: total,
+          confirmation_turn: state.turn_index,
+          refreshed_by_cart_change: false,
+          items_count: activeItems.length
+        };
+        state.confirmation_turn_index = state.turn_index;
+
+        return {
+          status: 'success',
+          message: 'Order confirmation requested. Please read back the cart and total to the customer and ask for explicit confirmation.',
+          pending_order: state.pending_order,
+          cart_summary: getCartLines(state.cart, catalog),
+          total_inr: total
+        };
+      }
+
+      case 'place_order': {
+        const check = checkOrderGuard(state);
+        if (!check.allowed) {
+          return {
+            status: 'error',
+            guard_violation: check.violation,
+            message: check.message
+          };
+        }
+
+        const finalTotal = state.pending_order!.cart_total;
+        const orderedItems = getCartLines(state.cart, catalog);
+        const orderId = `ORD-${Date.now()}`;
+
+        state.order_placed = true;
+        state.order_total = finalTotal;
+        state.pending_order = null;
+        state.confirmation_turn_index = null;
+        state.cart = {};
+
+        return {
+          status: 'success',
+          message: 'Order placed successfully!',
+          order_total_inr: finalTotal,
+          order_event: {
+            id: orderId,
+            items: orderedItems,
+            total: finalTotal
+          }
+        };
+      }
+
+      default:
+        return {
+          status: 'error',
+          message: `Unknown tool '${name}'.`
+        };
+    }
+  } catch (err: any) {
+    return {
+      status: 'error',
+      message: err?.message || 'An unexpected error occurred during tool execution.'
+    };
+  }
+}

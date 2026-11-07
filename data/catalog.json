@@ -1,0 +1,3545 @@
+[
+  {
+    "id": "P001",
+    "name": "Sona Masoori Rice 5 kg",
+    "aliases": [
+      "biyyam",
+      "rice",
+      "sona masoori",
+      "chawal"
+    ],
+    "brand": "Annapurna",
+    "pack": "5 kg bag",
+    "price_inr": 320,
+    "in_stock": true,
+    "rating": 4.4,
+    "diet": "veg",
+    "fractional": false,
+    "name_te": "సోనా మసూరి బియ్యం",
+    "aliases_te": [
+      "బియ్యం",
+      "రైస్",
+      "సోనా మసూరి",
+      "సోనామసూరి"
+    ],
+    "category": "groceries",
+    "subcategory": "rice",
+    "tags": [
+      "staple",
+      "rice",
+      "budget"
+    ],
+    "attributes": {}
+  },
+  {
+    "id": "P002",
+    "name": "Sona Masoori Rice 10 kg",
+    "aliases": [
+      "biyyam",
+      "rice",
+      "sona masoori",
+      "chawal"
+    ],
+    "brand": "Annapurna",
+    "pack": "10 kg bag",
+    "price_inr": 610,
+    "in_stock": true,
+    "rating": 4.4,
+    "diet": "veg",
+    "fractional": false,
+    "name_te": "సోనా మసూరి బియ్యం",
+    "aliases_te": [
+      "బియ్యం",
+      "రైస్",
+      "సోనా మసూరి",
+      "సోనామసూరి"
+    ],
+    "category": "groceries",
+    "subcategory": "rice",
+    "tags": [
+      "staple",
+      "rice",
+      "bulk"
+    ],
+    "attributes": {}
+  },
+  {
+    "id": "P003",
+    "name": "Sona Masoori Rice 5 kg",
+    "aliases": [
+      "biyyam",
+      "rice",
+      "sona masoori",
+      "chawal"
+    ],
+    "brand": "Sunrise",
+    "pack": "5 kg bag",
+    "price_inr": 295,
+    "in_stock": true,
+    "rating": 4,
+    "diet": "veg",
+    "fractional": false,
+    "name_te": "సోనా మసూరి బియ్యం",
+    "aliases_te": [
+      "బియ్యం",
+      "రైస్",
+      "సోనా మసూరి",
+      "సోనామసూరి"
+    ],
+    "category": "groceries",
+    "subcategory": "rice",
+    "tags": [
+      "staple",
+      "rice",
+      "budget"
+    ],
+    "attributes": {}
+  },
+  {
+    "id": "P004",
+    "name": "Basmati Rice 1 kg",
+    "aliases": [
+      "basmati",
+      "chawal",
+      "rice"
+    ],
+    "brand": "Royal Grain",
+    "pack": "1 kg pack",
+    "price_inr": 140,
+    "in_stock": true,
+    "rating": 4.2,
+    "diet": "veg",
+    "fractional": false,
+    "name_te": "బాస్మతి బియ్యం",
+    "aliases_te": [
+      "బాస్మతి",
+      "బాస్మతి రైస్",
+      "బియ్యం",
+      "రైస్"
+    ],
+    "category": "groceries",
+    "subcategory": "rice",
+    "tags": [
+      "rice",
+      "basmati",
+      "premium"
+    ],
+    "attributes": {}
+  },
+  {
+    "id": "P005",
+    "name": "Toor Dal 1 kg",
+    "aliases": [
+      "kandipappu",
+      "toor",
+      "arhar",
+      "tur dal",
+      "pappu",
+      "dal"
+    ],
+    "brand": "FarmFresh",
+    "pack": "1 kg pack",
+    "price_inr": 165,
+    "in_stock": true,
+    "rating": 4.3,
+    "diet": "veg",
+    "fractional": false,
+    "name_te": "కందిపప్పు",
+    "aliases_te": [
+      "కందిపప్పు",
+      "కంది పప్పు",
+      "తూర్ దాల్",
+      "పప్పు"
+    ],
+    "category": "groceries",
+    "subcategory": "dal",
+    "tags": [
+      "staple",
+      "dal",
+      "protein"
+    ],
+    "attributes": {}
+  },
+  {
+    "id": "P006",
+    "name": "Moong Dal 500 g",
+    "aliases": [
+      "pesarapappu",
+      "pesara pappu",
+      "moong",
+      "dal"
+    ],
+    "brand": "FarmFresh",
+    "pack": "500 g pack",
+    "price_inr": 80,
+    "in_stock": true,
+    "rating": 4.1,
+    "diet": "veg",
+    "fractional": false,
+    "name_te": "పెసరపప్పు",
+    "aliases_te": [
+      "పెసరపప్పు",
+      "పెసర పప్పు",
+      "మూంగ్ దాల్",
+      "పప్పు"
+    ],
+    "category": "groceries",
+    "subcategory": "dal",
+    "tags": [
+      "staple",
+      "dal",
+      "protein",
+      "healthy"
+    ],
+    "attributes": {}
+  },
+  {
+    "id": "P007",
+    "name": "Urad Dal 500 g",
+    "aliases": [
+      "minapappu",
+      "urad",
+      "black gram",
+      "dal"
+    ],
+    "brand": "FarmFresh",
+    "pack": "500 g pack",
+    "price_inr": 95,
+    "in_stock": true,
+    "rating": 4.2,
+    "diet": "veg",
+    "fractional": false,
+    "name_te": "మినపప్పు",
+    "aliases_te": [
+      "మినపప్పు",
+      "మినప పప్పు",
+      "ఉరద్ దాల్",
+      "పప్పు"
+    ],
+    "category": "groceries",
+    "subcategory": "dal",
+    "tags": [
+      "staple",
+      "dal",
+      "protein"
+    ],
+    "attributes": {}
+  },
+  {
+    "id": "P008",
+    "name": "Chana Dal 500 g",
+    "aliases": [
+      "senagapappu",
+      "chana",
+      "bengal gram",
+      "dal"
+    ],
+    "brand": "FarmFresh",
+    "pack": "500 g pack",
+    "price_inr": 70,
+    "in_stock": false,
+    "rating": 4,
+    "diet": "veg",
+    "fractional": false,
+    "name_te": "శనగపప్పు",
+    "aliases_te": [
+      "శనగపప్పు",
+      "శనగ పప్పు",
+      "చనా దాల్",
+      "పప్పు"
+    ],
+    "category": "groceries",
+    "subcategory": "dal",
+    "tags": [
+      "staple",
+      "dal",
+      "protein"
+    ],
+    "attributes": {}
+  },
+  {
+    "id": "P009",
+    "name": "Sunflower Oil 1 L pouch",
+    "aliases": [
+      "pouch",
+      "sunflower oil",
+      "nune",
+      "oil"
+    ],
+    "brand": "GoldDrop",
+    "pack": "1 L pouch",
+    "price_inr": 140,
+    "in_stock": true,
+    "rating": 4.2,
+    "diet": "veg",
+    "fractional": false,
+    "name_te": "సన్ఫ్లవర్ నూనె",
+    "aliases_te": [
+      "సన్ఫ్లవర్ ఆయిల్",
+      "సన్ ఫ్లవర్ ఆయిల్",
+      "సన్ఫ్లవర్ నూనె",
+      "నూనె",
+      "ఆయిల్",
+      "పౌచ్"
+    ],
+    "category": "groceries",
+    "subcategory": "oils",
+    "tags": [
+      "cooking",
+      "oil"
+    ],
+    "attributes": {}
+  },
+  {
+    "id": "P010",
+    "name": "Sunflower Oil 5 L tin",
+    "aliases": [
+      "tin",
+      "sunflower oil",
+      "nune",
+      "oil"
+    ],
+    "brand": "GoldDrop",
+    "pack": "5 L tin",
+    "price_inr": 690,
+    "in_stock": true,
+    "rating": 4.2,
+    "diet": "veg",
+    "fractional": false,
+    "name_te": "సన్ఫ్లవర్ నూనె",
+    "aliases_te": [
+      "సన్ఫ్లవర్ ఆయిల్",
+      "సన్ ఫ్లవర్ ఆయిల్",
+      "సన్ఫ్లవర్ నూనె",
+      "నూనె",
+      "ఆయిల్",
+      "టిన్"
+    ],
+    "category": "groceries",
+    "subcategory": "oils",
+    "tags": [
+      "cooking",
+      "oil",
+      "bulk"
+    ],
+    "attributes": {}
+  },
+  {
+    "id": "P011",
+    "name": "Groundnut Oil 1 L",
+    "aliases": [
+      "palli nune",
+      "peanut oil",
+      "groundnut oil",
+      "oil"
+    ],
+    "brand": "PureHarvest",
+    "pack": "1 L bottle",
+    "price_inr": 210,
+    "in_stock": true,
+    "rating": 4.5,
+    "diet": "veg",
+    "fractional": false,
+    "name_te": "వేరుశనగ నూనె",
+    "aliases_te": [
+      "పల్లీ నూనె",
+      "పల్లీ ఆయిల్",
+      "వేరుశనగ ఆయిల్",
+      "గ్రౌండ్నట్ ఆయిల్",
+      "నూనె",
+      "ఆయిల్"
+    ],
+    "category": "groceries",
+    "subcategory": "oils",
+    "tags": [
+      "cooking",
+      "oil",
+      "groundnut"
+    ],
+    "attributes": {}
+  },
+  {
+    "id": "P012",
+    "name": "Gingelly Oil 500 ml",
+    "aliases": [
+      "nuvvula nune",
+      "til oil",
+      "sesame oil",
+      "oil"
+    ],
+    "brand": "PureHarvest",
+    "pack": "500 ml bottle",
+    "price_inr": 230,
+    "in_stock": false,
+    "rating": 4.4,
+    "diet": "veg",
+    "fractional": false,
+    "name_te": "నువ్వుల నూనె",
+    "aliases_te": [
+      "నువ్వుల ఆయిల్",
+      "తిల్ ఆయిల్",
+      "నూనె",
+      "ఆయిల్"
+    ],
+    "category": "groceries",
+    "subcategory": "oils",
+    "tags": [
+      "cooking",
+      "oil",
+      "sesame"
+    ],
+    "attributes": {}
+  },
+  {
+    "id": "P013",
+    "name": "Toned Milk 500 ml",
+    "aliases": [
+      "paalu",
+      "milk",
+      "packet milk",
+      "packet"
+    ],
+    "brand": "DairyBest",
+    "pack": "500 ml packet",
+    "price_inr": 27,
+    "in_stock": true,
+    "rating": 4.1,
+    "diet": "veg",
+    "fractional": false,
+    "name_te": "పాలు",
+    "aliases_te": [
+      "మిల్క్",
+      "ప్యాకెట్ పాలు",
+      "ప్యాకెట్"
+    ],
+    "category": "groceries",
+    "subcategory": "dairy",
+    "tags": [
+      "dairy",
+      "milk",
+      "breakfast",
+      "daily"
+    ],
+    "attributes": {}
+  },
+  {
+    "id": "P014",
+    "name": "Full Cream Milk 1 L",
+    "aliases": [
+      "paalu",
+      "milk"
+    ],
+    "brand": "DairyBest",
+    "pack": "1 L packet",
+    "price_inr": 68,
+    "in_stock": true,
+    "rating": 4.2,
+    "diet": "veg",
+    "fractional": false,
+    "name_te": "పాలు",
+    "aliases_te": [
+      "మిల్క్"
+    ],
+    "category": "groceries",
+    "subcategory": "dairy",
+    "tags": [
+      "dairy",
+      "milk",
+      "breakfast",
+      "daily"
+    ],
+    "attributes": {}
+  },
+  {
+    "id": "P015",
+    "name": "Curd 400 g",
+    "aliases": [
+      "perugu",
+      "dahi",
+      "curd",
+      "yogurt"
+    ],
+    "brand": "DairyBest",
+    "pack": "400 g cup",
+    "price_inr": 40,
+    "in_stock": true,
+    "rating": 4,
+    "diet": "veg",
+    "fractional": false,
+    "name_te": "పెరుగు",
+    "aliases_te": [
+      "కర్డ్",
+      "దహీ"
+    ],
+    "category": "groceries",
+    "subcategory": "dairy",
+    "tags": [
+      "dairy",
+      "curd",
+      "daily"
+    ],
+    "attributes": {}
+  },
+  {
+    "id": "P016",
+    "name": "Ghee 500 ml",
+    "aliases": [
+      "nayyi",
+      "ghee"
+    ],
+    "brand": "DairyBest",
+    "pack": "500 ml jar",
+    "price_inr": 320,
+    "in_stock": true,
+    "rating": 4.6,
+    "diet": "veg",
+    "fractional": false,
+    "name_te": "నెయ్యి",
+    "aliases_te": [
+      "ఘీ"
+    ],
+    "category": "groceries",
+    "subcategory": "dairy",
+    "tags": [
+      "dairy",
+      "ghee",
+      "cooking"
+    ],
+    "attributes": {}
+  },
+  {
+    "id": "P017",
+    "name": "Sugar 1 kg",
+    "aliases": [
+      "panchadara",
+      "chakkera",
+      "sugar"
+    ],
+    "brand": "SweetCrystal",
+    "pack": "1 kg pack",
+    "price_inr": 48,
+    "in_stock": true,
+    "rating": 4,
+    "diet": "veg",
+    "fractional": false,
+    "name_te": "పంచదార",
+    "aliases_te": [
+      "చక్కెర",
+      "షుగర్"
+    ],
+    "category": "groceries",
+    "subcategory": "sweeteners",
+    "tags": [
+      "sweet",
+      "sugar",
+      "baking"
+    ],
+    "attributes": {}
+  },
+  {
+    "id": "P018",
+    "name": "Jaggery (loose, per kg)",
+    "aliases": [
+      "bellam",
+      "gud",
+      "jaggery"
+    ],
+    "brand": "none",
+    "pack": "per kg, loose",
+    "price_inr": 110,
+    "in_stock": true,
+    "rating": 4.1,
+    "diet": "veg",
+    "fractional": true,
+    "name_te": "బెల్లం",
+    "aliases_te": [
+      "జాగరీ"
+    ],
+    "category": "groceries",
+    "subcategory": "sweeteners",
+    "tags": [
+      "sweet",
+      "jaggery",
+      "traditional"
+    ],
+    "attributes": {}
+  },
+  {
+    "id": "P019",
+    "name": "Iodized Salt 1 kg",
+    "aliases": [
+      "uppu",
+      "salt"
+    ],
+    "brand": "PureSalt",
+    "pack": "1 kg pack",
+    "price_inr": 22,
+    "in_stock": true,
+    "rating": 4,
+    "diet": "veg",
+    "fractional": false,
+    "name_te": "ఉప్పు",
+    "aliases_te": [
+      "సాల్ట్"
+    ],
+    "category": "groceries",
+    "subcategory": "staples",
+    "tags": [
+      "salt",
+      "essential"
+    ],
+    "attributes": {}
+  },
+  {
+    "id": "P020",
+    "name": "Wheat Atta 5 kg",
+    "aliases": [
+      "godhuma pindi",
+      "atta",
+      "wheat flour"
+    ],
+    "brand": "Harvest Gold",
+    "pack": "5 kg bag",
+    "price_inr": 260,
+    "in_stock": true,
+    "rating": 4.3,
+    "diet": "veg",
+    "fractional": false,
+    "name_te": "గోధుమ పిండి",
+    "aliases_te": [
+      "గోధుమపిండి",
+      "ఆటా"
+    ],
+    "category": "groceries",
+    "subcategory": "flours",
+    "tags": [
+      "staple",
+      "atta",
+      "roti"
+    ],
+    "attributes": {}
+  },
+  {
+    "id": "P021",
+    "name": "Maida 1 kg",
+    "aliases": [
+      "maida",
+      "refined flour"
+    ],
+    "brand": "Harvest Gold",
+    "pack": "1 kg pack",
+    "price_inr": 45,
+    "in_stock": true,
+    "rating": 3.9,
+    "diet": "veg",
+    "fractional": false,
+    "name_te": "మైదా",
+    "aliases_te": [
+      "మైదాపిండి"
+    ],
+    "category": "groceries",
+    "subcategory": "flours",
+    "tags": [
+      "flour",
+      "maida",
+      "baking"
+    ],
+    "attributes": {}
+  },
+  {
+    "id": "P022",
+    "name": "Tamarind 250 g",
+    "aliases": [
+      "chinta pandu",
+      "imli"
+    ],
+    "brand": "SpiceRoute",
+    "pack": "250 g pack",
+    "price_inr": 60,
+    "in_stock": true,
+    "rating": 4,
+    "diet": "veg",
+    "fractional": false,
+    "name_te": "చింతపండు",
+    "aliases_te": [
+      "చింత పండు",
+      "ఇమ్లీ"
+    ],
+    "category": "groceries",
+    "subcategory": "spices",
+    "tags": [
+      "spice",
+      "tamarind",
+      "cooking"
+    ],
+    "attributes": {}
+  },
+  {
+    "id": "P023",
+    "name": "Red Chilli Powder 200 g",
+    "aliases": [
+      "mirapa podi",
+      "karam",
+      "chilli powder"
+    ],
+    "brand": "SpiceRoute",
+    "pack": "200 g pack",
+    "price_inr": 85,
+    "in_stock": true,
+    "rating": 4.3,
+    "diet": "veg",
+    "fractional": false,
+    "name_te": "కారం",
+    "aliases_te": [
+      "మిరప పొడి",
+      "మిరపకాయ పొడి",
+      "కారంపొడి"
+    ],
+    "category": "groceries",
+    "subcategory": "spices",
+    "tags": [
+      "spice",
+      "chilli",
+      "spicy"
+    ],
+    "attributes": {}
+  },
+  {
+    "id": "P024",
+    "name": "Turmeric Powder 100 g",
+    "aliases": [
+      "pasupu",
+      "haldi"
+    ],
+    "brand": "SpiceRoute",
+    "pack": "100 g pack",
+    "price_inr": 40,
+    "in_stock": true,
+    "rating": 4.4,
+    "diet": "veg",
+    "fractional": false,
+    "name_te": "పసుపు",
+    "aliases_te": [
+      "హల్దీ"
+    ],
+    "category": "groceries",
+    "subcategory": "spices",
+    "tags": [
+      "spice",
+      "turmeric",
+      "healthy"
+    ],
+    "attributes": {}
+  },
+  {
+    "id": "P025",
+    "name": "Onions (loose, per kg)",
+    "aliases": [
+      "ullipaya",
+      "pyaaz",
+      "onion"
+    ],
+    "brand": "none",
+    "pack": "per kg, loose",
+    "price_inr": 40,
+    "in_stock": true,
+    "rating": 4,
+    "diet": "veg",
+    "fractional": true,
+    "name_te": "ఉల్లిపాయలు",
+    "aliases_te": [
+      "ఉల్లిపాయ",
+      "ఆనియన్"
+    ],
+    "category": "groceries",
+    "subcategory": "produce",
+    "tags": [
+      "vegetable",
+      "produce",
+      "essential"
+    ],
+    "attributes": {}
+  },
+  {
+    "id": "P026",
+    "name": "Tomatoes (loose, per kg)",
+    "aliases": [
+      "tamata",
+      "tomato"
+    ],
+    "brand": "none",
+    "pack": "per kg, loose",
+    "price_inr": 30,
+    "in_stock": true,
+    "rating": 3.9,
+    "diet": "veg",
+    "fractional": true,
+    "name_te": "టమాటాలు",
+    "aliases_te": [
+      "టమాటా",
+      "టొమాటో"
+    ],
+    "category": "groceries",
+    "subcategory": "produce",
+    "tags": [
+      "vegetable",
+      "produce",
+      "essential"
+    ],
+    "attributes": {}
+  },
+  {
+    "id": "P027",
+    "name": "Eggs (per piece)",
+    "aliases": [
+      "guddu",
+      "egg",
+      "eggs"
+    ],
+    "brand": "FarmNest",
+    "pack": "1 piece",
+    "price_inr": 7,
+    "in_stock": true,
+    "rating": 4.2,
+    "diet": "non_veg",
+    "fractional": false,
+    "name_te": "గుడ్లు",
+    "aliases_te": [
+      "గుడ్డు",
+      "ఎగ్",
+      "ఎగ్స్"
+    ],
+    "category": "groceries",
+    "subcategory": "dairy_eggs",
+    "tags": [
+      "protein",
+      "breakfast",
+      "eggs"
+    ],
+    "attributes": {}
+  },
+  {
+    "id": "P028",
+    "name": "Tea Powder 250 g",
+    "aliases": [
+      "chai powder",
+      "tea"
+    ],
+    "brand": "ChaiMaster",
+    "pack": "250 g pack",
+    "price_inr": 130,
+    "in_stock": true,
+    "rating": 4.2,
+    "diet": "veg",
+    "fractional": false,
+    "name_te": "టీ పొడి",
+    "aliases_te": [
+      "చాయ్ పొడి",
+      "టీ"
+    ],
+    "category": "groceries",
+    "subcategory": "beverages",
+    "tags": [
+      "tea",
+      "beverage",
+      "breakfast",
+      "daily"
+    ],
+    "attributes": {}
+  },
+  {
+    "id": "P029",
+    "name": "Brown Bread 400 g",
+    "aliases": [
+      "bread",
+      "brown bread"
+    ],
+    "brand": "BakeHouse",
+    "pack": "400 g loaf",
+    "price_inr": 45,
+    "in_stock": true,
+    "rating": 4,
+    "diet": "veg",
+    "fractional": false,
+    "name_te": "బ్రెడ్",
+    "aliases_te": [
+      "బ్రౌన్ బ్రెడ్"
+    ],
+    "category": "groceries",
+    "subcategory": "bakery",
+    "tags": [
+      "bread",
+      "breakfast",
+      "bakery"
+    ],
+    "attributes": {}
+  },
+  {
+    "id": "P030",
+    "name": "Kolam Rice 5 kg",
+    "name_te": "కోలమ్ బియ్యం",
+    "brand": "Shri Ram",
+    "category": "groceries",
+    "subcategory": "rice",
+    "pack": "5 kg bag",
+    "price_inr": 280,
+    "in_stock": true,
+    "rating": 4.3,
+    "diet": "veg",
+    "fractional": false,
+    "aliases": [
+      "kolam rice",
+      "biyyam",
+      "rice",
+      "kolam"
+    ],
+    "aliases_te": [
+      "కోలమ్ రైస్",
+      "కోలమ్ బియ్యం",
+      "బియ్యం"
+    ],
+    "tags": [
+      "staple",
+      "rice",
+      "budget"
+    ],
+    "attributes": {}
+  },
+  {
+    "id": "P031",
+    "name": "Brown Rice 1 kg",
+    "name_te": "బ్రౌన్ రైస్",
+    "brand": "NatureHarvest",
+    "category": "groceries",
+    "subcategory": "rice",
+    "pack": "1 kg bag",
+    "price_inr": 95,
+    "in_stock": true,
+    "rating": 4.5,
+    "diet": "veg",
+    "fractional": false,
+    "aliases": [
+      "brown rice",
+      "diet rice"
+    ],
+    "aliases_te": [
+      "బ్రౌన్ రైస్",
+      "బ్రౌన్ బియ్యం"
+    ],
+    "tags": [
+      "healthy",
+      "rice",
+      "diet"
+    ],
+    "attributes": {}
+  },
+  {
+    "id": "P032",
+    "name": "Idli Rice 1 kg",
+    "name_te": "ఇడ్లీ బియ్యం",
+    "brand": "DosaKing",
+    "category": "groceries",
+    "subcategory": "rice",
+    "pack": "1 kg bag",
+    "price_inr": 60,
+    "in_stock": false,
+    "rating": 4.2,
+    "diet": "veg",
+    "fractional": false,
+    "aliases": [
+      "idli rice",
+      "tiffin rice"
+    ],
+    "aliases_te": [
+      "ఇడ్లీ బియ్యం",
+      "ఇడ్లీ రైస్"
+    ],
+    "tags": [
+      "breakfast",
+      "rice",
+      "tiffin"
+    ],
+    "attributes": {}
+  },
+  {
+    "id": "P033",
+    "name": "Masoor Dal 1 kg",
+    "name_te": "ఎర్ర కందిపప్పు",
+    "brand": "Annapurna",
+    "category": "groceries",
+    "subcategory": "dal",
+    "pack": "1 kg pack",
+    "price_inr": 90,
+    "in_stock": true,
+    "rating": 4.4,
+    "diet": "veg",
+    "fractional": false,
+    "aliases": [
+      "masoor dal",
+      "red lentils",
+      "masoor pappu"
+    ],
+    "aliases_te": [
+      "ఎర్ర కందిపప్పు",
+      "మసూర్ దాల్",
+      "మసూర్ పప్పు"
+    ],
+    "tags": [
+      "staple",
+      "dal",
+      "protein"
+    ],
+    "attributes": {}
+  },
+  {
+    "id": "P034",
+    "name": "Rajma Red 500 g",
+    "name_te": "ఎర్ర రాజ్మా",
+    "brand": "HimalayaFresh",
+    "category": "groceries",
+    "subcategory": "dal",
+    "pack": "500 g pack",
+    "price_inr": 75,
+    "in_stock": true,
+    "rating": 4.6,
+    "diet": "veg",
+    "fractional": false,
+    "aliases": [
+      "rajma",
+      "red kidney beans"
+    ],
+    "aliases_te": [
+      "రాజ్మా",
+      "ఎర్ర రాజ్మా"
+    ],
+    "tags": [
+      "dal",
+      "protein",
+      "healthy"
+    ],
+    "attributes": {}
+  },
+  {
+    "id": "P035",
+    "name": "Kabuli Chana 500 g",
+    "name_te": "తెల్ల శనగలు",
+    "brand": "ShreeGold",
+    "category": "groceries",
+    "subcategory": "dal",
+    "pack": "500 g pack",
+    "price_inr": 68,
+    "in_stock": false,
+    "rating": 4.3,
+    "diet": "veg",
+    "fractional": false,
+    "aliases": [
+      "chana",
+      "kabuli chana",
+      "chole",
+      "white chickpeas"
+    ],
+    "aliases_te": [
+      "శనగలు",
+      "తెల్ల శనగలు",
+      "కాబూలి చనా"
+    ],
+    "tags": [
+      "dal",
+      "protein"
+    ],
+    "attributes": {}
+  },
+  {
+    "id": "P036",
+    "name": "Ragi Flour 1 kg",
+    "name_te": "రాగి పిండి",
+    "brand": "MilletMagic",
+    "category": "groceries",
+    "subcategory": "flours",
+    "pack": "1 kg pack",
+    "price_inr": 55,
+    "in_stock": true,
+    "rating": 4.5,
+    "diet": "veg",
+    "fractional": false,
+    "aliases": [
+      "ragi pindi",
+      "finger millet flour",
+      "ragi"
+    ],
+    "aliases_te": [
+      "రాగి పిండి",
+      "రాగుల పిండి"
+    ],
+    "tags": [
+      "healthy",
+      "breakfast",
+      "flour"
+    ],
+    "attributes": {}
+  },
+  {
+    "id": "P037",
+    "name": "Jowar Flour 1 kg",
+    "name_te": "జొన్న పిండి",
+    "brand": "MilletMagic",
+    "category": "groceries",
+    "subcategory": "flours",
+    "pack": "1 kg pack",
+    "price_inr": 60,
+    "in_stock": true,
+    "rating": 4.4,
+    "diet": "veg",
+    "fractional": false,
+    "aliases": [
+      "jowar flour",
+      "jonna pindi",
+      "sorghum flour"
+    ],
+    "aliases_te": [
+      "జొన్న పిండి",
+      "జొన్నల పిండి"
+    ],
+    "tags": [
+      "healthy",
+      "flour"
+    ],
+    "attributes": {}
+  },
+  {
+    "id": "P038",
+    "name": "Besan Gram Flour 500 g",
+    "name_te": "శనగ పిండి",
+    "brand": "Annapurna",
+    "category": "groceries",
+    "subcategory": "flours",
+    "pack": "500 g pack",
+    "price_inr": 52,
+    "in_stock": true,
+    "rating": 4.5,
+    "diet": "veg",
+    "fractional": false,
+    "aliases": [
+      "besan",
+      "senaga pindi",
+      "gram flour"
+    ],
+    "aliases_te": [
+      "శనగ పిండి",
+      "బేసన్"
+    ],
+    "tags": [
+      "flour",
+      "cooking"
+    ],
+    "attributes": {}
+  },
+  {
+    "id": "P039",
+    "name": "Rice Flour 1 kg",
+    "name_te": "బియ్యం పిండి",
+    "brand": "DosaKing",
+    "category": "groceries",
+    "subcategory": "flours",
+    "pack": "1 kg pack",
+    "price_inr": 48,
+    "in_stock": true,
+    "rating": 4.3,
+    "diet": "veg",
+    "fractional": false,
+    "aliases": [
+      "rice flour",
+      "biyyam pindi"
+    ],
+    "aliases_te": [
+      "బియ్యం పిండి",
+      "వరి పిండి"
+    ],
+    "tags": [
+      "flour",
+      "breakfast"
+    ],
+    "attributes": {}
+  },
+  {
+    "id": "P040",
+    "name": "Mustard Oil 1 L",
+    "name_te": "ఆవ నూనె",
+    "brand": "Purvanchal",
+    "category": "groceries",
+    "subcategory": "oils",
+    "pack": "1 L bottle",
+    "price_inr": 165,
+    "in_stock": true,
+    "rating": 4.3,
+    "diet": "veg",
+    "fractional": false,
+    "aliases": [
+      "mustard oil",
+      "sarson ka tel",
+      "aava nune"
+    ],
+    "aliases_te": [
+      "ఆవ నూనె",
+      "ఆవనూనె"
+    ],
+    "tags": [
+      "cooking",
+      "oil"
+    ],
+    "attributes": {}
+  },
+  {
+    "id": "P041",
+    "name": "Coconut Oil 500 ml",
+    "name_te": "కొబ్బరి నూనె",
+    "brand": "KeraPure",
+    "category": "groceries",
+    "subcategory": "oils",
+    "pack": "500 ml bottle",
+    "price_inr": 135,
+    "in_stock": true,
+    "rating": 4.6,
+    "diet": "veg",
+    "fractional": false,
+    "aliases": [
+      "coconut oil",
+      "kobbari nune"
+    ],
+    "aliases_te": [
+      "కొబ్బరి నూనె",
+      "కొబ్బరినూనె"
+    ],
+    "tags": [
+      "cooking",
+      "oil"
+    ],
+    "attributes": {}
+  },
+  {
+    "id": "P042",
+    "name": "Coriander Powder 200 g",
+    "name_te": "ధనియాల పొడి",
+    "brand": "SwarnaMasala",
+    "category": "groceries",
+    "subcategory": "spices",
+    "pack": "200 g pack",
+    "price_inr": 45,
+    "in_stock": true,
+    "rating": 4.4,
+    "diet": "veg",
+    "fractional": false,
+    "aliases": [
+      "coriander powder",
+      "dhaniya powder",
+      "dhaniyala podi"
+    ],
+    "aliases_te": [
+      "ధనియాల పొడి",
+      "ధనియాలు"
+    ],
+    "tags": [
+      "spice",
+      "cooking"
+    ],
+    "attributes": {}
+  },
+  {
+    "id": "P043",
+    "name": "Cumin Seeds 100 g",
+    "name_te": "జీలకర్ర",
+    "brand": "SwarnaMasala",
+    "category": "groceries",
+    "subcategory": "spices",
+    "pack": "100 g pack",
+    "price_inr": 55,
+    "in_stock": true,
+    "rating": 4.5,
+    "diet": "veg",
+    "fractional": false,
+    "aliases": [
+      "jeera",
+      "cumin seeds",
+      "zeera",
+      "jeelakarra"
+    ],
+    "aliases_te": [
+      "జీలకర్ర",
+      "జీరా"
+    ],
+    "tags": [
+      "spice",
+      "essential"
+    ],
+    "attributes": {}
+  },
+  {
+    "id": "P044",
+    "name": "Mustard Seeds 100 g",
+    "name_te": "ఆవాలు",
+    "brand": "SwarnaMasala",
+    "category": "groceries",
+    "subcategory": "spices",
+    "pack": "100 g pack",
+    "price_inr": 28,
+    "in_stock": true,
+    "rating": 4.4,
+    "diet": "veg",
+    "fractional": false,
+    "aliases": [
+      "mustard seeds",
+      "aavalu",
+      "rai"
+    ],
+    "aliases_te": [
+      "ఆవాలు",
+      "రై"
+    ],
+    "tags": [
+      "spice",
+      "budget"
+    ],
+    "attributes": {}
+  },
+  {
+    "id": "P045",
+    "name": "Garam Masala 100 g",
+    "name_te": "గరం మసాలా",
+    "brand": "SwarnaMasala",
+    "category": "groceries",
+    "subcategory": "spices",
+    "pack": "100 g pack",
+    "price_inr": 65,
+    "in_stock": true,
+    "rating": 4.6,
+    "diet": "veg",
+    "fractional": false,
+    "aliases": [
+      "garam masala",
+      "masala powder"
+    ],
+    "aliases_te": [
+      "గరం మసాలా",
+      "మసాలా పొడి"
+    ],
+    "tags": [
+      "spice",
+      "spicy",
+      "cooking"
+    ],
+    "attributes": {}
+  },
+  {
+    "id": "P046",
+    "name": "Ginger Garlic Paste 200 g",
+    "name_te": "అల్లం వెల్లుల్లి పేస్ట్",
+    "brand": "SwadGhar",
+    "category": "groceries",
+    "subcategory": "spices",
+    "pack": "200 g pouch",
+    "price_inr": 38,
+    "in_stock": false,
+    "rating": 4.2,
+    "diet": "veg",
+    "fractional": false,
+    "aliases": [
+      "ginger garlic paste",
+      "allam vellulli paste",
+      "adrak lehsun paste"
+    ],
+    "aliases_te": [
+      "అల్లం వెల్లుల్లి పేస్ట్",
+      "అల్లం వెల్లుల్లి"
+    ],
+    "tags": [
+      "spice",
+      "cooking"
+    ],
+    "attributes": {}
+  },
+  {
+    "id": "P047",
+    "name": "Spicy Mixture 200 g",
+    "name_te": "కారం మిక్స్చర్",
+    "brand": "GodavariBites",
+    "category": "groceries",
+    "subcategory": "snacks",
+    "pack": "200 g pack",
+    "price_inr": 50,
+    "in_stock": true,
+    "rating": 4.5,
+    "diet": "veg",
+    "fractional": false,
+    "aliases": [
+      "mixture",
+      "spicy mixture",
+      "karam mixture",
+      "namkeen"
+    ],
+    "aliases_te": [
+      "కారం మిక్స్చర్",
+      "మిక్స్చర్",
+      "నమ్కీన్"
+    ],
+    "tags": [
+      "spicy",
+      "snack"
+    ],
+    "attributes": {}
+  },
+  {
+    "id": "P048",
+    "name": "Murukku 200 g",
+    "name_te": "మురుకులు",
+    "brand": "GodavariBites",
+    "category": "groceries",
+    "subcategory": "snacks",
+    "pack": "200 g pack",
+    "price_inr": 45,
+    "in_stock": true,
+    "rating": 4.3,
+    "diet": "veg",
+    "fractional": false,
+    "aliases": [
+      "murukku",
+      "jantikalu",
+      "chakli"
+    ],
+    "aliases_te": [
+      "మురుకులు",
+      "జంతికలు"
+    ],
+    "tags": [
+      "snack",
+      "crispy"
+    ],
+    "attributes": {}
+  },
+  {
+    "id": "P049",
+    "name": "Banana Chips Spicy 150 g",
+    "name_te": "అరటి చిప్స్ కారం",
+    "brand": "KeralaKravings",
+    "category": "groceries",
+    "subcategory": "snacks",
+    "pack": "150 g pack",
+    "price_inr": 60,
+    "in_stock": true,
+    "rating": 4.6,
+    "diet": "veg",
+    "fractional": false,
+    "aliases": [
+      "banana chips",
+      "arati chips",
+      "yellow chips"
+    ],
+    "aliases_te": [
+      "అరటి చిప్స్",
+      "బనానా చిప్స్"
+    ],
+    "tags": [
+      "spicy",
+      "snack"
+    ],
+    "attributes": {}
+  },
+  {
+    "id": "P050",
+    "name": "Roasted Salted Peanuts 200 g",
+    "name_te": "వేయించిన పల్లీలు",
+    "brand": "NuttyNut",
+    "category": "groceries",
+    "subcategory": "snacks",
+    "pack": "200 g pack",
+    "price_inr": 55,
+    "in_stock": true,
+    "rating": 4.4,
+    "diet": "veg",
+    "fractional": false,
+    "aliases": [
+      "peanuts",
+      "roasted peanuts",
+      "salted peanuts",
+      "pallilu"
+    ],
+    "aliases_te": [
+      "పల్లీలు",
+      "వేయించిన పల్లీలు",
+      "వేరుశనగ"
+    ],
+    "tags": [
+      "snack",
+      "budget",
+      "healthy"
+    ],
+    "attributes": {}
+  },
+  {
+    "id": "P051",
+    "name": "Masala Ribbon Pakoda 200 g",
+    "name_te": "రిబ్బన్ పకోడా",
+    "brand": "GodavariBites",
+    "category": "groceries",
+    "subcategory": "snacks",
+    "pack": "200 g pack",
+    "price_inr": 48,
+    "in_stock": false,
+    "rating": 4.3,
+    "diet": "veg",
+    "fractional": false,
+    "aliases": [
+      "ribbon pakoda",
+      "pakodi",
+      "ribbon sev"
+    ],
+    "aliases_te": [
+      "రిబ్బన్ పకోడా",
+      "పకోడి"
+    ],
+    "tags": [
+      "spicy",
+      "snack"
+    ],
+    "attributes": {}
+  },
+  {
+    "id": "P052",
+    "name": "Filter Coffee Powder 200 g",
+    "name_te": "ఫిల్టర్ కాఫీ పొడి",
+    "brand": "DakshinKaapi",
+    "category": "groceries",
+    "subcategory": "beverages",
+    "pack": "200 g pack",
+    "price_inr": 110,
+    "in_stock": true,
+    "rating": 4.7,
+    "diet": "veg",
+    "fractional": false,
+    "aliases": [
+      "coffee",
+      "filter coffee",
+      "coffee powder",
+      "kaapi"
+    ],
+    "aliases_te": [
+      "కాఫీ",
+      "ఫిల్టర్ కాఫీ",
+      "కాఫీ పొడి"
+    ],
+    "tags": [
+      "breakfast",
+      "beverage"
+    ],
+    "attributes": {}
+  },
+  {
+    "id": "P053",
+    "name": "Green Tea 25 bags",
+    "name_te": "గ్రీన్ టీ",
+    "brand": "LeafyBreeze",
+    "category": "groceries",
+    "subcategory": "beverages",
+    "pack": "25 bags box",
+    "price_inr": 140,
+    "in_stock": true,
+    "rating": 4.5,
+    "diet": "veg",
+    "fractional": false,
+    "aliases": [
+      "green tea",
+      "herbal tea"
+    ],
+    "aliases_te": [
+      "గ్రీన్ టీ",
+      "హెర్బల్ టీ"
+    ],
+    "tags": [
+      "healthy",
+      "beverage"
+    ],
+    "attributes": {}
+  },
+  {
+    "id": "P054",
+    "name": "Instant Coffee 50 g",
+    "name_te": "ఇన్స్టంట్ కాఫీ",
+    "brand": "DakshinKaapi",
+    "category": "groceries",
+    "subcategory": "beverages",
+    "pack": "50 g jar",
+    "price_inr": 95,
+    "in_stock": true,
+    "rating": 4.3,
+    "diet": "veg",
+    "fractional": false,
+    "aliases": [
+      "instant coffee",
+      "coffee jar"
+    ],
+    "aliases_te": [
+      "ఇన్స్టంట్ కాఫీ"
+    ],
+    "tags": [
+      "beverage"
+    ],
+    "attributes": {}
+  },
+  {
+    "id": "P055",
+    "name": "Poha Thick 500 g",
+    "name_te": "అటుకులు",
+    "brand": "SwadGhar",
+    "category": "groceries",
+    "subcategory": "breakfast",
+    "pack": "500 g pack",
+    "price_inr": 35,
+    "in_stock": true,
+    "rating": 4.4,
+    "diet": "veg",
+    "fractional": false,
+    "aliases": [
+      "poha",
+      "atukulu",
+      "beaten rice",
+      "flattened rice"
+    ],
+    "aliases_te": [
+      "అటుకులు",
+      "పోహా"
+    ],
+    "tags": [
+      "breakfast",
+      "budget",
+      "staple"
+    ],
+    "attributes": {}
+  },
+  {
+    "id": "P056",
+    "name": "Rolled Oats 500 g",
+    "name_te": "ఓట్స్",
+    "brand": "HealthFirst",
+    "category": "groceries",
+    "subcategory": "breakfast",
+    "pack": "500 g pack",
+    "price_inr": 90,
+    "in_stock": true,
+    "rating": 4.5,
+    "diet": "veg",
+    "fractional": false,
+    "aliases": [
+      "oats",
+      "rolled oats",
+      "porridge"
+    ],
+    "aliases_te": [
+      "ఓట్స్",
+      "ఓట్ మీల్"
+    ],
+    "tags": [
+      "breakfast",
+      "healthy"
+    ],
+    "attributes": {}
+  },
+  {
+    "id": "P057",
+    "name": "Vermicelli 400 g",
+    "name_te": "సేమియా",
+    "brand": "SwadGhar",
+    "category": "groceries",
+    "subcategory": "breakfast",
+    "pack": "400 g pack",
+    "price_inr": 32,
+    "in_stock": true,
+    "rating": 4.3,
+    "diet": "veg",
+    "fractional": false,
+    "aliases": [
+      "semiya",
+      "vermicelli",
+      "seviyan"
+    ],
+    "aliases_te": [
+      "సేమియా",
+      "వర్మిసెల్లి"
+    ],
+    "tags": [
+      "breakfast",
+      "budget"
+    ],
+    "attributes": {}
+  },
+  {
+    "id": "P058",
+    "name": "Idli Rava 1 kg",
+    "name_te": "ఇడ్లీ రవ్వ",
+    "brand": "DosaKing",
+    "category": "groceries",
+    "subcategory": "breakfast",
+    "pack": "1 kg pack",
+    "price_inr": 46,
+    "in_stock": true,
+    "rating": 4.5,
+    "diet": "veg",
+    "fractional": false,
+    "aliases": [
+      "idli rava",
+      "rice rava",
+      "idli rawa"
+    ],
+    "aliases_te": [
+      "ఇడ్లీ రవ్వ",
+      "రవ్వ"
+    ],
+    "tags": [
+      "breakfast",
+      "staple"
+    ],
+    "attributes": {}
+  },
+  {
+    "id": "P059",
+    "name": "Potatoes loose per kg",
+    "name_te": "బంగాళాదుంపలు",
+    "brand": "FarmFresh",
+    "category": "groceries",
+    "subcategory": "produce",
+    "pack": "loose per kg",
+    "price_inr": 35,
+    "in_stock": true,
+    "rating": 4.2,
+    "diet": "veg",
+    "fractional": true,
+    "aliases": [
+      "potatoes",
+      "aloo",
+      "bangaladumpalu",
+      "batata"
+    ],
+    "aliases_te": [
+      "బంగాళాదుంపలు",
+      "ఆలూ",
+      "బంగాళాదుంప"
+    ],
+    "tags": [
+      "produce",
+      "vegetable",
+      "staple"
+    ],
+    "attributes": {}
+  },
+  {
+    "id": "P060",
+    "name": "Green Chillies 250 g",
+    "name_te": "పచ్చి మిరపకాయలు",
+    "brand": "FarmFresh",
+    "category": "groceries",
+    "subcategory": "produce",
+    "pack": "250 g pack",
+    "price_inr": 20,
+    "in_stock": true,
+    "rating": 4.4,
+    "diet": "veg",
+    "fractional": false,
+    "aliases": [
+      "green chillies",
+      "hari mirch",
+      "pachi mirapa"
+    ],
+    "aliases_te": [
+      "పచ్చి మిరపకాయలు",
+      "పచ్చిమిర్చి"
+    ],
+    "tags": [
+      "produce",
+      "spicy"
+    ],
+    "attributes": {}
+  },
+  {
+    "id": "P061",
+    "name": "Sandalwood Soap 125 g",
+    "name_te": "చందనం సబ్బు",
+    "brand": "ChandanGlow",
+    "category": "personal_care",
+    "subcategory": "bath_soap",
+    "pack": "125 g bar",
+    "price_inr": 55,
+    "in_stock": true,
+    "rating": 4.6,
+    "diet": "na",
+    "fractional": false,
+    "aliases": [
+      "sandalwood soap",
+      "sandal soap",
+      "chandan sabbu"
+    ],
+    "aliases_te": [
+      "చందనం సబ్బు",
+      "సబ్బు"
+    ],
+    "tags": [
+      "personal_care",
+      "soap"
+    ],
+    "attributes": {}
+  },
+  {
+    "id": "P062",
+    "name": "Neem Antiseptic Soap 100 g",
+    "name_te": "వేప సబ్బు",
+    "brand": "AyurFresh",
+    "category": "personal_care",
+    "subcategory": "bath_soap",
+    "pack": "100 g bar",
+    "price_inr": 38,
+    "in_stock": true,
+    "rating": 4.4,
+    "diet": "na",
+    "fractional": false,
+    "aliases": [
+      "neem soap",
+      "vepa sabbu"
+    ],
+    "aliases_te": [
+      "వేప సబ్బు",
+      "సబ్బు"
+    ],
+    "tags": [
+      "personal_care",
+      "soap",
+      "budget"
+    ],
+    "attributes": {}
+  },
+  {
+    "id": "P063",
+    "name": "Moisturizing Body Wash 250 ml",
+    "name_te": "బాడీ వాష్",
+    "brand": "SoftSkin",
+    "category": "personal_care",
+    "subcategory": "bath_soap",
+    "pack": "250 ml bottle",
+    "price_inr": 160,
+    "in_stock": true,
+    "rating": 4.5,
+    "diet": "na",
+    "fractional": false,
+    "aliases": [
+      "body wash",
+      "shower gel"
+    ],
+    "aliases_te": [
+      "బాడీ వాష్",
+      "షవర్ జెల్"
+    ],
+    "tags": [
+      "personal_care"
+    ],
+    "attributes": {}
+  },
+  {
+    "id": "P064",
+    "name": "Rose Fragrance Soap 125 g",
+    "name_te": "గులాబీ సబ్బు",
+    "brand": "ChandanGlow",
+    "category": "personal_care",
+    "subcategory": "bath_soap",
+    "pack": "125 g bar",
+    "price_inr": 45,
+    "in_stock": false,
+    "rating": 4.2,
+    "diet": "na",
+    "fractional": false,
+    "aliases": [
+      "rose soap",
+      "gulabi sabbu"
+    ],
+    "aliases_te": [
+      "గులాబీ సబ్బు",
+      "రోజ్ సబ్బు"
+    ],
+    "tags": [
+      "personal_care",
+      "soap"
+    ],
+    "attributes": {}
+  },
+  {
+    "id": "P065",
+    "name": "Coconut Milk Shampoo 200 ml",
+    "name_te": "కొబ్బరి షాంపూ",
+    "brand": "KeshShine",
+    "category": "personal_care",
+    "subcategory": "hair_care",
+    "pack": "200 ml bottle",
+    "price_inr": 135,
+    "in_stock": true,
+    "rating": 4.5,
+    "diet": "na",
+    "fractional": false,
+    "aliases": [
+      "shampoo",
+      "coconut shampoo",
+      "hair cleanser"
+    ],
+    "aliases_te": [
+      "షాంపూ",
+      "కొబ్బరి షాంపూ"
+    ],
+    "tags": [
+      "personal_care",
+      "hair"
+    ],
+    "attributes": {}
+  },
+  {
+    "id": "P066",
+    "name": "Anti-Dandruff Shampoo 180 ml",
+    "name_te": "యాంటీ డాండ్రఫ్ షాంపూ",
+    "brand": "KeshShine",
+    "category": "personal_care",
+    "subcategory": "hair_care",
+    "pack": "180 ml bottle",
+    "price_inr": 150,
+    "in_stock": true,
+    "rating": 4.4,
+    "diet": "na",
+    "fractional": false,
+    "aliases": [
+      "dandruff shampoo",
+      "anti dandruff"
+    ],
+    "aliases_te": [
+      "యాంటీ డాండ్రఫ్ షాంపూ",
+      "షాంపూ"
+    ],
+    "tags": [
+      "personal_care",
+      "hair"
+    ],
+    "attributes": {}
+  },
+  {
+    "id": "P067",
+    "name": "Herbal Hair Oil 200 ml",
+    "name_te": "హెర్బల్ హెయిర్ ఆయిల్",
+    "brand": "AyurRoots",
+    "category": "personal_care",
+    "subcategory": "hair_care",
+    "pack": "200 ml bottle",
+    "price_inr": 120,
+    "in_stock": true,
+    "rating": 4.6,
+    "diet": "na",
+    "fractional": false,
+    "aliases": [
+      "hair oil",
+      "zuttu nune",
+      "ayurvedic hair oil"
+    ],
+    "aliases_te": [
+      "హెయిర్ ఆయిల్",
+      "జుట్టు నూనె"
+    ],
+    "tags": [
+      "personal_care",
+      "hair"
+    ],
+    "attributes": {}
+  },
+  {
+    "id": "P068",
+    "name": "Hair Conditioner 150 ml",
+    "name_te": "హెయిర్ కండిషనర్",
+    "brand": "SoftSkin",
+    "category": "personal_care",
+    "subcategory": "hair_care",
+    "pack": "150 ml bottle",
+    "price_inr": 140,
+    "in_stock": false,
+    "rating": 4.3,
+    "diet": "na",
+    "fractional": false,
+    "aliases": [
+      "conditioner",
+      "hair conditioner"
+    ],
+    "aliases_te": [
+      "కండిషనర్",
+      "హెయిర్ కండిషనర్"
+    ],
+    "tags": [
+      "personal_care",
+      "hair"
+    ],
+    "attributes": {}
+  },
+  {
+    "id": "P069",
+    "name": "Red Ayurvedic Toothpaste 150 g",
+    "name_te": "ఎర్ర టూత్‌పేస్ట్",
+    "brand": "DantRaksha",
+    "category": "personal_care",
+    "subcategory": "oral_care",
+    "pack": "150 g tube",
+    "price_inr": 75,
+    "in_stock": true,
+    "rating": 4.5,
+    "diet": "veg",
+    "fractional": false,
+    "aliases": [
+      "red toothpaste",
+      "dant manjan",
+      "toothpaste",
+      "ayurvedic paste"
+    ],
+    "aliases_te": [
+      "టూత్‌పేస్ట్",
+      "పేస్ట్",
+      "ఎర్ర పేస్ట్"
+    ],
+    "tags": [
+      "personal_care",
+      "oral"
+    ],
+    "attributes": {}
+  },
+  {
+    "id": "P070",
+    "name": "Clove Toothpaste 100 g",
+    "name_te": "లవంగం టూత్‌పేస్ట్",
+    "brand": "DantRaksha",
+    "category": "personal_care",
+    "subcategory": "oral_care",
+    "pack": "100 g tube",
+    "price_inr": 60,
+    "in_stock": true,
+    "rating": 4.4,
+    "diet": "veg",
+    "fractional": false,
+    "aliases": [
+      "clove toothpaste",
+      "lavangam paste"
+    ],
+    "aliases_te": [
+      "లవంగం టూత్‌పేస్ట్",
+      "లవంగం పేస్ట్"
+    ],
+    "tags": [
+      "personal_care",
+      "oral"
+    ],
+    "attributes": {}
+  },
+  {
+    "id": "P071",
+    "name": "Soft Bristle Toothbrush 4 pack",
+    "name_te": "టూత్‌బ్రష్ సెట్",
+    "brand": "BrushWell",
+    "category": "personal_care",
+    "subcategory": "oral_care",
+    "pack": "4 pieces pack",
+    "price_inr": 80,
+    "in_stock": true,
+    "rating": 4.3,
+    "diet": "na",
+    "fractional": false,
+    "aliases": [
+      "toothbrush",
+      "brush",
+      "teeth brush"
+    ],
+    "aliases_te": [
+      "టూత్‌బ్రష్",
+      "బ్రష్"
+    ],
+    "tags": [
+      "personal_care",
+      "oral",
+      "budget"
+    ],
+    "attributes": {}
+  },
+  {
+    "id": "P072",
+    "name": "Mouthwash Mint 250 ml",
+    "name_te": "మౌత్‌వాష్",
+    "brand": "FreshBreath",
+    "category": "personal_care",
+    "subcategory": "oral_care",
+    "pack": "250 ml bottle",
+    "price_inr": 115,
+    "in_stock": true,
+    "rating": 4.4,
+    "diet": "na",
+    "fractional": false,
+    "aliases": [
+      "mouthwash",
+      "mint rinse"
+    ],
+    "aliases_te": [
+      "మౌత్‌వాష్"
+    ],
+    "tags": [
+      "personal_care",
+      "oral"
+    ],
+    "attributes": {}
+  },
+  {
+    "id": "P073",
+    "name": "Laundry Detergent Powder 1 kg",
+    "name_te": "సర్ఫ్ డిటర్జెంట్ పౌడర్",
+    "brand": "SafaiStar",
+    "category": "household",
+    "subcategory": "laundry",
+    "pack": "1 kg pack",
+    "price_inr": 110,
+    "in_stock": true,
+    "rating": 4.5,
+    "diet": "na",
+    "fractional": false,
+    "aliases": [
+      "detergent powder",
+      "washing powder",
+      "surf"
+    ],
+    "aliases_te": [
+      "డిటర్జెంట్ పౌడర్",
+      "సర్ఫ్",
+      "వాషింగ్ పౌడర్"
+    ],
+    "tags": [
+      "household",
+      "cleaning"
+    ],
+    "attributes": {}
+  },
+  {
+    "id": "P074",
+    "name": "Liquid Detergent 1 L",
+    "name_te": "లిక్విడ్ డిటర్జెంట్",
+    "brand": "SafaiStar",
+    "category": "household",
+    "subcategory": "laundry",
+    "pack": "1 L bottle",
+    "price_inr": 190,
+    "in_stock": true,
+    "rating": 4.6,
+    "diet": "na",
+    "fractional": false,
+    "aliases": [
+      "liquid detergent",
+      "washing liquid",
+      "matie liquid"
+    ],
+    "aliases_te": [
+      "లిక్విడ్ డిటర్జెంట్",
+      "వాషింగ్ లిక్విడ్"
+    ],
+    "tags": [
+      "household",
+      "cleaning"
+    ],
+    "attributes": {}
+  },
+  {
+    "id": "P075",
+    "name": "Fabric Softener 500 ml",
+    "name_te": "ఫాబ్రిక్ కండిషనర్",
+    "brand": "SoftFab",
+    "category": "household",
+    "subcategory": "laundry",
+    "pack": "500 ml bottle",
+    "price_inr": 125,
+    "in_stock": true,
+    "rating": 4.4,
+    "diet": "na",
+    "fractional": false,
+    "aliases": [
+      "fabric conditioner",
+      "fabric softener",
+      "comfort"
+    ],
+    "aliases_te": [
+      "ఫాబ్రిక్ కండిషనర్"
+    ],
+    "tags": [
+      "household"
+    ],
+    "attributes": {}
+  },
+  {
+    "id": "P076",
+    "name": "Detergent Bar 250 g pack of 3",
+    "name_te": "బట్టల సబ్బు",
+    "brand": "SafaiStar",
+    "category": "household",
+    "subcategory": "laundry",
+    "pack": "pack of 3 bars",
+    "price_inr": 45,
+    "in_stock": true,
+    "rating": 4.2,
+    "diet": "na",
+    "fractional": false,
+    "aliases": [
+      "washing soap",
+      "detergent bar",
+      "battala sabbu",
+      "rin bar"
+    ],
+    "aliases_te": [
+      "బట్టల సబ్బు",
+      "డిటర్జెంట్ బార్"
+    ],
+    "tags": [
+      "household",
+      "budget"
+    ],
+    "attributes": {}
+  },
+  {
+    "id": "P077",
+    "name": "Dishwash Gel Lemon 500 ml",
+    "name_te": "డిష్‌వాష్ జెల్",
+    "brand": "ChamakClean",
+    "category": "household",
+    "subcategory": "dishwash",
+    "pack": "500 ml bottle",
+    "price_inr": 95,
+    "in_stock": true,
+    "rating": 4.6,
+    "diet": "na",
+    "fractional": false,
+    "aliases": [
+      "dishwash gel",
+      "vim gel",
+      "dish liquid"
+    ],
+    "aliases_te": [
+      "డిష్‌వాష్ జెల్",
+      "గిన్నెల లిక్విడ్"
+    ],
+    "tags": [
+      "household",
+      "kitchen"
+    ],
+    "attributes": {}
+  },
+  {
+    "id": "P078",
+    "name": "Dishwash Bar 300 g",
+    "name_te": "గిన్నెల సబ్బు",
+    "brand": "ChamakClean",
+    "category": "household",
+    "subcategory": "dishwash",
+    "pack": "300 g bar",
+    "price_inr": 25,
+    "in_stock": true,
+    "rating": 4.3,
+    "diet": "na",
+    "fractional": false,
+    "aliases": [
+      "dishwash bar",
+      "ginnela sabbu",
+      "vim bar"
+    ],
+    "aliases_te": [
+      "గిన్నెల సబ్బు",
+      "డిష్‌వాష్ బార్"
+    ],
+    "tags": [
+      "household",
+      "budget"
+    ],
+    "attributes": {}
+  },
+  {
+    "id": "P079",
+    "name": "Kitchen Cleaning Wipes 50 pcs",
+    "name_te": "కిచెన్ వైప్స్",
+    "brand": "SwachhHome",
+    "category": "household",
+    "subcategory": "dishwash",
+    "pack": "50 wipes pack",
+    "price_inr": 110,
+    "in_stock": false,
+    "rating": 4.2,
+    "diet": "na",
+    "fractional": false,
+    "aliases": [
+      "kitchen wipes",
+      "sponge wipes",
+      "cleaning cloth"
+    ],
+    "aliases_te": [
+      "కిచెన్ వైప్స్"
+    ],
+    "tags": [
+      "household",
+      "cleaning"
+    ],
+    "attributes": {}
+  },
+  {
+    "id": "P080",
+    "name": "Pine Floor Cleaner 1 L",
+    "name_te": "ఫ్లోర్ క్లీనర్",
+    "brand": "ShineFloor",
+    "category": "household",
+    "subcategory": "household_cleaning",
+    "pack": "1 L bottle",
+    "price_inr": 130,
+    "in_stock": true,
+    "rating": 4.5,
+    "diet": "na",
+    "fractional": false,
+    "aliases": [
+      "floor cleaner",
+      "lysol",
+      "phenyl",
+      "surface cleaner"
+    ],
+    "aliases_te": [
+      "ఫ్లోర్ క్లీనర్",
+      "ఫినాయిల్"
+    ],
+    "tags": [
+      "household",
+      "cleaning"
+    ],
+    "attributes": {}
+  },
+  {
+    "id": "P081",
+    "name": "Glass Cleaner Spray 500 ml",
+    "name_te": "గ్లాస్ క్లీనర్",
+    "brand": "ClearView",
+    "category": "household",
+    "subcategory": "household_cleaning",
+    "pack": "500 ml spray",
+    "price_inr": 85,
+    "in_stock": true,
+    "rating": 4.4,
+    "diet": "na",
+    "fractional": false,
+    "aliases": [
+      "glass cleaner",
+      "colin",
+      "mirror cleaner"
+    ],
+    "aliases_te": [
+      "గ్లాస్ క్లీనర్"
+    ],
+    "tags": [
+      "household",
+      "cleaning"
+    ],
+    "attributes": {}
+  },
+  {
+    "id": "P082",
+    "name": "Toilet Cleaner 500 ml",
+    "name_te": "టాయిలెట్ క్లీనర్",
+    "brand": "SurakshaPlus",
+    "category": "household",
+    "subcategory": "household_cleaning",
+    "pack": "500 ml bottle",
+    "price_inr": 78,
+    "in_stock": true,
+    "rating": 4.5,
+    "diet": "na",
+    "fractional": false,
+    "aliases": [
+      "toilet cleaner",
+      "harpic"
+    ],
+    "aliases_te": [
+      "టాయిలెట్ క్లీనర్"
+    ],
+    "tags": [
+      "household",
+      "cleaning"
+    ],
+    "attributes": {}
+  },
+  {
+    "id": "P083",
+    "name": "Mosquito Repellent Liquid Refill 45 ml",
+    "name_te": "దోమల నివారిణి లిక్విడ్",
+    "brand": "GoodNightSafe",
+    "category": "household",
+    "subcategory": "pest_control",
+    "pack": "45 ml refill",
+    "price_inr": 72,
+    "in_stock": true,
+    "rating": 4.4,
+    "diet": "na",
+    "fractional": false,
+    "aliases": [
+      "mosquito refill",
+      "all out refill",
+      "good night",
+      "domala liquid"
+    ],
+    "aliases_te": [
+      "దోమల లిక్విడ్",
+      "మస్కిటో లిక్విడ్"
+    ],
+    "tags": [
+      "household",
+      "essential"
+    ],
+    "attributes": {}
+  },
+  {
+    "id": "P084",
+    "name": "Cotton Facial Tissues 100 pulls",
+    "name_te": "ఫేషియల్ టిష్యూలు",
+    "brand": "SoftTouch",
+    "category": "household",
+    "subcategory": "tissues",
+    "pack": "100 pulls box",
+    "price_inr": 65,
+    "in_stock": true,
+    "rating": 4.3,
+    "diet": "na",
+    "fractional": false,
+    "aliases": [
+      "tissue paper",
+      "facial tissues",
+      "tissues"
+    ],
+    "aliases_te": [
+      "టిష్యూలు",
+      "టిష్యూ పేపర్"
+    ],
+    "tags": [
+      "household"
+    ],
+    "attributes": {}
+  },
+  {
+    "id": "P085",
+    "name": "Garbage Bags Medium 30 pcs",
+    "name_te": "డస్ట్‌బిన్ బ్యాగులు",
+    "brand": "EcoClean",
+    "category": "household",
+    "subcategory": "household_cleaning",
+    "pack": "roll of 30 bags",
+    "price_inr": 80,
+    "in_stock": true,
+    "rating": 4.3,
+    "diet": "na",
+    "fractional": false,
+    "aliases": [
+      "garbage bags",
+      "trash bags",
+      "dustbin covers"
+    ],
+    "aliases_te": [
+      "డస్ట్‌బిన్ బ్యాగులు",
+      "గార్బేజ్ బ్యాగులు"
+    ],
+    "tags": [
+      "household"
+    ],
+    "attributes": {}
+  },
+  {
+    "id": "P086",
+    "name": "USB Type-C Fast Charging Cable 1m",
+    "name_te": "టైప్-సి ఛార్జింగ్ కేబుల్",
+    "brand": "SparkWire",
+    "category": "electronics",
+    "subcategory": "cables",
+    "pack": "1 piece",
+    "price_inr": 149,
+    "in_stock": true,
+    "rating": 4.5,
+    "diet": "na",
+    "fractional": false,
+    "aliases": [
+      "type c cable",
+      "charging cable",
+      "usb c wire"
+    ],
+    "aliases_te": [
+      "టైప్ సి కేబుల్",
+      "ఛార్జింగ్ కేబుల్"
+    ],
+    "tags": [
+      "electronics",
+      "mobile_accessory"
+    ],
+    "attributes": {
+      "length": "1m",
+      "connector": "Type-C",
+      "warranty": "6 months"
+    }
+  },
+  {
+    "id": "P087",
+    "name": "Braided Micro USB Cable 1m",
+    "name_te": "మైక్రో యుఎస్‌బి కేబుల్",
+    "brand": "SparkWire",
+    "category": "electronics",
+    "subcategory": "cables",
+    "pack": "1 piece",
+    "price_inr": 99,
+    "in_stock": true,
+    "rating": 4.3,
+    "diet": "na",
+    "fractional": false,
+    "aliases": [
+      "micro usb cable",
+      "v8 cable",
+      "android wire"
+    ],
+    "aliases_te": [
+      "మైక్రో యుఎస్‌బి కేబుల్",
+      "కేబుల్"
+    ],
+    "tags": [
+      "electronics",
+      "budget"
+    ],
+    "attributes": {
+      "length": "1m",
+      "connector": "Micro-USB",
+      "warranty": "6 months"
+    }
+  },
+  {
+    "id": "P088",
+    "name": "Type-C to Lightning Cable 1m",
+    "name_te": "ఐఫోన్ ఛార్జింగ్ కేబుల్",
+    "brand": "SparkWire",
+    "category": "electronics",
+    "subcategory": "cables",
+    "pack": "1 piece",
+    "price_inr": 249,
+    "in_stock": true,
+    "rating": 4.6,
+    "diet": "na",
+    "fractional": false,
+    "aliases": [
+      "lightning cable",
+      "iphone cable",
+      "apple wire"
+    ],
+    "aliases_te": [
+      "ఐఫోన్ కేబుల్",
+      "లైట్నింగ్ కేబుల్"
+    ],
+    "tags": [
+      "electronics",
+      "mobile_accessory"
+    ],
+    "attributes": {
+      "length": "1m",
+      "connector": "Lightning",
+      "warranty": "6 months"
+    }
+  },
+  {
+    "id": "P089",
+    "name": "3-in-1 Multi Charging Cable 1.2m",
+    "name_te": "మల్టీ ఛార్జింగ్ కేబుల్",
+    "brand": "SparkWire",
+    "category": "electronics",
+    "subcategory": "cables",
+    "pack": "1 piece",
+    "price_inr": 299,
+    "in_stock": false,
+    "rating": 4.2,
+    "diet": "na",
+    "fractional": false,
+    "aliases": [
+      "multi cable",
+      "3 in 1 cable",
+      "all in one wire"
+    ],
+    "aliases_te": [
+      "మల్టీ కేబుల్",
+      "3 ఇన్ 1 కేబుల్"
+    ],
+    "tags": [
+      "electronics",
+      "travel"
+    ],
+    "attributes": {
+      "length": "1.2m",
+      "warranty": "6 months"
+    }
+  },
+  {
+    "id": "P090",
+    "name": "20W USB-C Fast Charger",
+    "name_te": "20వాట్ ఫాస్ట్ ఛార్జర్",
+    "brand": "VoltFast",
+    "category": "electronics",
+    "subcategory": "chargers",
+    "pack": "1 piece",
+    "price_inr": 399,
+    "in_stock": true,
+    "rating": 4.6,
+    "diet": "na",
+    "fractional": false,
+    "aliases": [
+      "fast charger",
+      "20w adapter",
+      "type c charger"
+    ],
+    "aliases_te": [
+      "ఫాస్ట్ ఛార్జర్",
+      "ఛార్జర్",
+      "అడాప్టర్"
+    ],
+    "tags": [
+      "electronics",
+      "mobile_accessory"
+    ],
+    "attributes": {
+      "output_power": "20W",
+      "port": "Type-C",
+      "warranty": "1 year"
+    }
+  },
+  {
+    "id": "P091",
+    "name": "65W GaN Fast Charger Dual Port",
+    "name_te": "65వాట్ ల్యాప్‌టాప్ ఛార్జర్",
+    "brand": "VoltFast",
+    "category": "electronics",
+    "subcategory": "chargers",
+    "pack": "1 piece",
+    "price_inr": 1199,
+    "in_stock": true,
+    "rating": 4.8,
+    "diet": "na",
+    "fractional": false,
+    "aliases": [
+      "65w charger",
+      "gan charger",
+      "laptop fast charger"
+    ],
+    "aliases_te": [
+      "ల్యాప్‌టాప్ ఛార్జర్",
+      "65w ఛార్జర్"
+    ],
+    "tags": [
+      "electronics",
+      "travel",
+      "premium"
+    ],
+    "attributes": {
+      "output_power": "65W",
+      "ports": "Type-C + Type-A",
+      "warranty": "1 year"
+    }
+  },
+  {
+    "id": "P092",
+    "name": "18W Quick Charge 3.0 Adapter",
+    "name_te": "18వాట్ యుఎస్‌బి ఛార్జర్",
+    "brand": "VoltFast",
+    "category": "electronics",
+    "subcategory": "chargers",
+    "pack": "1 piece",
+    "price_inr": 299,
+    "in_stock": true,
+    "rating": 4.4,
+    "diet": "na",
+    "fractional": false,
+    "aliases": [
+      "18w adapter",
+      "qc 3.0 charger",
+      "mobile charger"
+    ],
+    "aliases_te": [
+      "18వాట్ ఛార్జర్",
+      "మొబైల్ ఛార్జర్"
+    ],
+    "tags": [
+      "electronics",
+      "budget"
+    ],
+    "attributes": {
+      "output_power": "18W",
+      "port": "USB-A",
+      "warranty": "6 months"
+    }
+  },
+  {
+    "id": "P093",
+    "name": "10000mAh Slim Power Bank",
+    "name_te": "10000mAh పవర్ బ్యాంక్",
+    "brand": "PowerPulse",
+    "category": "electronics",
+    "subcategory": "power_banks",
+    "pack": "1 piece",
+    "price_inr": 799,
+    "in_stock": true,
+    "rating": 4.5,
+    "diet": "na",
+    "fractional": false,
+    "aliases": [
+      "power bank",
+      "portable charger",
+      "10000mah battery"
+    ],
+    "aliases_te": [
+      "పవర్ బ్యాంక్",
+      "పోర్టబుల్ ఛార్జర్"
+    ],
+    "tags": [
+      "electronics",
+      "travel"
+    ],
+    "attributes": {
+      "battery": "10000 mAh",
+      "weight": "220 g",
+      "warranty": "1 year"
+    }
+  },
+  {
+    "id": "P094",
+    "name": "20000mAh High Capacity Power Bank",
+    "name_te": "20000mAh పవర్ బ్యాంక్",
+    "brand": "PowerPulse",
+    "category": "electronics",
+    "subcategory": "power_banks",
+    "pack": "1 piece",
+    "price_inr": 1399,
+    "in_stock": true,
+    "rating": 4.6,
+    "diet": "na",
+    "fractional": false,
+    "aliases": [
+      "20000mah power bank",
+      "heavy battery bank",
+      "powerbank"
+    ],
+    "aliases_te": [
+      "20000 పవర్ బ్యాంక్",
+      "పవర్ బ్యాంక్"
+    ],
+    "tags": [
+      "electronics",
+      "travel",
+      "bulk"
+    ],
+    "attributes": {
+      "battery": "20000 mAh",
+      "weight": "410 g",
+      "warranty": "1 year"
+    }
+  },
+  {
+    "id": "P095",
+    "name": "10000mAh Wireless Power Bank",
+    "name_te": "వైర్‌లెస్ పవర్ బ్యాంక్",
+    "brand": "PowerPulse",
+    "category": "electronics",
+    "subcategory": "power_banks",
+    "pack": "1 piece",
+    "price_inr": 1099,
+    "in_stock": false,
+    "rating": 4.3,
+    "diet": "na",
+    "fractional": false,
+    "aliases": [
+      "wireless power bank",
+      "magsafe battery"
+    ],
+    "aliases_te": [
+      "వైర్‌లెస్ పవర్ బ్యాంక్"
+    ],
+    "tags": [
+      "electronics",
+      "travel"
+    ],
+    "attributes": {
+      "battery": "10000 mAh",
+      "warranty": "1 year"
+    }
+  },
+  {
+    "id": "P096",
+    "name": "Wired In-Ear Earphones 3.5mm",
+    "name_te": "వైర్డ్ ఇయర్ ఫోన్స్",
+    "brand": "VaaniAudio",
+    "category": "electronics",
+    "subcategory": "audio",
+    "pack": "1 piece",
+    "price_inr": 199,
+    "in_stock": true,
+    "rating": 4.3,
+    "diet": "na",
+    "fractional": false,
+    "aliases": [
+      "earphones",
+      "wired earphones",
+      "headset",
+      "headphones",
+      "chevi earphones"
+    ],
+    "aliases_te": [
+      "ఇయర్ ఫోన్స్",
+      "హెడ్‌ఫోన్స్",
+      "ఇయర్‌ఫోన్"
+    ],
+    "tags": [
+      "electronics",
+      "audio",
+      "budget"
+    ],
+    "attributes": {
+      "connector": "3.5mm jack",
+      "mic": "yes",
+      "warranty": "6 months"
+    }
+  },
+  {
+    "id": "P097",
+    "name": "Wireless Neckband Earphones",
+    "name_te": "నెక్ బ్యాండ్ ఇయర్ ఫోన్స్",
+    "brand": "VaaniAudio",
+    "category": "electronics",
+    "subcategory": "audio",
+    "pack": "1 piece",
+    "price_inr": 599,
+    "in_stock": true,
+    "rating": 4.5,
+    "diet": "na",
+    "fractional": false,
+    "aliases": [
+      "neckband",
+      "bluetooth earphones",
+      "wireless headset"
+    ],
+    "aliases_te": [
+      "నెక్ బ్యాండ్",
+      "బ్లూటూత్ ఇయర్ ఫోన్స్"
+    ],
+    "tags": [
+      "electronics",
+      "audio",
+      "travel"
+    ],
+    "attributes": {
+      "battery": "20 hours",
+      "bluetooth": "v5.2",
+      "warranty": "1 year"
+    }
+  },
+  {
+    "id": "P098",
+    "name": "True Wireless Earbuds TWS",
+    "name_te": "వైర్‌లెస్ ఇయర్ బడ్స్",
+    "brand": "VaaniAudio",
+    "category": "electronics",
+    "subcategory": "audio",
+    "pack": "1 pair",
+    "price_inr": 999,
+    "in_stock": true,
+    "rating": 4.6,
+    "diet": "na",
+    "fractional": false,
+    "aliases": [
+      "airpods",
+      "earbuds",
+      "tws",
+      "wireless buds"
+    ],
+    "aliases_te": [
+      "ఇయర్ బడ్స్",
+      "ఎయిర్‌పాడ్స్"
+    ],
+    "tags": [
+      "electronics",
+      "audio",
+      "gift"
+    ],
+    "attributes": {
+      "battery": "30 hours total",
+      "warranty": "1 year"
+    }
+  },
+  {
+    "id": "P099",
+    "name": "Portable Mini Bluetooth Speaker 5W",
+    "name_te": "బ్లూటూత్ స్పీకర్",
+    "brand": "SoundPulse",
+    "category": "electronics",
+    "subcategory": "audio",
+    "pack": "1 piece",
+    "price_inr": 699,
+    "in_stock": true,
+    "rating": 4.5,
+    "diet": "na",
+    "fractional": false,
+    "aliases": [
+      "bluetooth speaker",
+      "speaker",
+      "sound box",
+      "mini speaker"
+    ],
+    "aliases_te": [
+      "స్పీకర్",
+      "బ్లూటూత్ స్పీకర్",
+      "సౌండ్ బాక్స్"
+    ],
+    "tags": [
+      "electronics",
+      "audio",
+      "gift"
+    ],
+    "attributes": {
+      "output": "5W",
+      "battery": "8 hours",
+      "weight": "250 g",
+      "warranty": "1 year"
+    }
+  },
+  {
+    "id": "P100",
+    "name": "Rugged Waterproof Bluetooth Speaker 16W",
+    "name_te": "వాటర్‌ప్రూఫ్ స్పీకర్",
+    "brand": "SoundPulse",
+    "category": "electronics",
+    "subcategory": "audio",
+    "pack": "1 piece",
+    "price_inr": 1499,
+    "in_stock": false,
+    "rating": 4.7,
+    "diet": "na",
+    "fractional": false,
+    "aliases": [
+      "waterproof speaker",
+      "loud speaker",
+      "party speaker"
+    ],
+    "aliases_te": [
+      "వాటర్‌ప్రూఫ్ స్పీకర్",
+      "పెద్ద స్పీకర్"
+    ],
+    "tags": [
+      "electronics",
+      "audio",
+      "outdoor"
+    ],
+    "attributes": {
+      "output": "16W",
+      "battery": "12 hours",
+      "warranty": "1 year"
+    }
+  },
+  {
+    "id": "P101",
+    "name": "Smart Fitness Band",
+    "name_te": "స్మార్ట్ ఫిట్‌నెస్ బ్యాండ్",
+    "brand": "FitPulse",
+    "category": "electronics",
+    "subcategory": "wearables",
+    "pack": "1 piece",
+    "price_inr": 1199,
+    "in_stock": true,
+    "rating": 4.4,
+    "diet": "na",
+    "fractional": false,
+    "aliases": [
+      "fitness band",
+      "smart band",
+      "activity tracker"
+    ],
+    "aliases_te": [
+      "ఫిట్‌నెస్ బ్యాండ్",
+      "స్మార్ట్ బ్యాండ్"
+    ],
+    "tags": [
+      "electronics",
+      "healthy",
+      "wearable"
+    ],
+    "attributes": {
+      "display": "0.96 inch",
+      "battery": "10 days",
+      "warranty": "1 year"
+    }
+  },
+  {
+    "id": "P102",
+    "name": "Smartwatch with Bluetooth Calling",
+    "name_te": "కాలింగ్ స్మార్ట్ వాచ్",
+    "brand": "FitPulse",
+    "category": "electronics",
+    "subcategory": "wearables",
+    "pack": "1 piece",
+    "price_inr": 1999,
+    "in_stock": true,
+    "rating": 4.6,
+    "diet": "na",
+    "fractional": false,
+    "aliases": [
+      "smart watch",
+      "smartwatch",
+      "calling watch"
+    ],
+    "aliases_te": [
+      "స్మార్ట్ వాచ్",
+      "చేతి గడియారం"
+    ],
+    "tags": [
+      "electronics",
+      "gift",
+      "premium"
+    ],
+    "attributes": {
+      "display": "1.8 inch AMOLED",
+      "battery": "5 days",
+      "warranty": "1 year"
+    }
+  },
+  {
+    "id": "P103",
+    "name": "Universal Magnetic Car Phone Mount",
+    "name_te": "కార్ మొబైల్ హోల్డర్",
+    "brand": "GripPro",
+    "category": "electronics",
+    "subcategory": "phone_accessories",
+    "pack": "1 piece",
+    "price_inr": 249,
+    "in_stock": true,
+    "rating": 4.4,
+    "diet": "na",
+    "fractional": false,
+    "aliases": [
+      "car mobile mount",
+      "car phone holder",
+      "magnetic stand"
+    ],
+    "aliases_te": [
+      "కార్ మొబైల్ హోల్డర్",
+      "ఫోన్ హోల్డర్"
+    ],
+    "tags": [
+      "electronics",
+      "travel"
+    ],
+    "attributes": {
+      "mount_type": "magnetic air vent",
+      "warranty": "6 months"
+    }
+  },
+  {
+    "id": "P104",
+    "name": "Desktop Adjustable Phone Stand",
+    "name_te": "మొబైల్ స్టాండ్",
+    "brand": "GripPro",
+    "category": "electronics",
+    "subcategory": "phone_accessories",
+    "pack": "1 piece",
+    "price_inr": 199,
+    "in_stock": true,
+    "rating": 4.5,
+    "diet": "na",
+    "fractional": false,
+    "aliases": [
+      "phone stand",
+      "mobile holder",
+      "table stand"
+    ],
+    "aliases_te": [
+      "మొబైల్ స్టాండ్",
+      "ఫోన్ స్టాండ్"
+    ],
+    "tags": [
+      "electronics",
+      "budget"
+    ],
+    "attributes": {
+      "material": "aluminum alloy",
+      "weight": "150 g"
+    }
+  },
+  {
+    "id": "P105",
+    "name": "Tempered Glass Screen Protector 2 Pack",
+    "name_te": "స్క్రీన్ గార్డ్",
+    "brand": "ShieldGuard",
+    "category": "electronics",
+    "subcategory": "phone_accessories",
+    "pack": "pack of 2",
+    "price_inr": 149,
+    "in_stock": true,
+    "rating": 4.3,
+    "diet": "na",
+    "fractional": false,
+    "aliases": [
+      "screen guard",
+      "tempered glass",
+      "screen protector"
+    ],
+    "aliases_te": [
+      "స్క్రీన్ గార్డ్",
+      "గ్లాస్ గార్డ్"
+    ],
+    "tags": [
+      "electronics",
+      "budget"
+    ],
+    "attributes": {
+      "hardness": "9H"
+    }
+  },
+  {
+    "id": "P106",
+    "name": "Wireless Optical Mouse 2.4GHz",
+    "name_te": "వైర్‌లెస్ మౌస్",
+    "brand": "ClickPro",
+    "category": "electronics",
+    "subcategory": "computing",
+    "pack": "1 piece",
+    "price_inr": 349,
+    "in_stock": true,
+    "rating": 4.4,
+    "diet": "na",
+    "fractional": false,
+    "aliases": [
+      "mouse",
+      "wireless mouse",
+      "computer mouse"
+    ],
+    "aliases_te": [
+      "మౌస్",
+      "వైర్‌లెస్ మౌస్"
+    ],
+    "tags": [
+      "electronics",
+      "computing"
+    ],
+    "attributes": {
+      "dpi": "1600",
+      "battery": "1x AA",
+      "warranty": "1 year"
+    }
+  },
+  {
+    "id": "P107",
+    "name": "4-Port USB 3.0 Hub",
+    "name_te": "యుఎస్‌బి హబ్",
+    "brand": "SparkWire",
+    "category": "electronics",
+    "subcategory": "computing",
+    "pack": "1 piece",
+    "price_inr": 399,
+    "in_stock": true,
+    "rating": 4.5,
+    "diet": "na",
+    "fractional": false,
+    "aliases": [
+      "usb hub",
+      "multiport adapter",
+      "usb splitter"
+    ],
+    "aliases_te": [
+      "యుఎస్‌బి హబ్",
+      "స్ప్లిట్టర్"
+    ],
+    "tags": [
+      "electronics",
+      "computing"
+    ],
+    "attributes": {
+      "ports": "4x USB 3.0",
+      "transfer_speed": "5 Gbps",
+      "warranty": "1 year"
+    }
+  },
+  {
+    "id": "P108",
+    "name": "Waterproof Laptop Sleeve 14 inch",
+    "name_te": "ల్యాప్‌టాప్ బ్యాగ్ కవర్",
+    "brand": "CoverWell",
+    "category": "electronics",
+    "subcategory": "computing",
+    "pack": "1 piece",
+    "price_inr": 449,
+    "in_stock": true,
+    "rating": 4.6,
+    "diet": "na",
+    "fractional": false,
+    "aliases": [
+      "laptop sleeve",
+      "laptop case",
+      "laptop cover"
+    ],
+    "aliases_te": [
+      "ల్యాప్‌టాప్ కవర్",
+      "ల్యాప్‌టాప్ స్లీవ్"
+    ],
+    "tags": [
+      "electronics",
+      "travel"
+    ],
+    "attributes": {
+      "size": "14 inch",
+      "weight": "180 g"
+    }
+  },
+  {
+    "id": "P109",
+    "name": "Type-C OTG Adapter",
+    "name_te": "టైప్-సి ఓటీజీ అడాప్టర్",
+    "brand": "SparkWire",
+    "category": "electronics",
+    "subcategory": "computing",
+    "pack": "1 piece",
+    "price_inr": 99,
+    "in_stock": true,
+    "rating": 4.3,
+    "diet": "na",
+    "fractional": false,
+    "aliases": [
+      "otg adapter",
+      "type c otg",
+      "pendrive connector"
+    ],
+    "aliases_te": [
+      "ఓటీజీ అడాప్టర్",
+      "కనెక్టర్"
+    ],
+    "tags": [
+      "electronics",
+      "budget"
+    ],
+    "attributes": {
+      "connector": "Type-C to USB-A"
+    }
+  },
+  {
+    "id": "P110",
+    "name": "Ergonomic Mouse Pad with Wrist Rest",
+    "name_te": "మౌస్ ప్యాడ్",
+    "brand": "ClickPro",
+    "category": "electronics",
+    "subcategory": "computing",
+    "pack": "1 piece",
+    "price_inr": 179,
+    "in_stock": true,
+    "rating": 4.4,
+    "diet": "na",
+    "fractional": false,
+    "aliases": [
+      "mouse pad",
+      "wrist rest pad"
+    ],
+    "aliases_te": [
+      "మౌస్ ప్యాడ్"
+    ],
+    "tags": [
+      "electronics",
+      "computing"
+    ],
+    "attributes": {
+      "material": "memory foam"
+    }
+  },
+  {
+    "id": "P111",
+    "name": "Premium Dry Fruits Gift Box 400 g",
+    "name_te": "డ్రై ఫ్రూట్స్ గిఫ్ట్ బాక్స్",
+    "brand": "ShreeRoyal",
+    "category": "gifts",
+    "subcategory": "gifts",
+    "pack": "400 g box",
+    "price_inr": 499,
+    "in_stock": true,
+    "rating": 4.8,
+    "diet": "veg",
+    "fractional": false,
+    "aliases": [
+      "dry fruits gift",
+      "kaju badam box",
+      "dry fruit pack"
+    ],
+    "aliases_te": [
+      "డ్రై ఫ్రూట్స్ గిఫ్ట్ బాక్స్",
+      "జీడిపప్పు బాదం గిఫ్ట్"
+    ],
+    "tags": [
+      "gift",
+      "healthy",
+      "premium"
+    ],
+    "attributes": {
+      "contents": "Almonds, Cashews, Raisins, Pistachios"
+    }
+  },
+  {
+    "id": "P112",
+    "name": "Assorted Indian Traditional Sweets Box 500 g",
+    "name_te": "మిఠాయి బాక్స్",
+    "brand": "MithaiMahal",
+    "category": "gifts",
+    "subcategory": "gifts",
+    "pack": "500 g box",
+    "price_inr": 350,
+    "in_stock": true,
+    "rating": 4.7,
+    "diet": "veg",
+    "fractional": false,
+    "aliases": [
+      "sweets box",
+      "mithai box",
+      "ladoo box"
+    ],
+    "aliases_te": [
+      "మిఠాయి బాక్స్",
+      "స్వీట్స్ బాక్స్"
+    ],
+    "tags": [
+      "gift",
+      "sweet"
+    ],
+    "attributes": {
+      "shelf_life": "15 days"
+    }
+  },
+  {
+    "id": "P113",
+    "name": "Pure Natural Honey 500 g jar",
+    "name_te": "స్వచ్ఛమైన తేనె",
+    "brand": "MadhuVana",
+    "category": "gifts",
+    "subcategory": "pantry_extras",
+    "pack": "500 g glass jar",
+    "price_inr": 210,
+    "in_stock": true,
+    "rating": 4.6,
+    "diet": "veg",
+    "fractional": false,
+    "aliases": [
+      "honey",
+      "pure honey",
+      "tene",
+      "shahad"
+    ],
+    "aliases_te": [
+      "తేనె",
+      "స్వచ్ఛమైన తేనె"
+    ],
+    "tags": [
+      "healthy",
+      "sweet"
+    ],
+    "attributes": {}
+  },
+  {
+    "id": "P114",
+    "name": "Kashmiri Saffron 1 g blister pack",
+    "name_te": "కాశ్మీరీ కుంకుమపువ్వు",
+    "brand": "KesharTaj",
+    "category": "gifts",
+    "subcategory": "pantry_extras",
+    "pack": "1 g pack",
+    "price_inr": 280,
+    "in_stock": true,
+    "rating": 4.9,
+    "diet": "veg",
+    "fractional": false,
+    "aliases": [
+      "saffron",
+      "kesar",
+      "kunkumapuvvu"
+    ],
+    "aliases_te": [
+      "కుంకుమపువ్వు",
+      "కేసర్"
+    ],
+    "tags": [
+      "gift",
+      "premium"
+    ],
+    "attributes": {}
+  },
+  {
+    "id": "P115",
+    "name": "Badam Drink Mix 200 g jar",
+    "name_te": "బాదం పాలు పొడి",
+    "brand": "NutriSip",
+    "category": "gifts",
+    "subcategory": "pantry_extras",
+    "pack": "200 g jar",
+    "price_inr": 120,
+    "in_stock": true,
+    "rating": 4.5,
+    "diet": "veg",
+    "fractional": false,
+    "aliases": [
+      "badam drink",
+      "badam milk powder",
+      "badam mix"
+    ],
+    "aliases_te": [
+      "బాదం పాలు పొడి",
+      "బాదం మిక్స్"
+    ],
+    "tags": [
+      "kids",
+      "breakfast",
+      "sweet"
+    ],
+    "attributes": {}
+  },
+  {
+    "id": "P116",
+    "name": "Dark Chocolate Gift Pack 200 g",
+    "name_te": "డార్క్ చాక్లెట్ బాక్స్",
+    "brand": "CocoaDelight",
+    "category": "gifts",
+    "subcategory": "gifts",
+    "pack": "200 g box",
+    "price_inr": 195,
+    "in_stock": true,
+    "rating": 4.6,
+    "diet": "veg",
+    "fractional": false,
+    "aliases": [
+      "chocolate",
+      "dark chocolate",
+      "chocolate box"
+    ],
+    "aliases_te": [
+      "చాక్లెట్",
+      "డార్క్ చాక్లెట్"
+    ],
+    "tags": [
+      "gift",
+      "kids",
+      "sweet"
+    ],
+    "attributes": {}
+  },
+  {
+    "id": "P117",
+    "name": "Premium Butter Cookies Tin 300 g",
+    "name_te": "బట్టర్ కుకీస్ టిన్",
+    "brand": "RoyalBakery",
+    "category": "gifts",
+    "subcategory": "gifts",
+    "pack": "300 g tin",
+    "price_inr": 160,
+    "in_stock": true,
+    "rating": 4.5,
+    "diet": "veg",
+    "fractional": false,
+    "aliases": [
+      "butter cookies",
+      "biscuit tin",
+      "cookies"
+    ],
+    "aliases_te": [
+      "బట్టర్ కుకీస్",
+      "బిస్కెట్లు"
+    ],
+    "tags": [
+      "gift",
+      "snack",
+      "sweet"
+    ],
+    "attributes": {}
+  },
+  {
+    "id": "P118",
+    "name": "Decorative Brass Diya Festive Set 2 pcs",
+    "name_te": "ఇత్తడి దీపాలు సెట్",
+    "brand": "PoojaShree",
+    "category": "gifts",
+    "subcategory": "gifts",
+    "pack": "set of 2",
+    "price_inr": 240,
+    "in_stock": true,
+    "rating": 4.7,
+    "diet": "na",
+    "fractional": false,
+    "aliases": [
+      "diya set",
+      "brass diya",
+      "deepalu",
+      "pooja items"
+    ],
+    "aliases_te": [
+      "దీపాలు",
+      "ఇత్తడి దీపాలు",
+      "పూజ సామాగ్రి"
+    ],
+    "tags": [
+      "gift",
+      "traditional"
+    ],
+    "attributes": {}
+  },
+  {
+    "id": "P119",
+    "name": "Luxury Herbal Bath Gift Set",
+    "name_te": "హెర్బల్ బాత్ గిఫ్ట్ సెట్",
+    "brand": "SugandhGlow",
+    "category": "gifts",
+    "subcategory": "gifts",
+    "pack": "1 box set",
+    "price_inr": 399,
+    "in_stock": false,
+    "rating": 4.6,
+    "diet": "na",
+    "fractional": false,
+    "aliases": [
+      "bath gift set",
+      "soap gift pack"
+    ],
+    "aliases_te": [
+      "బాత్ గిఫ్ట్ సెట్",
+      "సబ్బు గిఫ్ట్ ప్యాక్"
+    ],
+    "tags": [
+      "gift",
+      "personal_care"
+    ],
+    "attributes": {
+      "contents": "Herbal soap, bath salt, essential oil"
+    }
+  },
+  {
+    "id": "P120",
+    "name": "Assorted Roasted Dry Fruit Snacks Pack 250 g",
+    "name_te": "రోస్టెడ్ డ్రై ఫ్రూట్స్ ప్యాక్",
+    "brand": "ShreeRoyal",
+    "category": "gifts",
+    "subcategory": "gifts",
+    "pack": "250 g pack",
+    "price_inr": 220,
+    "in_stock": true,
+    "rating": 4.5,
+    "diet": "veg",
+    "fractional": false,
+    "aliases": [
+      "roasted nuts",
+      "dry fruit snacks",
+      "salted dry fruits"
+    ],
+    "aliases_te": [
+      "డ్రై ఫ్రూట్స్ స్నాక్స్",
+      "రోస్టెడ్ నట్స్"
+    ],
+    "tags": [
+      "gift",
+      "healthy",
+      "snack"
+    ],
+    "attributes": {}
+  }
+]
