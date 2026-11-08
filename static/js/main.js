@@ -17,7 +17,7 @@ import {
 
 import { fetchConfig, sendTurn } from './api.js';
 import { SentencePlaybackQueue } from './playback.js';
-import { AudioController } from './audio.js';
+import { AudioController, VAD_CONFIG } from './audio.js';
 import { UIController } from './ui.js';
 import { DebugManager } from './debug.js';
 import { SettingsController } from './settings.js';
@@ -32,8 +32,10 @@ document.addEventListener('DOMContentLoaded', async () => {
   let deviceId = getDeviceId();
   let conversation = null;
   let activeTurnController = null;
-  let isTurnInProgress = false;
-  let heldUtterance = null; // Turn queueing buffer if user speaks before 'state' event arrives
+  let turnInFlight = null; // Rule 1: turn_id of the currently active turn in flight, or null
+  let mostRecentSentTurnId = null; // Rule 5: most recently sent turn_id for stale event detection
+  const turnQueue = []; // Rule 3: FIFO queue (max 3 items)
+  let turnSafetyTimer = null; // Rule 1: 40-second safety timeout
   let lastInterruptionStats = null;
   let lastFullAssistantText = ''; // Stored to restore if false barge-in occurs
   let slowTimer = null;
@@ -56,19 +58,20 @@ document.addEventListener('DOMContentLoaded', async () => {
 
   // 2. Initialize audio controller with two-stage barge-in callbacks
   const audioController = new AudioController({
-    bargeinMinMs: 350,
-    minUtteranceMs: 250,
+    ...VAD_CONFIG,
     onSpeechStart: () => {
-      // Potential speech detected: duck audio to ~20%
+      console.log(`[VAD ${new Date().toISOString()}] Speech start | botIsSpeaking: ${playbackQueue.isPlaying}`);
+      console.log('[Browser:VAD] ⚡ Speech onset detected (ducking audio)...');
       if (playbackQueue.isPlaying) {
         playbackQueue.duck();
       }
     },
     onSpeechRealStart: () => {
-      // Sustained speech confirmed (>= 350ms): stop audio immediately and record interruption stats
+      console.log(`[VAD ${new Date().toISOString()}] Real speech start | botIsSpeaking: ${playbackQueue.isPlaying}`);
+      console.log('[Browser:VAD] 🛑 Sustained speech confirmed (>= 350ms, stopping playback)...');
       if (playbackQueue.isPlaying) {
         lastInterruptionStats = playbackQueue.stop();
-        console.log('Sustained speech interruption registered:', lastInterruptionStats);
+        console.log('[Browser:VAD] Interruption registered:', lastInterruptionStats);
 
         // Truncate stored assistant message in conversation.messages to heard sentences (Section 5.5, 7.4)
         if (conversation && Array.isArray(conversation.messages) && conversation.messages.length > 0) {
@@ -84,27 +87,41 @@ document.addEventListener('DOMContentLoaded', async () => {
           saveConversation(conversation);
         }
       }
+
+      // Rule 6: If playback is stopped by barge-in while a turn is in flight, stop audio as usual,
+      // but keep reading the stream until state has arrived.
+      // Rule 2: After state has arrived, aborting the rest of the stream is allowed.
+      if (activeTurnController && activeTurnController.isStateReceived()) {
+        activeTurnController.abort();
+      }
     },
-    onMisfire: () => {
-      // Audio was too short to be sustained speech: restore volume to 100%
+    onMisfire: (durationMs) => {
+      console.log(`[VAD ${new Date().toISOString()}] Segment dropped (misfire) | speechDuration: ${durationMs ?? 0}ms | botIsSpeaking: ${playbackQueue.isPlaying}`);
+      console.log('[Browser:VAD] ↩ Misfire (< 250ms), restoring volume...');
       if (playbackQueue.isPlaying) {
         playbackQueue.restore();
       }
     },
-    onSpeechEnd: (wavBlob) => {
-      // Speech finished: trigger turn
+    onSpeechEnd: (wavBlob, meta = {}) => {
+      const speechDur = meta.speechDurationMs ?? (wavBlob ? Math.round(wavBlob.size / 32) : 0);
+      const totalLen = meta.totalClipLengthMs ?? (wavBlob ? Math.round(wavBlob.size / 32) : 0);
+      const botSpeaking = meta.botSpeakingWhenStarted ?? playbackQueue.isPlaying;
+      console.log(`[VAD ${new Date().toISOString()}] Clip sent | speech duration: ${speechDur}ms | total clip length: ${totalLen}ms | bot was speaking when speech started: ${botSpeaking}`);
+      console.log(`[Browser:VAD] 🎙 Speech ended! Recorded WAV blob: ${wavBlob.size} bytes. Initiating turn...`);
       handleUtterance({ audioBlob: wavBlob });
     },
     onRMSUpdate: (rms, thresh) => {
       debug.updateVAD(rms, thresh);
     },
     onAmbientCalibrated: (cal) => {
+      console.log('[Browser:Audio] Ambient calibrated:', cal);
       debug.setCalibration(cal);
     }
   });
 
   // 3. Health check & wake-up screen logic
   async function pollHealth(maxAttempts = 20, intervalMs = 3000) {
+    console.log('[Browser:Init] Checking server health at /health...');
     ui.setServiceStatus('checking', 'Connecting to service...');
     if (ui.btnStart) ui.btnStart.disabled = true;
 
@@ -114,16 +131,20 @@ document.addEventListener('DOMContentLoaded', async () => {
         if (res.ok) {
           const data = await res.json();
           if (data && data.ok) {
+            console.log(`[Browser:Init] ✓ Server is online:`, data);
             ui.setServiceStatus('online', 'Server Online');
             if (ui.btnStart) ui.btnStart.disabled = false;
             return true;
           }
         }
-      } catch (_) {}
+      } catch (err) {
+        console.warn(`[Browser:Init] Health check attempt ${attempt}/${maxAttempts} failed:`, err.message);
+      }
       ui.setServiceStatus('checking', `Waking up server (${attempt}/${maxAttempts})...`);
       await new Promise(r => setTimeout(r, intervalMs));
     }
 
+    console.error('[Browser:Init] ❌ Server unreachable after all attempts.');
     ui.setServiceStatus('error', 'Server Unreachable');
     return false;
   }
@@ -196,11 +217,11 @@ document.addEventListener('DOMContentLoaded', async () => {
     });
   }
 
-  // 6. 6-Second Slow Timer Management (Section 15)
+  // 6. Timer Management (Section 15 & Safety Timeout)
   function startSlowTimer() {
     clearSlowTimer();
     slowTimer = setTimeout(async () => {
-      if (isTurnInProgress) {
+      if (turnInFlight !== null) {
         const lang = conversation?.state?.last_user_language === 'te' ? 'te' : 'en';
         console.log('Turn taking longer than 6s; playing slow phrase.');
         await playbackQueue.playFixed('slow', lang, config?.fixedPhrases);
@@ -215,40 +236,94 @@ document.addEventListener('DOMContentLoaded', async () => {
     }
   }
 
-  // 7. Turn execution
-  async function handleUtterance({ audioBlob = null, text = null }) {
+  function startSafetyTimer(turnId) {
+    clearSafetyTimer();
+    turnSafetyTimer = setTimeout(async () => {
+      if (turnInFlight === turnId) {
+        console.warn(`[Browser:Turn] Safety timeout (40s) reached for turn ${turnId}`);
+        if (activeTurnController) {
+          try { activeTurnController.abort(); } catch (_) {}
+        }
+        releaseTurnLock('timeout');
+        const lang = conversation?.state?.last_user_language === 'te' ? 'te' : 'en';
+        await playbackQueue.playFixed('error', lang, config?.fixedPhrases);
+        ui.setVoiceState('listening');
+      }
+    }, 40000);
+  }
+
+  function clearSafetyTimer() {
+    if (turnSafetyTimer) {
+      clearTimeout(turnSafetyTimer);
+      turnSafetyTimer = null;
+    }
+  }
+
+  // Release lock helper (Rule 1 & Rule 7)
+  function releaseTurnLock(reason) {
+    if (!turnInFlight) return;
+    clearSafetyTimer();
+    turnInFlight = null;
+    console.log(`lock released (reason: ${reason})`);
+
+    // Rule 4: When the lock is cleared, send the next queued item.
+    if (turnQueue.length > 0) {
+      const nextItem = turnQueue.shift();
+      executeTurn(nextItem);
+    }
+  }
+
+  // 7. Turn intake and single-turn-in-flight queueing (Rule 1 & Rule 3)
+  function handleUtterance({ audioBlob = null, text = null }) {
     if (!audioBlob && !text) return;
 
-    // Rule 102-104: If user speaks while previous turn is still before its 'state' event,
-    // hold the new utterance and send it once state has arrived.
-    if (isTurnInProgress) {
-      if (activeTurnController && !activeTurnController.isStateReceived()) {
-        console.log('Holding utterance until previous turn state arrives...');
-        heldUtterance = { audioBlob, text };
-        return;
-      } else if (activeTurnController && activeTurnController.isStateReceived()) {
-        console.log('Previous state arrived; aborting rest of stream for new turn.');
-        activeTurnController.abort();
+    if (turnInFlight !== null) {
+      // Turn currently in flight: put in FIFO queue (max 3 items, drop oldest beyond that)
+      if (turnQueue.length >= 3) {
+        const dropped = turnQueue.shift();
+        console.log(`[Browser:Turn] Queue full (max 3 items), dropped oldest queued turn (${dropped.id})`);
       }
+      const queueItem = {
+        id: crypto.randomUUID ? crypto.randomUUID() : `turn-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+        audioBlob,
+        text
+      };
+      turnQueue.push(queueItem);
+      console.log(`turn queued (${queueItem.id}, ${turnQueue.length})`);
+      return;
     }
 
-    isTurnInProgress = true;
+    // No turn in flight: execute immediately
+    executeTurn({ audioBlob, text });
+  }
+
+  // Execute turn (Rule 1, Rule 4, Rule 5, Rule 7)
+  async function executeTurn({ id = null, audioBlob = null, text = null }) {
+    if (!audioBlob && !text) return;
+
+    const turnId = id || (crypto.randomUUID ? crypto.randomUUID() : `turn-${Date.now()}`);
+    turnInFlight = turnId;
+    mostRecentSentTurnId = turnId;
+    console.log(`turn sent (${turnId})`);
+
     ui.setVoiceState('thinking');
     clearSlowTimer();
+    startSlowTimer();
+    startSafetyTimer(turnId);
 
-    // If text turn, show immediately in transcript
+    // Rule 4: Build its payload (state, messages, profile) from storage at the moment of sending,
+    // NOT from when it was captured, so it carries the fresh cart.
+    conversation = getConversation() || conversation;
+    const profile = getProfile();
+
     if (text) {
       ui.addTranscriptMessage('user', text);
       conversation.messages.push({ role: 'user', text, ts: new Date().toISOString() });
       saveConversation(conversation);
     }
 
-    const turnId = crypto.randomUUID ? crypto.randomUUID() : `turn-${Date.now()}`;
-    const profile = getProfile();
     playbackQueue.resetTurn();
-
     debug.startTurn(turnId, text || '');
-    startSlowTimer();
 
     const turnOptions = {
       sessionId: conversation.id,
@@ -262,14 +337,21 @@ document.addEventListener('DOMContentLoaded', async () => {
       settings: settings || {}
     };
 
-    // Reset interruption after passing to turn payload
     lastInterruptionStats = null;
 
     try {
-      activeTurnController = await sendTurn(turnOptions, (eventName, eventData) => {
+      activeTurnController = await sendTurn(turnOptions, (eventName, eventData, eventTurnId) => {
+        // Rule 5: Ignore any event whose turn_id is not the most recently sent turn.
+        // Stale sentences must never be played or added to the transcript.
+        const tid = eventTurnId || eventData?.turn_id || turnId;
+        if (tid !== mostRecentSentTurnId) {
+          console.log(`stale event ignored (${tid})`);
+          return;
+        }
+
+        console.log(`[Browser:SSE] ◀ ${eventName}:`, eventData);
         switch (eventName) {
           case 'transcript':
-            // For voice turns, append recognized transcript to UI, history & debug
             if (!text && eventData?.text) {
               ui.addTranscriptMessage('user', eventData.text);
               conversation.messages.push({ role: 'user', text: eventData.text, ts: new Date().toISOString() });
@@ -310,6 +392,11 @@ document.addEventListener('DOMContentLoaded', async () => {
               saveConversation(conversation);
               debug.recordState(eventData.state);
             }
+
+            // Rule 1: Clear lock ONLY when the state event for that turn is applied and saved to storage
+            if (turnInFlight === turnId) {
+              releaseTurnLock('state');
+            }
             break;
 
           case 'sentence':
@@ -334,12 +421,16 @@ document.addEventListener('DOMContentLoaded', async () => {
           case 'error':
             clearSlowTimer();
             console.warn('Turn error event received:', eventData);
+
+            // Rule 1: Clear lock when an error event arrives
+            if (turnInFlight === turnId) {
+              releaseTurnLock('error');
+            }
+
             if (eventData?.code === 'empty_transcript') {
-              // False barge-in / noise: resume unplayed sentences
               if (playbackQueue.hasUnplayed()) {
                 console.log('False barge-in noise detected; resuming unplayed sentences.');
                 playbackQueue.resume();
-                // Restore assistant message back to full text
                 if (lastFullAssistantText && conversation.messages.length > 0) {
                   for (let i = conversation.messages.length - 1; i >= 0; i--) {
                     if (conversation.messages[i].role === 'assistant') {
@@ -364,18 +455,14 @@ document.addEventListener('DOMContentLoaded', async () => {
     } catch (err) {
       clearSlowTimer();
       console.error('Turn execution error:', err);
-      ui.setVoiceState('listening');
-    } finally {
-      clearSlowTimer();
-      isTurnInProgress = false;
-      activeTurnController = null;
 
-      // Check if another utterance was queued while waiting for state
-      if (heldUtterance) {
-        const next = heldUtterance;
-        heldUtterance = null;
-        handleUtterance(next);
+      // Rule 1: Clear lock if the fetch fails
+      if (err.name !== 'AbortError') {
+        if (turnInFlight === turnId) {
+          releaseTurnLock('fetch-fail');
+        }
       }
+      ui.setVoiceState('listening');
     }
   }
 
@@ -391,10 +478,8 @@ document.addEventListener('DOMContentLoaded', async () => {
   };
 
   ui.onTapToTalkEnd = () => {
-    const blob = audioController.stopTapToTalk();
-    if (blob) {
-      handleUtterance({ audioBlob: blob });
-    }
+    // stopTapToTalk() invokes onSpeechEnd which triggers handleUtterance exactly once
+    audioController.stopTapToTalk();
   };
 
   ui.onAddProduct = (item) => {
@@ -407,6 +492,13 @@ document.addEventListener('DOMContentLoaded', async () => {
 
   ui.onNewConversation = () => {
     clearSlowTimer();
+    clearSafetyTimer();
+    if (activeTurnController) {
+      try { activeTurnController.abort(); } catch (_) {}
+    }
+    turnInFlight = null;
+    mostRecentSentTurnId = null;
+    turnQueue.length = 0;
     playbackQueue.stop();
     clearConversation();
     ui.clearTranscript();
@@ -420,6 +512,13 @@ document.addEventListener('DOMContentLoaded', async () => {
 
   ui.onClearData = () => {
     clearSlowTimer();
+    clearSafetyTimer();
+    if (activeTurnController) {
+      try { activeTurnController.abort(); } catch (_) {}
+    }
+    turnInFlight = null;
+    mostRecentSentTurnId = null;
+    turnQueue.length = 0;
     playbackQueue.stop();
     audioController.destroy();
     clearAllData();
@@ -430,7 +529,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   const isHealthy = await pollHealth();
   if (isHealthy) {
     config = await fetchConfig();
-    settings = getSettings(config?.vad || {});
+    settings = getSettings({ ...VAD_CONFIG, ...(config?.vad || {}) });
     initSession();
 
     // Initialize Settings Controller
@@ -439,6 +538,12 @@ document.addEventListener('DOMContentLoaded', async () => {
         settings = updated;
         audioController.speechThreshold = updated.speechThreshold || audioController.speechThreshold;
         audioController.bargeinThreshold = updated.bargeinThreshold || audioController.bargeinThreshold;
+        if (updated.endSilenceMs) audioController.endSilenceMs = updated.endSilenceMs;
+        if (updated.negativeSpeechThreshold) audioController.negativeSpeechThreshold = updated.negativeSpeechThreshold;
+        if (updated.prerollMs) {
+          audioController.prerollMs = updated.prerollMs;
+          audioController.prerollMaxSamples = Math.round((audioController.sampleRate * audioController.prerollMs) / 1000);
+        }
         playbackQueue.duckVolume = updated.duckVolume || playbackQueue.duckVolume;
       },
       onRecalibrate: async () => {

@@ -192,6 +192,7 @@ export function getSettings(defaults = {}) {
     bargeinThreshold: 0.8,
     bargeinMinMs: 350,
     endSilenceMs: 700,
+    negativeSpeechThreshold: 0.3,
     prerollMs: 300,
     duckVolume: 0.2,
     ...defaults

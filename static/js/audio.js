@@ -90,16 +90,55 @@ export function computeRMS(buffer) {
   return Math.sqrt(sum / (buffer.length || 1));
 }
 
+/**
+ * Single VAD configuration object for Voice Shopping Assistant.
+ * Conforms to Silero VAD / @ricky0123/vad-web parameter semantics.
+ * Can be tuned dynamically via window.VAD_CONFIG in the browser console.
+ */
+export const VAD_CONFIG = {
+  // End-of-speech & padding detection settings
+  endSilenceMs: 1100,            // Raised from 700 ms to 1100 ms (redemption setting)
+  negativeSpeechThreshold: 0.3,  // Negative speech threshold set to 0.3
+  prerollMs: 400,                // Pre-speech padding raised from 300 ms to 400 ms
+
+  // Equivalent parameter names for @ricky0123/vad-web (Silero VAD)
+  redemptionFrames: 35,          // ~1100ms at ~31.25ms/frame
+  preSpeechPadFrames: 13,        // ~400ms at ~31.25ms/frame
+
+  // Speech start & minimum duration thresholds (set to 250 ms / 8 frames)
+  speechThreshold: 0.02,         // Speech start RMS threshold
+  positiveSpeechThreshold: 0.6,  // Speech start probability threshold
+  bargeinThreshold: 0.04,        // Barge-in RMS threshold
+  bargeinMinMs: 350,             // Minimum barge-in speech duration (ms)
+  minSpeechFrames: 8,            // Minimum speech frames (Silero vad-web default is 3 frames = ~96ms; now 8 frames = 250ms)
+  minSpeechMs: 250,              // Minimum speech ms (250 ms)
+  minUtteranceMs: 250,           // Minimum utterance speech duration (ms)
+  maxUtteranceS: 25              // Maximum utterance duration cap (s)
+};
+
+if (typeof window !== 'undefined') {
+  window.VAD_CONFIG = window.VAD_CONFIG || VAD_CONFIG;
+}
+
 export class AudioController {
   constructor(options = {}) {
+    const activeConfig = (typeof window !== 'undefined' && window.VAD_CONFIG) ? window.VAD_CONFIG : VAD_CONFIG;
+    const cfg = { ...activeConfig, ...options };
+    this.config = cfg;
+
     this.sampleRate = 16000;
-    this.speechThreshold = options.speechThreshold ?? 0.02; // RMS threshold
-    this.bargeinThreshold = options.bargeinThreshold ?? 0.04;
-    this.bargeinMinMs = options.bargeinMinMs ?? 350;
-    this.endSilenceMs = options.endSilenceMs ?? 700;
-    this.minUtteranceMs = options.minUtteranceMs ?? 250;
-    this.prerollMs = options.prerollMs ?? 300;
-    this.maxUtteranceS = options.maxUtteranceS ?? 25;
+    this.speechThreshold = cfg.speechThreshold ?? 0.02; // RMS threshold
+    this.positiveSpeechThreshold = cfg.positiveSpeechThreshold ?? 0.6;
+    this.bargeinThreshold = cfg.bargeinThreshold ?? 0.04;
+    this.bargeinMinMs = cfg.bargeinMinMs ?? 350;
+    this.endSilenceMs = cfg.endSilenceMs ?? 1100;
+    this.negativeSpeechThreshold = cfg.negativeSpeechThreshold ?? 0.3;
+    const effectiveMinSpeechMs = cfg.minSpeechMs ?? (cfg.minSpeechFrames ? Math.round(cfg.minSpeechFrames * 31.25) : (cfg.minUtteranceMs ?? 250));
+    this.minUtteranceMs = effectiveMinSpeechMs;
+    this.minSpeechMs = effectiveMinSpeechMs;
+    this.minSpeechFrames = cfg.minSpeechFrames ?? Math.round(effectiveMinSpeechMs / 31.25);
+    this.prerollMs = cfg.prerollMs ?? 400;
+    this.maxUtteranceS = cfg.maxUtteranceS ?? 25;
 
     this.mediaStream = null;
     this.audioContext = null;
@@ -110,6 +149,9 @@ export class AudioController {
     this.isRecording = false; // Actively capturing an utterance
     this.isTapToTalk = false;
     this.botIsSpeaking = false;
+    this.botSpeakingAtSpeechStart = false;
+    this.activeSpeechMs = 0;
+    this.lastClipDurationMs = 0;
 
     // Preroll ring buffer
     this.prerollBuffer = [];
@@ -135,9 +177,15 @@ export class AudioController {
     return {
       ambientNoise: this.ambientNoise,
       speechThreshold: this.speechThreshold,
+      positiveSpeechThreshold: this.positiveSpeechThreshold,
       bargeinThreshold: this.bargeinThreshold,
       bargeinMinMs: this.bargeinMinMs,
-      endSilenceMs: this.endSilenceMs
+      endSilenceMs: this.endSilenceMs,
+      negativeSpeechThreshold: this.negativeSpeechThreshold,
+      minUtteranceMs: this.minUtteranceMs,
+      minSpeechMs: this.minSpeechMs,
+      minSpeechFrames: this.minSpeechFrames,
+      prerollMs: this.prerollMs
     };
   }
 
@@ -199,7 +247,7 @@ export class AudioController {
           this.ambientNoise = avgNoise;
           // Set threshold to 2.5x ambient noise, capped between 0.015 and 0.08
           this.speechThreshold = Math.max(0.015, Math.min(0.08, avgNoise * 2.5));
-          this.bargeinThreshold = this.speechThreshold * 1.5;
+          this.bargeinThreshold = Math.max(0.08, this.speechThreshold * 2.5);
           console.log(`Calibrated noise floor: avg=${avgNoise.toFixed(4)}, threshold=${this.speechThreshold.toFixed(4)}, bargein=${this.bargeinThreshold.toFixed(4)}`);
           if (typeof this.onAmbientCalibrated === 'function') {
             this.onAmbientCalibrated(this.getCalibration());
@@ -220,6 +268,7 @@ export class AudioController {
 
   setBotSpeaking(isSpeaking) {
     this.botIsSpeaking = Boolean(isSpeaking);
+    console.log(`[Browser:Audio] setBotSpeaking: ${isSpeaking} (active threshold: ${(this.botIsSpeaking ? this.bargeinThreshold : this.speechThreshold).toFixed(4)})`);
   }
 
   startListening() {
@@ -244,6 +293,10 @@ export class AudioController {
     this.speechConfirmed = true;
     this.speechSamples = [];
     this.speechStartTimestamp = Date.now();
+    this.lastSpeechTimestamp = this.speechStartTimestamp;
+    this.botSpeakingAtSpeechStart = this.botIsSpeaking;
+    this.activeSpeechMs = 0;
+    console.log(`[VAD ${new Date().toISOString()}] Speech start | botIsSpeaking: ${this.botIsSpeaking}`);
     if (typeof this.onSpeechStart === 'function') {
       this.onSpeechStart();
     }
@@ -254,7 +307,15 @@ export class AudioController {
     this.isTapToTalk = false;
     this.isListening = false;
     this.isRecording = false;
-    return this._finalizeUtterance();
+    const speechDuration = Date.now() - this.speechStartTimestamp;
+
+    if (speechDuration < this.minUtteranceMs) {
+      console.log(`[VAD ${new Date().toISOString()}] Segment dropped (misfire) | speechDuration: ${speechDuration}ms < min: ${this.minUtteranceMs}ms | botIsSpeaking: ${this.botIsSpeaking}`);
+      this._discardUtterance(speechDuration);
+      return null;
+    }
+
+    return this._finalizeUtterance(speechDuration);
   }
 
   _handleAudioProcess(e) {
@@ -265,6 +326,7 @@ export class AudioController {
     const resampled16k = resampleAudio(inputData, nativeSampleRate, this.sampleRate);
     const rms = computeRMS(resampled16k);
     const now = Date.now();
+    const frameDurationMs = Math.round((resampled16k.length / this.sampleRate) * 1000);
 
     if (typeof this.onRMSUpdate === 'function') {
       this.onRMSUpdate(rms, this.botIsSpeaking ? this.bargeinThreshold : this.speechThreshold);
@@ -275,6 +337,7 @@ export class AudioController {
       for (let i = 0; i < resampled16k.length; i++) {
         this.speechSamples.push(resampled16k[i]);
       }
+      this.activeSpeechMs += frameDurationMs;
       return;
     }
 
@@ -297,6 +360,11 @@ export class AudioController {
         this.speechConfirmed = false;
         this.speechStartTimestamp = now;
         this.lastSpeechTimestamp = now;
+        this.activeSpeechMs = frameDurationMs;
+        this.botSpeakingAtSpeechStart = this.botIsSpeaking;
+
+        console.log(`[VAD ${new Date().toISOString()}] Speech start | botIsSpeaking: ${this.botIsSpeaking}`);
+        console.log(`[Browser:Audio] ⚡ Speech onset detected: rms=${rms.toFixed(4)} >= thresh=${activeThreshold.toFixed(4)}`);
 
         // Copy pre-roll samples into active speech buffer
         this.speechSamples = [...this.prerollBuffer];
@@ -314,47 +382,70 @@ export class AudioController {
         this.speechSamples.push(resampled16k[i]);
       }
 
-      if (isSpeechFrame) {
+      // Negative speech threshold determines silence cutoff during ongoing speech (hysteresis)
+      const negativeRatio = (this.negativeSpeechThreshold && this.positiveSpeechThreshold)
+        ? (this.negativeSpeechThreshold / this.positiveSpeechThreshold)
+        : 0.5;
+      const speechContinuationThreshold = activeThreshold * Math.min(1.0, Math.max(0.2, negativeRatio));
+      const isOngoingSpeechFrame = rms >= speechContinuationThreshold;
+
+      if (isOngoingSpeechFrame) {
         this.lastSpeechTimestamp = now;
+        this.activeSpeechMs += frameDurationMs;
       }
 
-      const speechDuration = now - this.speechStartTimestamp;
+      const elapsedSinceStart = now - this.speechStartTimestamp;
       const silenceDuration = now - this.lastSpeechTimestamp;
+      // Actual speech duration: elapsed time between first and last detected speech frames
+      const actualSpeechDuration = Math.max(this.activeSpeechMs, (this.lastSpeechTimestamp - this.speechStartTimestamp) + frameDurationMs);
       const minRequired = this.botIsSpeaking ? this.bargeinMinMs : this.minUtteranceMs;
 
-      // Confirm sustained speech after minRequired (250 ms silent, 350 ms speaking)
-      if (!this.speechConfirmed && speechDuration >= minRequired) {
+      // Confirm sustained speech only when actual speech reaches minRequired
+      if (!this.speechConfirmed && actualSpeechDuration >= minRequired) {
         this.speechConfirmed = true;
+        console.log(`[VAD ${new Date().toISOString()}] Real speech start | actualSpeech: ${actualSpeechDuration}ms >= min: ${minRequired}ms | botIsSpeaking: ${this.botIsSpeaking}`);
         if (typeof this.onSpeechRealStart === 'function') {
           this.onSpeechRealStart();
         }
       }
 
       // Hard cap at 25 seconds
-      if (speechDuration >= this.maxUtteranceS * 1000) {
+      if (elapsedSinceStart >= this.maxUtteranceS * 1000) {
         console.log('Hard utterance cap reached (25s), flushing.');
-        this._finalizeUtterance();
+        if (actualSpeechDuration < this.minUtteranceMs) {
+          console.log(`[VAD ${new Date().toISOString()}] Segment dropped (misfire) | speechDuration: ${actualSpeechDuration}ms < min: ${this.minUtteranceMs}ms | botIsSpeaking: ${this.botIsSpeaking}`);
+          this._discardUtterance(actualSpeechDuration);
+        } else {
+          this._finalizeUtterance(actualSpeechDuration);
+        }
         return;
       }
 
-      // End of speech after silence duration
+      // End of speech after silence duration (redemption window)
       if (silenceDuration >= this.endSilenceMs) {
-        if (!this.speechConfirmed || speechDuration < this.minUtteranceMs) {
-          // Misfire: shorter than 250 ms
-          this.isRecording = false;
-          this.speechConfirmed = false;
-          this.speechSamples = [];
-          if (typeof this.onMisfire === 'function') {
-            this.onMisfire();
-          }
+        if (!this.speechConfirmed || actualSpeechDuration < this.minUtteranceMs) {
+          // Misfire: actual speech shorter than minSpeechMs (250 ms) - DROP and DO NOT SEND
+          console.log(`[VAD ${new Date().toISOString()}] Segment dropped (misfire) | speechDuration: ${actualSpeechDuration}ms < min: ${this.minUtteranceMs}ms | botIsSpeaking: ${this.botIsSpeaking}`);
+          this._discardUtterance(actualSpeechDuration);
         } else {
-          this._finalizeUtterance();
+          console.log(`[Browser:Audio] Silence reached: silence=${silenceDuration}ms >= ${this.endSilenceMs}ms, actual speech=${actualSpeechDuration}ms. Finalizing...`);
+          this._finalizeUtterance(actualSpeechDuration);
         }
       }
     }
   }
 
-  _finalizeUtterance() {
+  _discardUtterance(actualSpeechDuration = 0) {
+    this.isRecording = false;
+    this.speechConfirmed = false;
+    this.speechSamples = [];
+    this.activeSpeechMs = 0;
+    if (typeof this.onMisfire === 'function') {
+      this.onMisfire(actualSpeechDuration);
+    }
+  }
+
+  _finalizeUtterance(detectedSpeechDuration = null) {
     this.isRecording = false;
     this.speechConfirmed = false;
 
@@ -362,12 +453,31 @@ export class AudioController {
 
     const floatSamples = new Float32Array(this.speechSamples);
     this.speechSamples = [];
+    this.activeSpeechMs = 0;
+
+    const totalClipLengthMs = Math.round((floatSamples.length / this.sampleRate) * 1000);
+    // User formula: speech duration (clip length minus pre-roll minus end silence)
+    const endSilenceDeduction = this.isTapToTalk ? 0 : this.endSilenceMs;
+    const computedSpeechDuration = Math.max(0, totalClipLengthMs - this.prerollMs - endSilenceDeduction);
+    const speechDurationMs = computedSpeechDuration > 0 ? computedSpeechDuration : (detectedSpeechDuration || 0);
+
+    const botSpeakingWhenStarted = Boolean(this.botSpeakingAtSpeechStart);
+    this.lastClipDurationMs = totalClipLengthMs;
+
+    // Requirement 4: For every clip that IS sent, log:
+    // speech duration (clip length minus pre-roll minus end silence), total clip length, and whether the bot was speaking when speech started
+    console.log(`[VAD ${new Date().toISOString()}] Clip sent | speech duration: ${speechDurationMs}ms | total clip length: ${totalClipLengthMs}ms | bot was speaking when speech started: ${botSpeakingWhenStarted}`);
 
     const wavBuffer = encodeWav(floatSamples, this.sampleRate);
     const wavBlob = new Blob([wavBuffer], { type: 'audio/wav' });
+    console.log(`[Browser:Audio] 📦 Finalized utterance: ${(floatSamples.length / this.sampleRate).toFixed(2)}s, WAV: ${wavBlob.size} bytes`);
 
     if (typeof this.onSpeechEnd === 'function') {
-      this.onSpeechEnd(wavBlob);
+      this.onSpeechEnd(wavBlob, {
+        speechDurationMs,
+        totalClipLengthMs,
+        botSpeakingWhenStarted
+      });
     }
 
     return wavBlob;

@@ -85,6 +85,7 @@ export async function runToolLoop(
     durationsMs.push(callDuration);
 
     const generatedText = textChunks.join('');
+    console.log(`[LLMLoop] Iteration ${modelCallsCount} completed in ${callDuration}ms. Output: "${generatedText.slice(0, 100)}${generatedText.length > 100 ? '...' : ''}" | Tool calls: ${turnToolCalls.length}`);
 
     // If model made tool calls, execute them and continue loop
     if (turnToolCalls.length > 0) {
@@ -103,8 +104,10 @@ export async function runToolLoop(
 
       for (const tc of turnToolCalls) {
         const t0 = Date.now();
+        console.log(`[LLMLoop] ⚙ Executing tool '${tc.name}' with args:`, JSON.stringify(tc.args));
         const res = executeTool(state, tc.name, tc.args, catalog);
         const tElapsed = Date.now() - t0;
+        console.log(`[LLMLoop] ✓ Tool '${tc.name}' result status: '${res.status}' (${tElapsed}ms):`, res.message || (res.status === 'success' ? 'OK' : 'Error'));
 
         executedToolCalls.push({
           name: tc.name,

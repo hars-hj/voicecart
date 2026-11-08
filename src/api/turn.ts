@@ -42,6 +42,7 @@ turnRouter.post(
       } else if (req.body && typeof req.body === 'object' && req.body.turn_id) {
         payload = req.body;
       } else {
+        console.warn('[API:Turn] 400 Bad Request: Missing or invalid turn payload.');
         res.status(400).json({ error: 'Missing or invalid turn payload.' });
         return;
       }
@@ -52,7 +53,10 @@ turnRouter.post(
       if (audioFile && audioFile.buffer) {
         payload.audioBuffer = audioFile.buffer;
       }
+
+      console.log(`[API:Turn] ▶ Received turn: ${payload.turn_id} | audio: ${payload.audioBuffer ? `${payload.audioBuffer.length} bytes` : 'none'} | text: "${payload.text || ''}"`);
     } catch (err: any) {
+      console.error('[API:Turn] 400 JSON parse error:', err.message);
       res.status(400).json({ error: `JSON parse error on payload: ${err.message}` });
       return;
     }
@@ -75,13 +79,15 @@ turnRouter.post(
     }, 10000);
 
     let isClosed = false;
-    req.on('close', () => {
+    res.on('close', () => {
       isClosed = true;
       clearInterval(heartbeatTimer);
+      console.log(`[API:Turn] Client closed connection for turn: ${payload.turn_id}`);
     });
 
     const sendEvent = (eventName: string, data: any) => {
       if (isClosed) return;
+      console.log(`[API:Turn] ◀ SSE Event: ${eventName} (${JSON.stringify(data).slice(0, 100)}...)`);
       res.write(`event: ${eventName}\ndata: ${JSON.stringify(data)}\n\n`);
     };
 

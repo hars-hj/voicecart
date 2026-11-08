@@ -54,6 +54,8 @@ export class SarvamTTSAdapter implements TTSAdapter {
       speech_sample_rate: 22050
     };
 
+    console.log(`[SarvamTTS] 📤 Synthesizing "${text.slice(0, 60)}..." (lang: ${languageCode}, speaker: ${chosenSpeaker}, model: ${this.model})...`);
+
     const controller = new AbortController();
     const timeout = setTimeout(() => controller.abort(), this.timeoutMs);
 
@@ -70,15 +72,21 @@ export class SarvamTTSAdapter implements TTSAdapter {
 
       if (!response.ok) {
         const errText = await response.text();
+        console.error(`[SarvamTTS] ❌ HTTP ${response.status}: ${errText}`);
         throw new Error(`Sarvam TTS returned HTTP ${response.status}: ${errText}`);
       }
 
       const data: any = await response.json();
       if (!data.audios || !Array.isArray(data.audios) || data.audios.length === 0) {
+        console.error('[SarvamTTS] ❌ Response without audios array:', data);
         throw new Error('Sarvam TTS returned response without audio.');
       }
 
+      console.log(`[SarvamTTS] 📥 Synthesized audio (${data.audios[0].length} chars base64)`);
       return data.audios[0];
+    } catch (err: any) {
+      console.error(`[SarvamTTS] ❌ Error: ${err.message}`);
+      throw err;
     } finally {
       clearTimeout(timeout);
     }

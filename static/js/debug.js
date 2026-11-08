@@ -28,7 +28,10 @@ export class DebugManager {
       bargeinThreshold: 0.04,
       ambientNoise: 0.01,
       bargeinMinMs: 350,
-      endSilenceMs: 700
+      minSpeechMs: 250,
+      endSilenceMs: 1100,
+      negativeSpeechThreshold: 0.3,
+      prerollMs: 400
     };
 
     if (typeof window !== 'undefined') {
@@ -154,7 +157,10 @@ export class DebugManager {
     this.vadData.speechThreshold = cal.speechThreshold ?? this.vadData.speechThreshold;
     this.vadData.bargeinThreshold = cal.bargeinThreshold ?? this.vadData.bargeinThreshold;
     this.vadData.bargeinMinMs = cal.bargeinMinMs ?? this.vadData.bargeinMinMs;
+    this.vadData.minSpeechMs = cal.minSpeechMs ?? (cal.minUtteranceMs ?? this.vadData.minSpeechMs);
     this.vadData.endSilenceMs = cal.endSilenceMs ?? this.vadData.endSilenceMs;
+    this.vadData.negativeSpeechThreshold = cal.negativeSpeechThreshold ?? this.vadData.negativeSpeechThreshold;
+    this.vadData.prerollMs = cal.prerollMs ?? this.vadData.prerollMs;
     if (this.isOpen) this.render();
   }
 
@@ -236,7 +242,7 @@ export class DebugManager {
 
   _renderVAD() {
     if (!this.vadViewerEl) return;
-    const { liveRms, activeThreshold, speechThreshold, bargeinThreshold, ambientNoise, bargeinMinMs, endSilenceMs } = this.vadData;
+    const { liveRms, activeThreshold, speechThreshold, bargeinThreshold, ambientNoise, bargeinMinMs, minSpeechMs, endSilenceMs, negativeSpeechThreshold, prerollMs } = this.vadData;
     const pct = Math.min(100, Math.round((liveRms / (bargeinThreshold * 2 || 0.1)) * 100));
 
     this.vadViewerEl.innerHTML = `
@@ -248,7 +254,10 @@ export class DebugManager {
           <div>Speech Gate: <strong>${(speechThreshold || 0).toFixed(4)}</strong></div>
           <div>Barge-In Gate: <strong>${(bargeinThreshold || 0).toFixed(4)}</strong></div>
           <div>Barge-In Min: <strong>${bargeinMinMs}ms</strong></div>
+          <div>Min Speech: <strong>${minSpeechMs || 250}ms</strong></div>
           <div>Silence Timeout: <strong>${endSilenceMs}ms</strong></div>
+          <div>Pre-Roll Pad: <strong>${prerollMs || 400}ms</strong></div>
+          <div>Neg Threshold: <strong>${negativeSpeechThreshold ?? 0.3}</strong></div>
           <div>Active Gate: <strong>${(activeThreshold || 0).toFixed(4)}</strong></div>
         </div>
       </div>

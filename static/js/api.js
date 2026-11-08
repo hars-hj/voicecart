@@ -15,8 +15,9 @@ export async function fetchConfig() {
         speechThreshold: 0.6,
         bargeinThreshold: 0.8,
         bargeinMinMs: 350,
-        endSilenceMs: 700,
-        prerollMs: 300,
+        endSilenceMs: 1100,
+        negativeSpeechThreshold: 0.3,
+        prerollMs: 400,
         duckVolume: 0.2
       },
       language: {
@@ -132,6 +133,8 @@ export async function sendTurn(options, onEvent) {
     formData.append('audio', audioBlob, 'turn.wav');
   }
 
+  console.log(`[Browser:API] 📤 POST /api/turn (turnId: ${turnId}, hasAudio: ${Boolean(audioBlob)}, text: "${text || ''}")...`);
+
   try {
     const response = await fetch('/api/turn', {
       method: 'POST',
@@ -142,11 +145,14 @@ export async function sendTurn(options, onEvent) {
       }
     });
 
+    console.log(`[Browser:API] 📥 Connected to SSE stream: HTTP ${response.status} ${response.statusText}`);
+
     if (!response.ok) {
       let errBody = '';
       try {
         errBody = await response.text();
       } catch (_) {}
+      console.error(`[Browser:API] ❌ Server returned error: HTTP ${response.status} - ${errBody}`);
       throw new Error(`Turn request failed: HTTP ${response.status} ${response.statusText} - ${errBody}`);
     }
 
@@ -170,8 +176,11 @@ export async function sendTurn(options, onEvent) {
         if (event === 'state') {
           stateReceived = true;
         }
+        if (typeof data === 'object' && data !== null) {
+          data.turn_id = data.turn_id || turnId;
+        }
         if (typeof onEvent === 'function') {
-          onEvent(event, data);
+          onEvent(event, data, turnId);
         }
       }
     }
@@ -183,18 +192,21 @@ export async function sendTurn(options, onEvent) {
         if (event === 'state') {
           stateReceived = true;
         }
+        if (typeof data === 'object' && data !== null) {
+          data.turn_id = data.turn_id || turnId;
+        }
         if (typeof onEvent === 'function') {
-          onEvent(event, data);
+          onEvent(event, data, turnId);
         }
       }
     }
   } catch (err) {
     if (err.name === 'AbortError') {
-      console.log('Turn stream aborted by client.');
+      console.log(`[Browser:API] Turn ${turnId} stream aborted by client.`);
     } else {
-      console.error('Turn SSE error:', err);
+      console.error(`[Browser:API] Turn ${turnId} SSE error:`, err);
       if (typeof onEvent === 'function') {
-        onEvent('error', { code: 'network_error', message: err.message, recoverable: true, spoken_key: 'error' });
+        onEvent('error', { turn_id: turnId, code: 'network_error', message: err.message, recoverable: true, spoken_key: 'error' }, turnId);
       }
       throw err;
     }
@@ -202,8 +214,14 @@ export async function sendTurn(options, onEvent) {
 
   return {
     abort: () => {
-      // Abort only permitted after state event arrives to protect cart side-effects
+      // Rule 2: Never abort a turn's stream before its state event has arrived.
+      // After state has arrived, aborting the rest of the stream is allowed.
+      if (!stateReceived) {
+        console.warn(`[Browser:API] Cannot abort turn ${turnId} stream before 'state' event has arrived.`);
+        return false;
+      }
       abortController.abort();
+      return true;
     },
     isStateReceived: () => stateReceived
   };

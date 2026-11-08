@@ -91,6 +91,10 @@ export async function processTurn(
   const turnId = payload.turn_id || `turn_${Date.now()}`;
   const catalog = options.catalog || defaultCatalog;
 
+  console.log(`\n========================================`);
+  console.log(`[Pipeline] ▶ Turn ${turnId} started`);
+  console.log(`[Pipeline] Audio: ${payload.audioBuffer ? `${payload.audioBuffer.length} bytes` : 'none'} | Input text: "${payload.text || ''}"`);
+
   try {
     // 1. Sanitize & recompute client state
     const state = recomputeState(payload.state, catalog);
@@ -103,12 +107,15 @@ export async function processTurn(
     // 2. STT Transcription if audioBuffer is provided
     if (payload.audioBuffer && payload.audioBuffer.length > 0) {
       const sttAdapter = options.sttAdapterOverride || createSTTAdapter(payload.settings?.stt_provider);
+      console.log(`[Pipeline:STT] Transcribing audio with adapter: ${sttAdapter.name}...`);
       try {
         const sttRes = await sttAdapter.transcribe(payload.audioBuffer);
         userText = (sttRes.text || '').trim();
         sttLanguageCode = sttRes.language_code;
         sttDurationMs = sttRes.duration_ms;
+        console.log(`[Pipeline:STT] ✓ Transcribed: "${userText}" (lang: ${sttLanguageCode || 'auto'}, duration: ${sttDurationMs}ms)`);
       } catch (sttErr: any) {
+        console.error(`[Pipeline:STT] ✗ Error: ${sttErr?.message}`);
         callbacks.onError?.({
           code: 'stt_error',
           recoverable: true,
@@ -121,6 +128,7 @@ export async function processTurn(
       // Check for empty or garbage transcript (< 2 letters per Section 9)
       const letters = userText.match(/\p{L}/gu) || [];
       if (letters.length < 2) {
+        console.warn(`[Pipeline:STT] ⚠ Empty or unintelligible speech detected (letters count: ${letters.length}).`);
         callbacks.onError?.({
           code: 'empty_transcript',
           recoverable: true,
@@ -134,6 +142,7 @@ export async function processTurn(
     // 3. Classify language of user message
     const userLang = classifyUserLanguage(userText, sttLanguageCode);
     state.last_user_language = userLang;
+    console.log(`[Pipeline:Lang] User language classified as: '${userLang}' for text: "${userText}"`);
 
     // Emit transcript event
     callbacks.onTranscript?.({
@@ -144,6 +153,7 @@ export async function processTurn(
     });
 
     if (!userText) {
+      console.warn(`[Pipeline] ⚠ No user text available for turn.`);
       callbacks.onError?.({
         code: 'empty_input',
         recoverable: true,
@@ -181,6 +191,7 @@ export async function processTurn(
 
     // 6. Run LLM tool loop
     const adapter = options.adapterOverride || options.llmAdapterOverride || createLLMAdapter(payload.settings?.llm_profile);
+    console.log(`[Pipeline:LLM] Running LLM tool loop with profile: '${adapter.name}'...`);
 
     const loopResult = await runToolLoop(
       systemPrompt,
@@ -190,18 +201,24 @@ export async function processTurn(
       {
         catalog,
         callbacks: {
-          onTool: callbacks.onTool,
+          onTool: (t) => {
+           console.log(`[Pipeline:Tool] Executed '${t.name}' -> ${t.ok ? 'success' : 'failed'}`);
+            callbacks.onTool?.(t);
+          },
           onProducts: callbacks.onProducts,
           onStatus: callbacks.onStatus
         }
       }
     );
 
+    console.log(`[Pipeline:LLM] ✓ LLM finished in ${loopResult.durationsMs.reduce((a, b) => a + b, 0)}ms. Tools executed: ${loopResult.toolCallsExecuted.length}. Reply: "${loopResult.replyText.slice(0, 120)}..."`);
+
     // 7. Check for order event
     let orderEvent: any = undefined;
     for (const tc of loopResult.toolCallsExecuted) {
       if (tc.name === 'place_order' && tc.result.status === 'success' && tc.result.order_event) {
         orderEvent = tc.result.order_event;
+        console.log(`[Pipeline:Order] 🎉 Order placed! ID: ${orderEvent.order_id}, Total: ₹${orderEvent.total}`);
         break;
       }
     }
@@ -209,6 +226,7 @@ export async function processTurn(
     // 8. Emit complete state event BEFORE any sentence events (Section 4 & 6.2)
     const cartLines = getCartLines(state.cart, catalog);
     const cartTotal = getCartTotal(state.cart, catalog);
+    console.log(`[Pipeline:State] Emitting state (Cart items: ${Object.keys(state.cart).length}, total: ₹${cartTotal}, budget: ₹${state.budget})`);
 
     callbacks.onState?.({
       state,
@@ -221,6 +239,8 @@ export async function processTurn(
     const textLang = userLang === 'te' ? 'te' : 'en';
     const normalizedReply = normalizeForTTS(loopResult.replyText, textLang);
     const sentences = splitSentences(normalizedReply);
+    console.log(`[Pipeline:TTS] Split text into ${sentences.length} sentences for synthesis (${textLang}):`);
+    sentences.forEach((s, i) => console.log(`   [${i + 1}] "${s}"`));
 
     let ttsFirstMs = 0;
 
@@ -254,12 +274,16 @@ export async function processTurn(
         try {
           const ttsRes = await ttsAdapter.synthesize(normalizedSentence, langCode, speaker, pace);
           audioB64 = ttsRes.audio_b64;
-        } catch (errFirst) {
+          console.log(`[Pipeline:TTS] ✓ Sentence ${idx + 1}/${sentences.length} synthesized in ${Date.now() - t0}ms (${sLang})`);
+        } catch (errFirst: any) {
+          console.warn(`[Pipeline:TTS] ⚠ Sentence ${idx + 1} initial synthesis failed: ${errFirst?.message}. Retrying...`);
           // Retry once on failure (Section 14.3)
           try {
             const ttsRes = await ttsAdapter.synthesize(normalizedSentence, langCode, speaker, pace);
             audioB64 = ttsRes.audio_b64;
-          } catch (errRetry) {
+            console.log(`[Pipeline:TTS] ✓ Sentence ${idx + 1} retry succeeded in ${Date.now() - t0}ms`);
+          } catch (errRetry: any) {
+            console.error(`[Pipeline:TTS] ✗ Sentence ${idx + 1} persistent failure: ${errRetry?.message}. Falling back to empty audio.`);
             // Fall back to empty audio so text still displays
             audioB64 = '';
           }
@@ -288,6 +312,8 @@ export async function processTurn(
 
     // 10. Emit done event
     const totalMs = Date.now() - turnStart;
+    console.log(`[Pipeline] 🏁 Turn ${turnId} complete in ${totalMs}ms (STT: ${sttDurationMs}ms, First TTS: ${ttsFirstMs}ms)`);
+    console.log(`========================================\n`);
     callbacks.onDone?.({
       turn_id: turnId,
       assistant_text: loopResult.replyText,

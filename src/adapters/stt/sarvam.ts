@@ -33,6 +33,7 @@ export class SarvamSTTAdapter implements STTAdapter {
 
     const t0 = Date.now();
     const mode = modeOverride || this.mode;
+    console.log(`[SarvamSTT] 📤 Sending ${wavBuffer.length} bytes to ${this.baseUrl} (model: ${this.model}, mode: ${mode})...`);
 
     const formData = new FormData();
     const blob = new Blob([new Uint8Array(wavBuffer)], { type: 'audio/wav' });
@@ -55,6 +56,7 @@ export class SarvamSTTAdapter implements STTAdapter {
       });
     } catch (err: any) {
       clearTimeout(timeout);
+      console.error(`[SarvamSTT] ❌ Request error: ${err.message}`);
       if (err.name === 'AbortError') {
         throw new Error(`Sarvam STT timed out after ${this.timeoutMs / 1000}s`);
       }
@@ -65,11 +67,13 @@ export class SarvamSTTAdapter implements STTAdapter {
 
     if (!response.ok) {
       const errText = await response.text();
+      console.error(`[SarvamSTT] ❌ HTTP ${response.status}: ${errText}`);
       throw new Error(`Sarvam STT returned HTTP ${response.status}: ${errText}`);
     }
 
     const data: any = await response.json();
     let transcript = (data.transcript || '').trim();
+    console.log(`[SarvamSTT] 📥 Received response in ${Date.now() - t0}ms: transcript="${transcript}", lang=${data.language_code || 'none'}`);
 
     // Post-processing per Section 9: treat results with fewer than 2 letters as empty
     const letters = transcript.match(/\p{L}/gu) || [];

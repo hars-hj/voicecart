@@ -85,6 +85,8 @@ export class SarvamLLMAdapter implements LLMAdapter {
       payload.tool_choice = 'auto';
     }
 
+    console.log(`[SarvamLLM] 📤 Calling ${this.baseUrl} (model: ${this.modelId}, messages: ${payload.messages.length}, tools: ${payload.tools?.length || 0})...`);
+
     const controller = new AbortController();
     const timeout = setTimeout(() => controller.abort(), this.timeoutMs);
 
@@ -101,6 +103,7 @@ export class SarvamLLMAdapter implements LLMAdapter {
       });
     } catch (err: any) {
       clearTimeout(timeout);
+      console.error(`[SarvamLLM] ❌ Request error: ${err.message}`);
       if (err.name === 'AbortError') {
         throw new Error(`Sarvam LLM timed out after ${this.timeoutMs / 1000}s`);
       }
@@ -110,6 +113,7 @@ export class SarvamLLMAdapter implements LLMAdapter {
     if (!response.ok) {
       clearTimeout(timeout);
       const errText = await response.text();
+      console.error(`[SarvamLLM] ❌ HTTP ${response.status}: ${errText}`);
       throw new Error(`Sarvam API returned HTTP ${response.status}: ${errText}`);
     }
 

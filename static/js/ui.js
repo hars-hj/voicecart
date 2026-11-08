@@ -64,6 +64,7 @@ export class UIController {
       const submit = () => {
         const val = this.textInput.value.trim();
         if (val && typeof this.onSendText === 'function') {
+          console.log(`[Browser:UI] ⌨ Text input submitted: "${val}"`);
           this.textInput.value = '';
           this.onSendText(val);
         }
@@ -78,16 +79,23 @@ export class UIController {
     }
 
     if (this.btnTapToTalk) {
-      // Touch and mouse hold support
+      // Touch and mouse hold support with double-trigger protection
+      let isPressed = false;
       const startTap = (e) => {
-        e.preventDefault();
+        if (e.cancelable) e.preventDefault();
+        if (isPressed) return;
+        isPressed = true;
+        console.log('[Browser:UI] 🔴 Tap-to-Talk pressed down');
         this.btnTapToTalk.classList.add('active');
         if (typeof this.onTapToTalkStart === 'function') {
           this.onTapToTalkStart();
         }
       };
       const stopTap = (e) => {
-        e.preventDefault();
+        if (e.cancelable) e.preventDefault();
+        if (!isPressed) return;
+        isPressed = false;
+        console.log('[Browser:UI] ⚪ Tap-to-Talk released');
         this.btnTapToTalk.classList.remove('active');
         if (typeof this.onTapToTalkEnd === 'function') {
           this.onTapToTalkEnd();
@@ -96,8 +104,10 @@ export class UIController {
 
       this.btnTapToTalk.addEventListener('mousedown', startTap);
       this.btnTapToTalk.addEventListener('mouseup', stopTap);
+      this.btnTapToTalk.addEventListener('mouseleave', stopTap);
       this.btnTapToTalk.addEventListener('touchstart', startTap, { passive: false });
       this.btnTapToTalk.addEventListener('touchend', stopTap, { passive: false });
+      this.btnTapToTalk.addEventListener('touchcancel', stopTap, { passive: false });
     }
 
     if (this.btnConfirmOrder) {
