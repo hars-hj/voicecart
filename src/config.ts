@@ -113,6 +113,26 @@ const DEFAULT_CONFIG_JSON = {
 };
 
 export function loadConfig(): AppConfig {
+  const envPath = path.resolve(process.cwd(), '.env');
+  if (fs.existsSync(envPath)) {
+    try {
+      const envLines = fs.readFileSync(envPath, 'utf-8').split('\n');
+      for (const line of envLines) {
+        const trimmed = line.trim();
+        if (trimmed && !trimmed.startsWith('#') && trimmed.includes('=')) {
+          const idx = trimmed.indexOf('=');
+          const k = trimmed.slice(0, idx).trim();
+          const v = trimmed.slice(idx + 1).trim().replace(/^["']|["']$/g, '');
+          if (!process.env[k]) {
+            process.env[k] = v;
+          }
+        }
+      }
+    } catch {
+      // ignore .env parse failure
+    }
+  }
+
   const port = parseInt(process.env.PORT || '8000', 10);
   const env = process.env.NODE_ENV || 'development';
   const logLevel = process.env.LOG_LEVEL || 'INFO';

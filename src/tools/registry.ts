@@ -270,12 +270,13 @@ export function executeTool(
       }
 
       case 'set_budget': {
-        const amountStr = convertTeluguDigits(String(args.amount_inr));
+        const rawAmount = args.amount_inr !== undefined ? args.amount_inr : (args.budget_inr !== undefined ? args.budget_inr : args.budget);
+        const amountStr = convertTeluguDigits(String(rawAmount ?? ''));
         const amount = parseFloat(amountStr);
         if (isNaN(amount) || amount <= 0) {
           return {
             status: 'error',
-            message: `Invalid budget amount '${args.amount_inr}'. Budget must be greater than 0.`
+            message: `Invalid budget amount '${rawAmount}'. Budget must be greater than 0.`
           };
         }
         state.budget = amount;

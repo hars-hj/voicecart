@@ -34,7 +34,15 @@ export class SarvamTTSAdapter implements TTSAdapter {
     speaker?: string,
     pace?: number
   ): Promise<string> {
-    const chosenSpeaker = speaker || (languageCode === 'te-IN' ? this.speakerTe : this.speakerEn);
+    let chosenSpeaker = speaker || (languageCode === 'te-IN' ? this.speakerTe : this.speakerEn);
+    // Compatibility mapping for bulbul:v4-flash speaker identifiers
+    if (this.model.includes('v4-flash') || this.model.includes('v4')) {
+      if (chosenSpeaker === 'ananya') {
+        chosenSpeaker = languageCode === 'te-IN' ? 'kavitha_te_conversation' : 'ishita_en_customer';
+      } else if (chosenSpeaker === 'meera') {
+        chosenSpeaker = languageCode === 'te-IN' ? 'pooja_te_conversation' : 'simran_en_conversation';
+      }
+    }
     const chosenPace = pace ?? this.defaultPace;
 
     const payload = {

@@ -54,10 +54,10 @@ export function createApp(): Express {
   return app;
 }
 
-export function startServer(port = config.port) {
+export function startServer(port = config.port, host = '0.0.0.0') {
   const app = createApp();
-  const server = app.listen(port, () => {
-    console.log(`[VSA] Server listening on http://localhost:${port}`);
+  const server = app.listen(port, host, () => {
+    console.log(`[VSA] Server listening on http://${host}:${port}`);
   });
   return server;
 }

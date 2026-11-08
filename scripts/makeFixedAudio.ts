@@ -1,6 +1,7 @@
 import fs from 'fs';
 import path from 'path';
 import { createTTSAdapter, createDummyWavBuffer } from '../src/adapters/tts';
+import { config } from '../src/config';
 
 export const FIXED_PHRASES = {
   greeting: {
@@ -27,7 +28,7 @@ export async function generateFixedAudio(outputDir?: string): Promise<void> {
     fs.mkdirSync(targetDir, { recursive: true });
   }
 
-  const apiKey = process.env.SARVAM_API_KEY;
+  const apiKey = process.env.SARVAM_API_KEY || config.sarvamApiKey;
   const adapter = createTTSAdapter(apiKey ? 'sarvam' : 'mock');
 
   console.log(`Generating fixed audio clips into ${targetDir} using provider: ${adapter.name}`);

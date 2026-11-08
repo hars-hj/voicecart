@@ -12,8 +12,13 @@ export class MockLLMAdapter implements LLMAdapter {
     tools: any[]
   ) => LLMStreamEvent[];
 
-  constructor(modelId = 'mock-v1') {
-    this.modelId = modelId;
+  constructor(modelIdOrTurns: string | Array<{ text?: string; toolCalls?: Array<{ id?: string; name: string; args?: Record<string, any> }> }> = 'mock-v1') {
+    if (Array.isArray(modelIdOrTurns)) {
+      this.modelId = 'mock-v1';
+      modelIdOrTurns.forEach((t) => this.scriptResponse(t.text, t.toolCalls));
+    } else {
+      this.modelId = modelIdOrTurns;
+    }
   }
 
   public setScriptedTurns(turns: LLMStreamEvent[][]): void {

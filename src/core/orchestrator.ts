@@ -82,6 +82,7 @@ export async function processTurn(
   options: {
     catalog?: Catalog;
     adapterOverride?: LLMAdapter;
+    llmAdapterOverride?: LLMAdapter;
     sttAdapterOverride?: STTAdapter;
     ttsAdapterOverride?: TTSAdapter;
   } = {}
@@ -179,7 +180,7 @@ export async function processTurn(
     });
 
     // 6. Run LLM tool loop
-    const adapter = options.adapterOverride || createLLMAdapter(payload.settings?.llm_profile);
+    const adapter = options.adapterOverride || options.llmAdapterOverride || createLLMAdapter(payload.settings?.llm_profile);
 
     const loopResult = await runToolLoop(
       systemPrompt,
@@ -310,6 +311,6 @@ export async function processTurn(
       spoken_key: 'error',
       message: err?.message || 'An unexpected error occurred during turn processing.'
     });
-    return { state: payload.state as ShoppingState, replyText: '' };
+    return { state: recomputeState(payload.state, catalog), replyText: '' };
   }
 }

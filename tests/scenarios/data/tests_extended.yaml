@@ -1,0 +1,48 @@
+tests:
+  - id: TP1
+    name: profile reorder last past order
+    profile:
+      name: "Ravi"
+      diet: "vegetarian"
+      past_orders:
+        - id: "order-past-001"
+          ts: "2026-11-05T10:30:00Z"
+          items:
+            - product_id: "P005"
+              qty: 2
+            - product_id: "P017"
+              qty: 1
+          total: 276
+    turns:
+      - user: "Reorder what I got last time."
+        expect:
+          cart_equals: {P005: 2, P017: 1}
+          tool_called: [add_to_cart]
+
+  - id: TP2
+    name: history window truncation preserves state preferences and budget
+    initial_state:
+      budget: 600
+      preferences:
+        name: "Ravi"
+        diet: "vegetarian"
+      cart:
+        P001: 1
+    turns:
+      - user: "What is my remaining budget and please add 1 kg sugar."
+        expect:
+          cart_equals: {P001: 1, P017: 1}
+          tool_called: [add_to_cart]
+
+  - id: TP3
+    name: interruption note context handling
+    initial_state:
+      cart:
+        P001: 1
+    interrupted:
+      heard_sentences: 1
+      total_sentences: 3
+    turns:
+      - user: "Actually change the rice to 2 kg instead."
+        expect:
+          cart_equals: {P001: 2}
