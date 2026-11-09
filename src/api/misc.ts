@@ -12,6 +12,7 @@ miscRouter.get('/health', (_req: Request, res: Response) => {
 miscRouter.get('/api/config', (_req: Request, res: Response) => {
   res.status(200).json({
     languages: ['en', 'te'],
+    slowTimerMs: 17000,
     vad: config.vad,
     voiceDefaults: {
       speakerTe: config.tts.speakerTe,

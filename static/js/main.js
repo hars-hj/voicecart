@@ -235,13 +235,14 @@ document.addEventListener('DOMContentLoaded', async () => {
   // 6. Timer Management (Section 15 & Safety Timeout)
   function startSlowTimer() {
     clearSlowTimer();
+    const slowDelayMs = (config && config.slowTimerMs) || 17000;
     slowTimer = setTimeout(async () => {
       if (turnInFlight !== null) {
         const lang = conversation?.state?.last_user_language === 'te' ? 'te' : 'en';
-        console.log('Turn taking longer than 6s; playing slow phrase.');
+        console.log(`Turn taking longer than ${slowDelayMs / 1000}s; playing slow phrase.`);
         await playbackQueue.playFixed('slow', lang, config?.fixedPhrases);
       }
-    }, 6000);
+    }, slowDelayMs);
   }
 
   function clearSlowTimer() {

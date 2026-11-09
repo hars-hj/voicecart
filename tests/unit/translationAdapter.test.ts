@@ -94,6 +94,7 @@ describe('SarvamTranslationAdapter', () => {
     expect(body.source_language_code).toBe('en-IN');
     expect(body.target_language_code).toBe('te-IN');
     expect(body.numerals_format).toBe('international');
+    expect(body.output_script).toBe('spoken-form-in-native');
     expect(body.input).toBe('I added potatoes to your cart.');
 
     expect(res.translated_text).toBe('నేను మీ కార్ట్‌కి బంగాళాదుంపలను జోడించాను.');

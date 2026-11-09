@@ -102,13 +102,13 @@ export async function processTurn(
   const turnStart = Date.now();
   const turnId = payload.turn_id || `turn_${Date.now()}`;
   const catalog = options.catalog || defaultCatalog;
+  const activeProfile = payload.settings?.llm_profile || ((options.adapterOverride || options.llmAdapterOverride) ? (options.adapterOverride || options.llmAdapterOverride)!.name : config.llm.profile);
   const isEnPivot = payload.settings?.architecture === 'en_pivot' ||
     (payload.settings?.architecture !== 'codemix' && (
       config.architecture === 'en_pivot' ||
-      payload.settings?.llm_profile === 'gpt-6.1-terra' ||
-      payload.settings?.llm_profile === 'scalemax_gpt61' ||
-      payload.settings?.llm_profile === 'gpt_61_terra' ||
-      config.llm.profile === 'gpt-6.1-terra'
+      activeProfile === 'gpt-6.1-terra' ||
+      activeProfile === 'scalemax_gpt61' ||
+      activeProfile === 'gpt_61_terra'
     ));
 
   console.log(`\n========================================`);

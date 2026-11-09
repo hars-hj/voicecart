@@ -59,7 +59,7 @@ export class SarvamTranslationAdapter implements TranslationAdapter {
       model,
       mode,
       speaker_gender: gender,
-      output_script: 'native',
+      output_script: 'spoken-form-in-native',
       numerals_format: 'international',
       enable_preprocessing: false
     };
