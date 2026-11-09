@@ -1,6 +1,6 @@
 import fs from 'fs';
 import path from 'path';
-import { createTTSAdapter, createDummyWavBuffer } from '../src/adapters/tts';
+import { createTTSAdapter } from '../src/adapters/tts';
 import { config } from '../src/config';
 
 export const FIXED_PHRASES = {
@@ -22,42 +22,45 @@ export const FIXED_PHRASES = {
   }
 };
 
-export async function generateFixedAudio(outputDir?: string): Promise<void> {
+export async function generateFixedAudio(outputDir?: string): Promise<Record<string, { durationSec: number; bytes: number }>> {
   const targetDir = outputDir || path.resolve(process.cwd(), 'static', 'audio');
   if (!fs.existsSync(targetDir)) {
     fs.mkdirSync(targetDir, { recursive: true });
   }
 
-  const apiKey = process.env.SARVAM_API_KEY || config.sarvamApiKey;
-  const adapter = createTTSAdapter(apiKey ? 'sarvam' : 'mock');
+  // Uses the SAME adapter and config (no separate settings)
+  const adapter = createTTSAdapter();
 
-  console.log(`Generating fixed audio clips into ${targetDir} using provider: ${adapter.name}`);
+  console.log(`Generating fixed audio clips into ${targetDir} using model: ${config.tts.model}, speaker: ${config.tts.speakerEn}/${config.tts.speakerTe}, pace: ${config.tts.pace}`);
+
+  const results: Record<string, { durationSec: number; bytes: number }> = {};
 
   for (const [key, texts] of Object.entries(FIXED_PHRASES)) {
     // English
     const enFile = path.join(targetDir, `${key}_en.wav`);
-    try {
-      const resEn = await adapter.synthesize(texts.en, 'en-IN');
-      fs.writeFileSync(enFile, Buffer.from(resEn.audio_b64, 'base64'));
-      console.log(`✓ Generated ${key}_en.wav (${resEn.duration_ms}ms)`);
-    } catch (e: any) {
-      console.warn(`Falling back to dummy WAV for ${key}_en.wav: ${e.message}`);
-      fs.writeFileSync(enFile, createDummyWavBuffer());
-    }
+    const resEn = await adapter.synthesize(texts.en, 'en-IN');
+    const enBuf = Buffer.from(resEn.audio_b64, 'base64');
+    fs.writeFileSync(enFile, enBuf);
+    const byteRateEn = enBuf.readUInt32LE(28);
+    const dataSizeEn = enBuf.length - 44;
+    const durEn = byteRateEn > 0 ? dataSizeEn / byteRateEn : 0;
+    results[`${key}_en.wav`] = { durationSec: durEn, bytes: enBuf.length };
+    console.log(`✓ Generated ${key}_en.wav (${durEn.toFixed(2)}s, ${enBuf.length} bytes, synthesis: ${resEn.duration_ms}ms)`);
 
     // Telugu
     const teFile = path.join(targetDir, `${key}_te.wav`);
-    try {
-      const resTe = await adapter.synthesize(texts.te, 'te-IN');
-      fs.writeFileSync(teFile, Buffer.from(resTe.audio_b64, 'base64'));
-      console.log(`✓ Generated ${key}_te.wav (${resTe.duration_ms}ms)`);
-    } catch (e: any) {
-      console.warn(`Falling back to dummy WAV for ${key}_te.wav: ${e.message}`);
-      fs.writeFileSync(teFile, createDummyWavBuffer());
-    }
+    const resTe = await adapter.synthesize(texts.te, 'te-IN');
+    const teBuf = Buffer.from(resTe.audio_b64, 'base64');
+    fs.writeFileSync(teFile, teBuf);
+    const byteRateTe = teBuf.readUInt32LE(28);
+    const dataSizeTe = teBuf.length - 44;
+    const durTe = byteRateTe > 0 ? dataSizeTe / byteRateTe : 0;
+    results[`${key}_te.wav`] = { durationSec: durTe, bytes: teBuf.length };
+    console.log(`✓ Generated ${key}_te.wav (${durTe.toFixed(2)}s, ${teBuf.length} bytes, synthesis: ${resTe.duration_ms}ms)`);
   }
 
   console.log('Fixed audio generation complete.');
+  return results;
 }
 
 if (require.main === module || process.argv[1]?.endsWith('makeFixedAudio.ts')) {

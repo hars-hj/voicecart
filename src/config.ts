@@ -83,9 +83,9 @@ const DEFAULT_CONFIG_JSON = {
   },
   tts: {
     provider: 'sarvam',
-    model: 'v4_flash',
-    speakerTe: 'ananya',
-    speakerEn: 'meera',
+    model: 'bulbul:v3',
+    speakerTe: 'ishita',
+    speakerEn: 'ishita',
     pace: 1.0,
     timeoutS: 8
   },
@@ -183,9 +183,9 @@ export function loadConfig(): AppConfig {
     },
     tts: {
       provider: process.env.TTS_PROVIDER || fileConfig.tts?.provider || 'sarvam',
-      model: process.env.TTS_MODEL || fileConfig.tts?.model || 'v4_flash',
-      speakerTe: process.env.TTS_SPEAKER_TE || fileConfig.tts?.speakerTe || 'ananya',
-      speakerEn: process.env.TTS_SPEAKER_EN || fileConfig.tts?.speakerEn || 'meera',
+      model: process.env.TTS_MODEL || fileConfig.tts?.model || 'bulbul:v3',
+      speakerTe: process.env.TTS_SPEAKER_TE || fileConfig.tts?.speakerTe || 'ishita',
+      speakerEn: process.env.TTS_SPEAKER_EN || fileConfig.tts?.speakerEn || 'ishita',
       pace: process.env.TTS_PACE
         ? parseFloat(process.env.TTS_PACE)
         : fileConfig.tts?.pace ?? 1.0,

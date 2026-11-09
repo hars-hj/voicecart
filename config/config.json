@@ -14,9 +14,9 @@
   },
   "tts": {
     "provider": "sarvam",
-    "model": "v4_flash",
-    "speakerTe": "ananya",
-    "speakerEn": "meera",
+    "model": "bulbul:v3",
+    "speakerTe": "ishita",
+    "speakerEn": "ishita",
     "pace": 1.0,
     "timeoutS": 8
   },

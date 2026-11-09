@@ -1,4 +1,41 @@
 import { TTSAdapter, TTSResult } from './types';
+import { config } from '../../config';
+
+function parseWavHeader(buffer: Buffer): { sampleRate: number; durationSec: number } {
+  if (buffer.length < 44 || buffer.toString('ascii', 0, 4) !== 'RIFF') {
+    return { sampleRate: 0, durationSec: 0 };
+  }
+
+  let offset = 12;
+  let sampleRate = 0;
+  let byteRate = 0;
+  let dataSize = 0;
+
+  while (offset + 8 <= buffer.length) {
+    const chunkId = buffer.toString('ascii', offset, offset + 4);
+    const chunkSize = buffer.readUInt32LE(offset + 4);
+    if (chunkId === 'fmt ' && offset + 16 <= buffer.length) {
+      sampleRate = buffer.readUInt32LE(offset + 12);
+      byteRate = buffer.readUInt32LE(offset + 16);
+    } else if (chunkId === 'data') {
+      dataSize = chunkSize;
+      break;
+    }
+    offset += 8 + chunkSize;
+  }
+
+  if (sampleRate === 0 && buffer.length >= 28) {
+    sampleRate = buffer.readUInt32LE(24);
+    byteRate = buffer.readUInt32LE(28);
+  }
+
+  if (dataSize === 0) {
+    dataSize = buffer.length - 44;
+  }
+
+  const durationSec = byteRate > 0 ? dataSize / byteRate : 0;
+  return { sampleRate, durationSec };
+}
 
 export class SarvamTTSAdapter implements TTSAdapter {
   public readonly name: string = 'sarvam';
@@ -19,13 +56,13 @@ export class SarvamTTSAdapter implements TTSAdapter {
     pace?: number;
     timeoutS?: number;
   } = {}) {
-    this.apiKey = (options.apiKey || process.env.SARVAM_API_KEY || '').trim();
+    this.apiKey = (options.apiKey !== undefined ? options.apiKey : (process.env.SARVAM_API_KEY || config.sarvamApiKey || '')).trim();
     this.baseUrl = options.baseUrl || 'https://api.sarvam.ai/text-to-speech';
-    this.model = options.model || 'bulbul:v4-flash';
-    this.speakerTe = options.speakerTe || process.env.TTS_SPEAKER_TE || 'ananya';
-    this.speakerEn = options.speakerEn || process.env.TTS_SPEAKER_EN || 'meera';
-    this.defaultPace = options.pace ?? 1.0;
-    this.timeoutMs = (options.timeoutS ?? 8) * 1000;
+    this.model = options.model || config.tts.model;
+    this.speakerTe = options.speakerTe || config.tts.speakerTe;
+    this.speakerEn = options.speakerEn || config.tts.speakerEn;
+    this.defaultPace = options.pace ?? config.tts.pace;
+    this.timeoutMs = (options.timeoutS ?? config.tts.timeoutS ?? 8) * 1000;
   }
 
   private async callApi(
@@ -34,19 +71,15 @@ export class SarvamTTSAdapter implements TTSAdapter {
     speaker?: string,
     pace?: number
   ): Promise<string> {
-    let chosenSpeaker = speaker || (languageCode === 'te-IN' ? this.speakerTe : this.speakerEn);
-    // Compatibility mapping for bulbul:v4-flash speaker identifiers
-    if (this.model.includes('v4-flash') || this.model.includes('v4')) {
-      if (chosenSpeaker === 'ananya') {
-        chosenSpeaker = languageCode === 'te-IN' ? 'kavitha_te_conversation' : 'ishita_en_customer';
-      } else if (chosenSpeaker === 'meera') {
-        chosenSpeaker = languageCode === 'te-IN' ? 'pooja_te_conversation' : 'simran_en_conversation';
-      }
-    }
+    const callStart = Date.now();
+    const chosenSpeaker = (speaker && speaker !== 'ananya' && speaker !== 'meera')
+      ? speaker
+      : (languageCode === 'te-IN' ? this.speakerTe : this.speakerEn);
     const chosenPace = pace ?? this.defaultPace;
 
     const payload = {
       text,
+      target_language_code: languageCode,
       language_code: languageCode,
       speaker: chosenSpeaker,
       model: this.model,
@@ -82,8 +115,18 @@ export class SarvamTTSAdapter implements TTSAdapter {
         throw new Error('Sarvam TTS returned response without audio.');
       }
 
-      console.log(`[SarvamTTS] 📥 Synthesized audio (${data.audios[0].length} chars base64)`);
-      return data.audios[0];
+      const b64 = data.audios[0];
+      const audioBuffer = Buffer.from(b64, 'base64');
+      const { sampleRate, durationSec } = parseWavHeader(audioBuffer);
+      const wordCount = text.trim().split(/\s+/).filter(Boolean).length;
+      const secPerWord = wordCount > 0 ? durationSec / wordCount : 0;
+      const synthesisTimeMs = Date.now() - callStart;
+
+      console.log(
+        `[SarvamTTS] Synthesized sentence: model=${this.model} | speaker=${chosenSpeaker} | lang=${languageCode} | sampleRate=${sampleRate}Hz | duration=${durationSec.toFixed(2)}s | words=${wordCount} | secPerWord=${secPerWord.toFixed(2)}s | synthesisTime=${synthesisTimeMs}ms`
+      );
+
+      return b64;
     } catch (err: any) {
       console.error(`[SarvamTTS] ❌ Error: ${err.message}`);
       throw err;
