@@ -201,5 +201,48 @@ describe('Category-Aware Product Discovery & Recommendations (tests/unit/taxonom
       expect(res.matches_count).toBeGreaterThan(0);
       expect(res.products.some((p) => p.id === 'P001')).toBe(true);
     });
+
+    it('Test 15: Pure stop-word and cart summary queries return 0 product matches without substring collisions', () => {
+      const cartQueries = [
+        'what is my cart total',
+        'what is my total',
+        'cart total',
+        'view cart',
+        'show cart',
+        'my cart',
+        'how much is in my cart',
+        'how much is my bill',
+        'bill total',
+        'cart',
+        'total',
+        'నా కార్ట్ మొత్తం ఎంత',
+        'బిల్లు ఎంత'
+      ];
+      for (const q of cartQueries) {
+        const res = catalog.search(q);
+        expect(res.matches_count).toBe(0);
+        expect(res.products).toHaveLength(0);
+      }
+    });
+
+    it('Test 16: Stop-word prefixed product queries cleanly filter stop words and return target products', () => {
+      const milkRes = catalog.search('do you have milk');
+      expect(milkRes.matches_count).toBeGreaterThan(0);
+      expect(milkRes.products.every((p) => p.subcategory === 'dairy' || p.taxonomy?.subcategory === 'milk')).toBe(true);
+      expect(milkRes.products.some((p) => p.id === 'P065')).toBe(false);
+
+      const breadRes = catalog.search('show me bread');
+      expect(breadRes.matches_count).toBeGreaterThan(0);
+      expect(breadRes.products.some((p) => p.id === 'P029')).toBe(true);
+    });
+
+    it('Test 17: Short token word-boundary matching prevents false substring hits', () => {
+      // "oil" should match edible and hair oils, but NOT "Boiled Rice"
+      const oilRes = catalog.search('oil');
+      expect(oilRes.matches_count).toBeGreaterThan(0);
+      for (const p of oilRes.products) {
+        expect(p.name.toLowerCase()).not.toContain('boiled');
+      }
+    });
   });
 });

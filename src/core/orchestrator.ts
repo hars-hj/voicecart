@@ -207,6 +207,8 @@ export async function processTurn(
     const adapter = options.adapterOverride || options.llmAdapterOverride || createLLMAdapter(payload.settings?.llm_profile);
     console.log(`[Pipeline:LLM] Running LLM tool loop with profile: '${adapter.name}'...`);
 
+    let productsEmittedThisTurn = false;
+
     const loopResult = await runToolLoop(
       systemPrompt,
       historyMessages,
@@ -221,7 +223,10 @@ export async function processTurn(
            console.log(`[Pipeline:Tool] Executed '${t.name}' -> ${t.ok ? 'success' : 'failed'}`);
             callbacks.onTool?.(t);
           },
-          onProducts: callbacks.onProducts,
+          onProducts: (prodEvent) => {
+            productsEmittedThisTurn = true;
+            callbacks.onProducts?.(prodEvent);
+          },
           onStatus: callbacks.onStatus
         }
       }
@@ -229,11 +234,22 @@ export async function processTurn(
 
     console.log(`[Pipeline:LLM] ✓ LLM finished in ${loopResult.durationsMs.reduce((a, b) => a + b, 0)}ms. Tools executed: ${loopResult.toolCallsExecuted.length}. Reply: "${loopResult.replyText.slice(0, 120)}..."`);
 
-    // Auto-discovery fallback for product inquiries (if no tool was executed)
+    // Intent-gated auto-discovery fallback for product inquiries (if no tool was executed)
+    const isNonDiscoveryIntent = (text: string): boolean => {
+      const lower = text.toLowerCase().trim();
+      // Cart & summary queries
+      if (/(^|\b)(cart|total|bill|how much|in my cart|in the cart|view cart|show cart|what('s| is) in my cart|బిల్లు|మొత్తం|కార్ట్)(\b|$)/i.test(lower)) return true;
+      // Checkout & confirmations
+      if (/(^|\b)(yes|no|confirm|cancel|stop|order|checkout|place order|done|avunu|vaddu|sare)(\b|$)/i.test(lower)) return true;
+      // Budget & preferences
+      if (/(^|\b)(budget|limit|preference|vegetarian|non-veg|brand)(\b|$)/i.test(lower)) return true;
+      // Small talk & greetings
+      if (/(^|\b)(hello|hi|hey|good morning|good evening|thanks|thank you|bye|goodbye|namaste|okay|ok|sari)(\b|$)/i.test(lower)) return true;
+      return false;
+    };
+
     if (loopResult.toolCallsExecuted.length === 0 && userText) {
-      const lowerText = userText.toLowerCase().trim();
-      const isNegationOrConfirm = /^(yes|no|confirm|cancel|stop|order|avunu|vaddu|sare)\b/i.test(lowerText);
-      if (!isNegationOrConfirm) {
+      if (!isNonDiscoveryIntent(userText)) {
         const autoSearch = catalog.search(userText, { limit: 5 });
         if (autoSearch.matches_count > 0 && autoSearch.products.length > 0) {
           state.last_shown = autoSearch.products.map((p, idx) => ({
@@ -247,9 +263,19 @@ export async function processTurn(
             kind: 'search',
             items: autoSearch.products
           });
+          productsEmittedThisTurn = true;
           console.log(`[Pipeline:AutoDiscovery] Auto-surfaced ${autoSearch.products.length} products for query: "${userText}"`);
         }
       }
+    }
+
+    // If no discovery or recommendation tool surfaced products on this turn,
+    // emit a clear event so stale or irrelevant product cards are hidden in the UI
+    if (!productsEmittedThisTurn) {
+      callbacks.onProducts?.({
+        kind: 'clear',
+        items: []
+      });
     }
 
     // 7. Check for order event

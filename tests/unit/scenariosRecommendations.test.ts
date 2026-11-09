@@ -223,4 +223,82 @@ describe('Category-Aware Multi-Turn Scenarios (tests/unit/scenariosRecommendatio
     expect(productsEmitted.items.length).toBeGreaterThan(0);
     expect(productsEmitted.items.some((i: any) => i.id === 'P029' || i.id === 'P028')).toBe(true);
   });
+
+  it('Cart total and cart review turns emit kind="clear" and do not surface random suggestions', async () => {
+    // LLM answers cart total query directly without tool calls
+    const mockTotalTurn = new MockLLMAdapter([
+      {
+        text: 'Your cart total is 107 rupees for 1 kg potatoes and 1.5 kg sugar.'
+      }
+    ]);
+
+    let productsEmitted: any = null;
+
+    const res = await processTurn(
+      {
+        turn_id: 't-cart-total-1',
+        text: 'What is my cart total?',
+        state: {
+          cart: { P059: 1, P017: 1.5 },
+          budget: null,
+          preferences: {},
+          instructions: [],
+          last_shown: [],
+          pending_order: null
+        },
+        no_audio_reply: true
+      },
+      {
+        onProducts: (ev) => { productsEmitted = ev; }
+      },
+      { adapterOverride: mockTotalTurn, ttsAdapterOverride: ttsMock }
+    );
+
+    // Verify products emitted is a clear event with 0 items
+    expect(productsEmitted).not.toBeNull();
+    expect(productsEmitted.kind).toBe('clear');
+    expect(productsEmitted.items).toHaveLength(0);
+
+    // Verify state.last_shown was not polluted with random household cleaning items
+    expect(res.state.last_shown).toHaveLength(0);
+  });
+
+  it('View cart turn emits kind="clear" and does not surface Glass Cleaner Spray', async () => {
+    // Model calls view_cart tool
+    const mockViewCartTurn = new MockLLMAdapter([
+      {
+        toolCalls: [{ id: 'vc1', name: 'view_cart', args: {} }]
+      },
+      {
+        text: 'You have 1 kg potatoes and 1.5 kg sugar in your cart. The total is 107 rupees.'
+      }
+    ]);
+
+    let productsEmitted: any = null;
+
+    const res = await processTurn(
+      {
+        turn_id: 't-view-cart-1',
+        text: 'View cart',
+        state: {
+          cart: { P059: 1, P017: 1.5 },
+          budget: null,
+          preferences: {},
+          instructions: [],
+          last_shown: [],
+          pending_order: null
+        },
+        no_audio_reply: true
+      },
+      {
+        onProducts: (ev) => { productsEmitted = ev; }
+      },
+      { adapterOverride: mockViewCartTurn, ttsAdapterOverride: ttsMock }
+    );
+
+    expect(productsEmitted).not.toBeNull();
+    expect(productsEmitted.kind).toBe('clear');
+    expect(productsEmitted.items).toHaveLength(0);
+    expect(res.state.last_shown.some((i) => i.name.toLowerCase().includes('glass cleaner'))).toBe(false);
+  });
 });

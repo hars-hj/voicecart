@@ -6,7 +6,7 @@ import { computeScriptLetterRatios } from '../util/telugu';
 
 export interface ToolLoopCallbacks {
   onTool?: (event: { name: string; args_summary: string; ok: boolean; ms: number }) => void;
-  onProducts?: (event: { kind: 'search' | 'compare' | 'complementary'; items: any[] }) => void;
+  onProducts?: (event: { kind: 'search' | 'compare' | 'complementary' | 'clear'; items: any[] }) => void;
   onStatus?: (event: { phase: string }) => void;
 }
 

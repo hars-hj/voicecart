@@ -380,7 +380,8 @@ export class UIController {
     this._lastProductsKind = kind;
     if (!this.productsSection || !this.productsContainer) return;
 
-    if (!items || items.length === 0) {
+    if (!items || items.length === 0 || kind === 'clear') {
+      this._lastProducts = [];
       this.productsSection.classList.add('hidden');
       this.productsContainer.innerHTML = '';
       return;

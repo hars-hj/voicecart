@@ -116,6 +116,37 @@ export const GENERIC_ALIASES = new Set([
   'సబ్బు', 'sabbu', 'soap', 'కేబుల్', 'cable', 'charger', 'ఛార్జర్'
 ]);
 
+/**
+ * Common conversational and transactional stop words that carry no product discovery intent.
+ */
+export const SEARCH_STOP_WORDS = new Set([
+  'what', 'is', 'my', 'the', 'a', 'an', 'in', 'of', 'to', 'for', 'and', 'or',
+  'cart', 'total', 'bill', 'price', 'items', 'item', 'show', 'view', 'give',
+  'want', 'need', 'please', 'tell', 'me', 'how', 'much', 'many', 'do', 'you',
+  'have', 'all', 'now', 'there', 'any', 'can', 'i', 'get', 'we', 'are', 'this',
+  'that', 'some', 'more',
+  // Telugu
+  'ఏమిటి', 'ఎంత', 'నా', 'కార్ట్', 'మొత్తం', 'బిల్లు', 'ఉన్నాయి', 'ఉందా', 'ఉన్నాయా',
+  'చూపించు', 'చెప్పు', 'ఇవ్వండి', 'కావాలి', 'దయచేసి', 'వస్తువులు', 'జాబితా'
+]);
+
+/**
+ * Matches a query token against a target string.
+ * For tokens <= 4 chars, enforces word boundaries to avoid false substring collisions
+ * (e.g. 'is' matching inside 'dishwash' or 'view' matching inside 'ClearView').
+ */
+function matchesToken(target: string, token: string): boolean {
+  if (!target || !token) return false;
+  const tgt = target.toLowerCase();
+  const tok = token.toLowerCase();
+  if (tgt === tok) return true;
+  if (tok.length <= 4) {
+    const escaped = tok.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    return new RegExp(`(^|\\s|[.,/\\-_])${escaped}($|\\s|[.,/\\-_])`, 'i').test(tgt);
+  }
+  return tgt.includes(tok);
+}
+
 export interface SearchOptions {
   max_price?: number;
   in_stock_only?: boolean;
@@ -277,7 +308,17 @@ export class Catalog {
       }
     }
 
-    const tokens = q.split(/\s+/).filter(Boolean);
+    const rawTokens = q.split(/\s+/).filter(Boolean);
+    // If query consists entirely of conversational or transactional stop words, return no product matches
+    if (rawTokens.length > 0 && rawTokens.every((t) => SEARCH_STOP_WORDS.has(t))) {
+      return {
+        products: [],
+        matches_count: 0
+      };
+    }
+
+    const meaningfulTokens = rawTokens.filter((t) => !SEARCH_STOP_WORDS.has(t));
+    const tokens = meaningfulTokens.length > 0 ? meaningfulTokens : rawTokens;
 
     const scored: Array<{
       score: number;
@@ -387,21 +428,21 @@ export class Catalog {
         // 5. Tokens matching
         for (const t of tokens) {
           if (t.length < 2) continue;
-          if (nameEn.includes(t) || nameTe.includes(t)) {
+          if (matchesToken(nameEn, t) || matchesToken(nameTe, t)) {
             score += 40.0;
           }
           if (allAliases.some((a) => a === t)) {
             score += 30.0;
-          } else if (allAliases.some((a) => a.includes(t))) {
+          } else if (allAliases.some((a) => matchesToken(a, t))) {
             score += 15.0;
           }
-          if (t === brand || brand.includes(t)) {
+          if (t === brand || matchesToken(brand, t)) {
             score += 25.0;
           }
-          if (tags.some((tg) => tg === t || tg.includes(t))) {
+          if (tags.some((tg) => tg === t || matchesToken(tg, t))) {
             score += 60.0;
           }
-          if (subcat === t || subcat.includes(t)) {
+          if (subcat === t || matchesToken(subcat, t)) {
             score += 80.0;
           }
         }

@@ -398,8 +398,9 @@ document.addEventListener('DOMContentLoaded', async () => {
             break;
 
           case 'products':
-            if (eventData && Array.isArray(eventData.items)) {
-              ui.renderProductCards(eventData.items, ui.currentLanguage, eventData.kind || 'search');
+            if (eventData) {
+              const items = Array.isArray(eventData.items) ? eventData.items : [];
+              ui.renderProductCards(items, ui.currentLanguage, eventData.kind || (items.length > 0 ? 'search' : 'clear'));
             }
             break;
 
