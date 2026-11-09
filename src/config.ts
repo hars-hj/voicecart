@@ -201,7 +201,7 @@ export function loadConfig(): AppConfig {
         : fileConfig.llm?.maxCallsPerTurn ?? 6,
       timeoutS: process.env.LLM_TIMEOUT_S
         ? parseInt(process.env.LLM_TIMEOUT_S, 10)
-        : fileConfig.llm?.timeoutS ?? 20
+        : fileConfig.llm?.timeoutS ?? 60
     },
     stt: {
       provider: process.env.STT_PROVIDER || fileConfig.stt?.provider || 'sarvam',

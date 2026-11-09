@@ -33,6 +33,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   let conversation = null;
   let activeTurnController = null;
   let turnInFlight = null; // Rule 1: turn_id of the currently active turn in flight, or null
+  let turnDoneReceived = false; // Tracks if SSE stream (done/error) has completed for active turn
   let turnSeqCounter = 0;
   const turnSeqMap = new Map(); // turn_id -> sequence number
   let latestValidTurnSeq = 0; // Sequence number of latest turn confirmed with non-empty transcript
@@ -54,11 +55,20 @@ document.addEventListener('DOMContentLoaded', async () => {
       if (audioController) audioController.setBotSpeaking(true);
     },
     onQueueEmpty: () => {
-      ui.setVoiceState('listening');
       if (audioController) audioController.setBotSpeaking(false);
+      // If the active turn's SSE stream has completed, release lock now that audio finished dictating
+      if (turnInFlight && turnDoneReceived) {
+        ui.setVoiceState('listening');
+        releaseTurnLock('playback-complete');
+      } else if (!turnInFlight) {
+        ui.setVoiceState('listening');
+      }
     },
     onBlocked: () => {
       ui.showSoundPrompt();
+      if (turnInFlight && turnDoneReceived) {
+        releaseTurnLock('autoplay-blocked');
+      }
     }
   });
 
@@ -92,6 +102,14 @@ document.addEventListener('DOMContentLoaded', async () => {
           }
           saveConversation(conversation);
         }
+
+        // Voice barge-in interruption takes priority over queued turns
+        turnQueue.length = 0;
+        turnDoneReceived = false;
+        turnInFlight = null;
+        clearSafetyTimer();
+        clearSlowTimer();
+        ui.setVoiceState('listening');
       }
 
       // Rule 6: If playback is stopped by barge-in while a turn is in flight, stop audio as usual,
@@ -235,7 +253,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   // 6. Timer Management (Section 15 & Safety Timeout)
   function startSlowTimer() {
     clearSlowTimer();
-    const slowDelayMs = (config && config.slowTimerMs) || 18000;
+    const slowDelayMs = (config && config.slowTimerMs) || 25000;
     slowTimer = setTimeout(async () => {
       if (turnInFlight !== null) {
         const lang = conversation?.state?.last_user_language === 'te' ? 'te' : 'en';
@@ -256,7 +274,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     clearSafetyTimer();
     turnSafetyTimer = setTimeout(async () => {
       if (turnInFlight === turnId) {
-        console.warn(`[Browser:Turn] Safety timeout (40s) reached for turn ${turnId}`);
+        console.warn(`[Browser:Turn] Safety timeout reached for turn ${turnId}`);
         if (activeTurnController) {
           try { activeTurnController.abort(); } catch (_) {}
         }
@@ -265,7 +283,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         await playbackQueue.playFixed('error', lang, config?.fixedPhrases);
         ui.setVoiceState('listening');
       }
-    }, 40000);
+    }, 75000);
   }
 
   function clearSafetyTimer() {
@@ -280,6 +298,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     if (!turnInFlight) return;
     clearSafetyTimer();
     turnInFlight = null;
+    turnDoneReceived = false;
     console.log(`lock released (reason: ${reason})`);
 
     // Rule 4: When the lock is cleared, send the next queued item.
@@ -322,6 +341,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     const turnSeq = ++turnSeqCounter;
     turnSeqMap.set(turnId, turnSeq);
     turnInFlight = turnId;
+    turnDoneReceived = false;
     activeGeneratingTurnId = turnId;
     console.log(`turn sent (${turnId})`);
 
@@ -375,7 +395,10 @@ document.addEventListener('DOMContentLoaded', async () => {
               if (thisSeq > latestValidTurnSeq) {
                 latestValidTurnSeq = thisSeq;
                 latestValidTurnId = tid;
-                playbackQueue.resetTurn();
+                // Only reset the queue on true barge-in interruption
+                if (lastInterruptionStats) {
+                  playbackQueue.resetTurn();
+                }
               }
             }
             if (!text && transcriptText.length > 0) {
@@ -447,10 +470,8 @@ document.addEventListener('DOMContentLoaded', async () => {
             // Write session log entry from state event data (never missing)
             debug.recordState(eventData, tid);
 
-            // Rule 1: Clear lock ONLY when the state event for that turn is applied and saved to storage
-            if (turnInFlight === turnId) {
-              releaseTurnLock('state');
-            }
+            // Note: Lock is held until playback completes (or on done for silent turns)
+            // so queued turns do not cancel or talk over active dictation.
             break;
 
           case 'sentence': {
@@ -495,7 +516,15 @@ document.addEventListener('DOMContentLoaded', async () => {
               console.log(`history length (${conversation.messages.length})`);
             }
             debug.finishTurn(eventData, tid);
-            ui.setVoiceState('listening');
+            turnDoneReceived = true;
+
+            // If audio is not playing and queue is empty (e.g. silent turn or done), release lock now
+            if (!playbackQueue.isPlaying && !playbackQueue.hasUnplayed() && playbackQueue.queue.length === 0) {
+              ui.setVoiceState('listening');
+              if (turnInFlight === turnId) {
+                releaseTurnLock('done');
+              }
+            }
             break;
 
           case 'error':
@@ -565,6 +594,11 @@ document.addEventListener('DOMContentLoaded', async () => {
 
   ui.onTapToTalkStart = () => {
     playbackQueue.stop();
+    turnQueue.length = 0;
+    turnDoneReceived = false;
+    turnInFlight = null;
+    clearSafetyTimer();
+    clearSlowTimer();
     audioController.startTapToTalk();
     ui.setVoiceState('listening');
   };
@@ -589,6 +623,7 @@ document.addEventListener('DOMContentLoaded', async () => {
       try { activeTurnController.abort(); } catch (_) {}
     }
     turnInFlight = null;
+    turnDoneReceived = false;
     latestValidTurnSeq = 0;
     latestValidTurnId = null;
     activeGeneratingTurnId = null;
