@@ -63,6 +63,7 @@ export async function runToolLoop(
     maxCalls?: number;
     callbacks?: ToolLoopCallbacks;
     userLanguage?: 'te' | 'en' | 'mixed';
+    userText?: string;
   } = {}
 ): Promise<ToolLoopResult> {
   const catalog = options.catalog || defaultCatalog;
@@ -185,7 +186,7 @@ export async function runToolLoop(
       for (const tc of turnToolCalls) {
         const t0 = Date.now();
         console.log(`[LLMLoop] ⚙ Executing tool '${tc.name}' with args:`, JSON.stringify(tc.args));
-        const res = executeTool(state, tc.name, tc.args, catalog);
+        const res = executeTool(state, tc.name, tc.args, catalog, { userText: options.userText });
         const tElapsed = Date.now() - t0;
         console.log(`[LLMLoop] ✓ Tool '${tc.name}' result status: '${res.status}' (${tElapsed}ms):`, res.message || (res.status === 'success' ? 'OK' : 'Error'));
 

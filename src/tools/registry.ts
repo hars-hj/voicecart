@@ -6,7 +6,8 @@ import {
   removeFromCart,
   replaceCartItem,
   viewCart,
-  compareProducts
+  compareProducts,
+  addItems
 } from './cart';
 import {
   getCartTotal,
@@ -115,6 +116,44 @@ export const TOOL_DEFINITIONS = [
         }
       },
       required: ['product_id', 'quantity']
+    }
+  },
+  {
+    name: 'add_items',
+    description: 'Add 1 to 6 items to the cart in a single batch turn. Each item requires the customer exact words (text) copied from the transcript, a product query, quantity, and optional unit. Validates text against the transcript, parses quantities to prevent model hallucinations or swapped numbers, and adds valid items independently.',
+    parameters: {
+      type: 'object',
+      properties: {
+        items: {
+          type: 'array',
+          description: 'List of 1 to 6 items to add to the cart',
+          minItems: 1,
+          maxItems: 6,
+          items: {
+            type: 'object',
+            properties: {
+              text: {
+                type: 'string',
+                description: "The customer's exact words for that one item, including its quantity, copied from the user message"
+              },
+              query: {
+                type: 'string',
+                description: 'Product name or search keyword for this item'
+              },
+              quantity: {
+                type: 'number',
+                description: 'Quantity requested'
+              },
+              unit: {
+                type: 'string',
+                description: 'Optional unit of measurement (e.g. kg, g, l, ml, pack, piece)'
+              }
+            },
+            required: ['text', 'query', 'quantity']
+          }
+        }
+      },
+      required: ['items']
     }
   },
   {
@@ -247,11 +286,16 @@ export const TOOL_DEFINITIONS = [
   }
 ];
 
+export interface ToolExecutionContext {
+  userText?: string;
+}
+
 export function executeTool(
   state: ShoppingState,
   name: string,
   rawArgs: Record<string, any> = {},
-  catalog: Catalog = defaultCatalog
+  catalog: Catalog = defaultCatalog,
+  context?: ToolExecutionContext
 ): ToolResult {
   const args = rawArgs || {};
 
@@ -339,6 +383,12 @@ export function executeTool(
           target_product_id: pid,
           recommendations
         };
+      }
+
+      case 'add_items': {
+        const items = Array.isArray(args.items) ? args.items : [];
+        const transcript = String(context?.userText || args.transcript || '');
+        return addItems(state, catalog, items, transcript);
       }
 
       case 'add_to_cart': {

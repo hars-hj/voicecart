@@ -215,6 +215,7 @@ export async function processTurn(
       {
         catalog,
         userLanguage: userLang,
+        userText,
         callbacks: {
           onTool: (t) => {
            console.log(`[Pipeline:Tool] Executed '${t.name}' -> ${t.ok ? 'success' : 'failed'}`);
