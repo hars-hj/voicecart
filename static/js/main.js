@@ -33,7 +33,11 @@ document.addEventListener('DOMContentLoaded', async () => {
   let conversation = null;
   let activeTurnController = null;
   let turnInFlight = null; // Rule 1: turn_id of the currently active turn in flight, or null
-  let mostRecentSentTurnId = null; // Rule 5: most recently sent turn_id for stale event detection
+  let turnSeqCounter = 0;
+  const turnSeqMap = new Map(); // turn_id -> sequence number
+  let latestValidTurnSeq = 0; // Sequence number of latest turn confirmed with non-empty transcript
+  let latestValidTurnId = null; // turn_id of latest turn confirmed with non-empty transcript
+  let activeGeneratingTurnId = null; // turn_id of turn currently receiving assistant reply/sentences
   const turnQueue = []; // Rule 3: FIFO queue (max 3 items)
   let turnSafetyTimer = null; // Rule 1: 40-second safety timeout
   let lastInterruptionStats = null;
@@ -302,8 +306,10 @@ document.addEventListener('DOMContentLoaded', async () => {
     if (!audioBlob && !text) return;
 
     const turnId = id || (crypto.randomUUID ? crypto.randomUUID() : `turn-${Date.now()}`);
+    const turnSeq = ++turnSeqCounter;
+    turnSeqMap.set(turnId, turnSeq);
     turnInFlight = turnId;
-    mostRecentSentTurnId = turnId;
+    activeGeneratingTurnId = turnId;
     console.log(`turn sent (${turnId})`);
 
     ui.setVoiceState('thinking');
@@ -322,7 +328,6 @@ document.addEventListener('DOMContentLoaded', async () => {
       saveConversation(conversation);
     }
 
-    playbackQueue.resetTurn();
     debug.startTurn(turnId, text || '');
 
     const turnOptions = {
@@ -341,24 +346,36 @@ document.addEventListener('DOMContentLoaded', async () => {
 
     try {
       activeTurnController = await sendTurn(turnOptions, (eventName, eventData, eventTurnId) => {
-        // Rule 5: Ignore any event whose turn_id is not the most recently sent turn.
-        // Stale sentences must never be played or added to the transcript.
         const tid = eventTurnId || eventData?.turn_id || turnId;
-        if (tid !== mostRecentSentTurnId) {
-          console.log(`stale event ignored (${tid})`);
+        const tidSeq = turnSeqMap.get(tid) || 0;
+
+        // A turn's events are ignored as stale only after a NEWER turn's transcript event
+        // with non-empty text has arrived, never merely because a newer turn was sent.
+        if (latestValidTurnSeq > 0 && tidSeq < latestValidTurnSeq) {
+          console.log(`event dropped as stale (${tid}, ${eventName}, superseded by newer turn ${latestValidTurnId})`);
           return;
         }
 
         console.log(`[Browser:SSE] ◀ ${eventName}:`, eventData);
         switch (eventName) {
-          case 'transcript':
-            if (!text && eventData?.text) {
+          case 'transcript': {
+            const transcriptText = eventData?.text ? eventData.text.trim() : '';
+            if (transcriptText.length > 0) {
+              const thisSeq = turnSeqMap.get(tid) || 0;
+              if (thisSeq > latestValidTurnSeq) {
+                latestValidTurnSeq = thisSeq;
+                latestValidTurnId = tid;
+                playbackQueue.resetTurn();
+              }
+            }
+            if (!text && transcriptText.length > 0) {
               ui.addTranscriptMessage('user', eventData.text);
               conversation.messages.push({ role: 'user', text: eventData.text, ts: new Date().toISOString() });
               saveConversation(conversation);
             }
             debug.recordTranscript(eventData?.text, eventData?.user_language);
             break;
+          }
 
           case 'status':
             if (eventData?.phase === 'thinking') {
@@ -409,6 +426,9 @@ document.addEventListener('DOMContentLoaded', async () => {
 
           case 'done':
             clearSlowTimer();
+            if (activeGeneratingTurnId === turnId) {
+              activeGeneratingTurnId = null;
+            }
             if (eventData?.assistant_text) {
               ui.addTranscriptMessage('assistant', eventData.assistant_text);
               conversation.messages.push({ role: 'assistant', text: eventData.assistant_text, ts: new Date().toISOString() });
@@ -422,15 +442,27 @@ document.addEventListener('DOMContentLoaded', async () => {
             clearSlowTimer();
             console.warn('Turn error event received:', eventData);
 
+            if (activeGeneratingTurnId === turnId) {
+              activeGeneratingTurnId = null;
+            }
+
             // Rule 1: Clear lock when an error event arrives
             if (turnInFlight === turnId) {
               releaseTurnLock('error');
             }
 
             if (eventData?.code === 'empty_transcript') {
-              if (playbackQueue.hasUnplayed()) {
-                console.log('False barge-in noise detected; resuming unplayed sentences.');
-                playbackQueue.resume();
+              const hasOlderActiveTurn = (activeGeneratingTurnId !== null && activeGeneratingTurnId !== turnId);
+              const hasOlderSentences = playbackQueue.isPlaying || playbackQueue.hasUnplayed() || playbackQueue.queue.length > 0;
+
+              if (hasOlderActiveTurn || hasOlderSentences) {
+                console.log('False barge-in noise / empty_transcript detected; preserving older turn sentences.');
+                if (playbackQueue.isPlaying) {
+                  playbackQueue.restore();
+                }
+                if (playbackQueue.hasUnplayed()) {
+                  playbackQueue.resume();
+                }
                 if (lastFullAssistantText && conversation.messages.length > 0) {
                   for (let i = conversation.messages.length - 1; i >= 0; i--) {
                     if (conversation.messages[i].role === 'assistant') {
@@ -497,7 +529,10 @@ document.addEventListener('DOMContentLoaded', async () => {
       try { activeTurnController.abort(); } catch (_) {}
     }
     turnInFlight = null;
-    mostRecentSentTurnId = null;
+    latestValidTurnSeq = 0;
+    latestValidTurnId = null;
+    activeGeneratingTurnId = null;
+    turnSeqMap.clear();
     turnQueue.length = 0;
     playbackQueue.stop();
     clearConversation();
@@ -517,7 +552,10 @@ document.addEventListener('DOMContentLoaded', async () => {
       try { activeTurnController.abort(); } catch (_) {}
     }
     turnInFlight = null;
-    mostRecentSentTurnId = null;
+    latestValidTurnSeq = 0;
+    latestValidTurnId = null;
+    activeGeneratingTurnId = null;
+    turnSeqMap.clear();
     turnQueue.length = 0;
     playbackQueue.stop();
     audioController.destroy();
