@@ -228,6 +228,29 @@ export async function processTurn(
 
     console.log(`[Pipeline:LLM] ✓ LLM finished in ${loopResult.durationsMs.reduce((a, b) => a + b, 0)}ms. Tools executed: ${loopResult.toolCallsExecuted.length}. Reply: "${loopResult.replyText.slice(0, 120)}..."`);
 
+    // Auto-discovery fallback for product inquiries (if no tool was executed)
+    if (loopResult.toolCallsExecuted.length === 0 && userText) {
+      const lowerText = userText.toLowerCase().trim();
+      const isNegationOrConfirm = /^(yes|no|confirm|cancel|stop|order|avunu|vaddu|sare)\b/i.test(lowerText);
+      if (!isNegationOrConfirm) {
+        const autoSearch = catalog.search(userText, { limit: 5 });
+        if (autoSearch.matches_count > 0 && autoSearch.products.length > 0) {
+          state.last_shown = autoSearch.products.map((p, idx) => ({
+            rank: idx + 1,
+            product_id: p.id,
+            name: p.name,
+            name_te: p.name_te,
+            price: p.price_inr
+          }));
+          callbacks.onProducts?.({
+            kind: 'search',
+            items: autoSearch.products
+          });
+          console.log(`[Pipeline:AutoDiscovery] Auto-surfaced ${autoSearch.products.length} products for query: "${userText}"`);
+        }
+      }
+    }
+
     // 7. Check for order event
     let orderEvent: any = undefined;
     for (const tc of loopResult.toolCallsExecuted) {

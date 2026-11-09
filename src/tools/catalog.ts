@@ -7,6 +7,13 @@ import {
   computeNgramSimilarity,
   stripTeluguInflection
 } from '../util/telugu';
+import {
+  getProductTaxonomy,
+  extractShoppingIntent,
+  validateRecommendation,
+  COMPLEMENTARY_PAIRS,
+  isCategoryCompatible
+} from './taxonomy';
 
 export interface ParsedPackMetric {
   magnitude: number;
@@ -114,6 +121,10 @@ export interface SearchOptions {
   in_stock_only?: boolean;
   diet?: string;
   category?: string;
+  department?: 'grocery' | 'personal_care' | 'household' | 'electronics' | 'gifts';
+  product_type?: string;
+  intended_use?: string;
+  brand_preference?: string;
   limit?: number;
 }
 
@@ -141,6 +152,9 @@ export class Catalog {
     this.products = products;
     this.byId.clear();
     for (const p of products) {
+      if (!p.taxonomy) {
+        p.taxonomy = getProductTaxonomy(p);
+      }
       this.byId.set(p.id, p);
     }
   }
@@ -237,6 +251,17 @@ export class Catalog {
     const qNoSpace = q.replace(/\s+/g, '');
     const limit = options.limit ?? 5;
 
+    // Stage 1 & 2: Extract shopping intent & target taxonomy
+    const intent = extractShoppingIntent(rawQ, {
+      department: options.department,
+      category: options.category,
+      product_type: options.product_type,
+      intended_use: options.intended_use,
+      diet: options.diet as any,
+      max_price: options.max_price,
+      brand_preference: options.brand_preference
+    });
+
     // Generate base/uninflected forms for Telugu words (e.g. కందిపప్పే -> కందిపప్పు)
     const queryVariants: string[] = [q];
     if (qNoSpace && qNoSpace !== q) {
@@ -265,14 +290,20 @@ export class Catalog {
     const filteredOutOfStockNames: string[] = [];
 
     for (const p of this.products) {
-      // Basic static filters
+      // Stage 3: Hard Taxonomy Filtering (Reject cross-category pollution)
+      const val = validateRecommendation(p, intent);
+      if (!val.allowed) {
+        continue;
+      }
+
+      // Stage 4: Basic static filters
       if (options.max_price !== undefined && p.price_inr > options.max_price) {
         continue;
       }
       if (options.diet !== undefined && p.diet !== options.diet) {
         continue;
       }
-      if (options.category !== undefined && p.category !== options.category) {
+      if (options.category !== undefined && !isCategoryCompatible(options.category, p.category, p.taxonomy?.category)) {
         continue;
       }
 
@@ -422,6 +453,11 @@ export class Catalog {
         continue;
       }
 
+      // Brand preference boost
+      if (options.brand_preference && p.brand && p.brand.toLowerCase() === options.brand_preference.toLowerCase()) {
+        score += 300.0;
+      }
+
       scored.push({
         score,
         rating: p.rating || 0.0,
@@ -477,6 +513,47 @@ export class Catalog {
     }
 
     return result;
+  }
+
+  public getComplementary(productId: string, limit: number = 3): CatalogProduct[] {
+    const p = this.getById(productId);
+    if (!p) return [];
+    const tax = p.taxonomy || getProductTaxonomy(p);
+    const candidateTypes = COMPLEMENTARY_PAIRS[tax.product_type] || COMPLEMENTARY_PAIRS[tax.category] || [];
+    if (candidateTypes.length === 0) return [];
+
+    const matches: CatalogProduct[] = [];
+    for (const prod of this.products) {
+      if (prod.id === p.id) continue;
+      const prodTax = prod.taxonomy || getProductTaxonomy(prod);
+      if (
+        candidateTypes.includes(prodTax.product_type) ||
+        candidateTypes.includes(prodTax.subcategory) ||
+        candidateTypes.includes(prodTax.category)
+      ) {
+        if (prod.in_stock) {
+          matches.push(prod);
+        }
+      }
+    }
+
+    // Sort matches so that earlier items in candidateTypes are prioritized
+    matches.sort((a, b) => {
+      const taxA = a.taxonomy || getProductTaxonomy(a);
+      const taxB = b.taxonomy || getProductTaxonomy(b);
+      const getPriority = (t: any) => {
+        const p1 = candidateTypes.indexOf(t.product_type);
+        if (p1 !== -1) return p1;
+        const p2 = candidateTypes.indexOf(t.subcategory);
+        if (p2 !== -1) return p2;
+        const p3 = candidateTypes.indexOf(t.category);
+        if (p3 !== -1) return p3;
+        return 999;
+      };
+      return getPriority(taxA) - getPriority(taxB);
+    });
+
+    return matches.slice(0, limit);
   }
 }
 

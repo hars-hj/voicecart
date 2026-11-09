@@ -6,7 +6,7 @@ import { computeScriptLetterRatios } from '../util/telugu';
 
 export interface ToolLoopCallbacks {
   onTool?: (event: { name: string; args_summary: string; ok: boolean; ms: number }) => void;
-  onProducts?: (event: { kind: 'search' | 'compare'; items: any[] }) => void;
+  onProducts?: (event: { kind: 'search' | 'compare' | 'complementary'; items: any[] }) => void;
   onStatus?: (event: { phase: string }) => void;
 }
 
@@ -212,6 +212,11 @@ export async function runToolLoop(
           callbacks.onProducts?.({
             kind: 'compare',
             items: res.comparison
+          });
+        } else if (tc.name === 'recommend_complementary' && res.recommendations) {
+          callbacks.onProducts?.({
+            kind: 'complementary',
+            items: res.recommendations
           });
         }
 

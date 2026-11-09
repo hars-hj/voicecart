@@ -16,6 +16,7 @@ export class UIController {
     this.currentLanguage = 'en';
     this._lastCartArgs = null;
     this._lastProducts = null;
+    this._lastProductsKind = 'search';
 
     // Top & Status
     this.statusBadge = document.getElementById('service-status');
@@ -51,6 +52,7 @@ export class UIController {
     // Products Area
     this.productsSection = document.getElementById('products-section');
     this.productsContainer = document.getElementById('products-container');
+    this.productsSectionTitle = document.getElementById('products-section-title') || this.productsSection?.querySelector('.section-title span');
 
     // Text & Mic Inputs
     this.textInput = document.getElementById('text-input');
@@ -174,7 +176,7 @@ export class UIController {
           );
         }
         if (this._lastProducts) {
-          this.renderProductCards(this._lastProducts, lang);
+          this.renderProductCards(this._lastProducts, lang, this._lastProductsKind || 'search');
         }
       }
     }
@@ -373,8 +375,9 @@ export class UIController {
   /**
    * Renders product cards from a products SSE event.
    */
-  renderProductCards(items = [], language = this.currentLanguage) {
+  renderProductCards(items = [], language = this.currentLanguage, kind = 'search') {
     this._lastProducts = items;
+    this._lastProductsKind = kind;
     if (!this.productsSection || !this.productsContainer) return;
 
     if (!items || items.length === 0) {
@@ -386,6 +389,15 @@ export class UIController {
     this.productsSection.classList.remove('hidden');
     this.productsContainer.innerHTML = '';
 
+    const isEn = language === 'en';
+    if (this.productsSectionTitle) {
+      if (kind === 'complementary') {
+        this.productsSectionTitle.textContent = isEn ? 'Suggested Items' : 'తరచుగా కలిపి కొనేవి (Suggestions)';
+      } else {
+        this.productsSectionTitle.textContent = isEn ? 'Available Options' : 'అందుబాటులో ఉన్న వస్తువులు (Available Options)';
+      }
+    }
+
     const categoryIcons = {
       'groceries': '🌾',
       'personal_care': '🧴',
@@ -393,8 +405,6 @@ export class UIController {
       'electronics': '🔌',
       'gifts': '🎁'
     };
-
-    const isEn = language === 'en';
 
     for (const item of items) {
       const card = document.createElement('div');

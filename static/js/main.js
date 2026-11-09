@@ -399,7 +399,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 
           case 'products':
             if (eventData && Array.isArray(eventData.items)) {
-              ui.renderProductCards(eventData.items);
+              ui.renderProductCards(eventData.items, ui.currentLanguage, eventData.kind || 'search');
             }
             break;
 

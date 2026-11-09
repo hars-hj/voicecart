@@ -43,10 +43,41 @@ export const TOOL_DEFINITIONS = [
         },
         category: {
           type: 'string',
-          description: 'Optional category filter (e.g. groceries, personal_care, electronics, gifts)'
+          description: 'Optional category filter (e.g. dairy, hair_care, cooking_oils, bath_soap, staples)'
+        },
+        department: {
+          type: 'string',
+          enum: ['grocery', 'personal_care', 'household', 'electronics', 'gifts'],
+          description: 'Optional department filter'
+        },
+        product_type: {
+          type: 'string',
+          description: 'Optional product type filter (e.g. dairy_milk, hair_shampoo, edible_oil)'
+        },
+        intended_use: {
+          type: 'string',
+          description: 'Optional intended use filter (e.g. food_consumption, hair_cleaning, body_cleansing)'
         }
       },
       required: ['query']
+    }
+  },
+  {
+    name: 'recommend_complementary',
+    description: 'Recommend genuinely relevant cross-category products that pair well with an item (e.g. tea powder or bread for milk). Never returns unrelated items or substitutes.',
+    parameters: {
+      type: 'object',
+      properties: {
+        product_id: {
+          type: 'string',
+          description: 'Catalog product ID to complement (e.g. "P013")'
+        },
+        limit: {
+          type: 'number',
+          description: 'Max recommendations to return (default 3)'
+        }
+      },
+      required: ['product_id']
     }
   },
   {
@@ -234,11 +265,20 @@ export function executeTool(
           if (!isNaN(num)) maxPrice = num;
         }
 
+        const dept = args.department || args.dept;
+        const prodType = args.product_type || args.type;
+        const use = args.intended_use || args.use;
+        const brandPref = args.brand_preference || args.brand;
+
         const res = catalog.search(query, {
           max_price: maxPrice,
           in_stock_only: args.in_stock_only === true,
           diet: args.diet,
           category: args.category,
+          department: dept,
+          product_type: prodType,
+          intended_use: use,
+          brand_preference: brandPref,
           limit: 5
         });
 
@@ -272,6 +312,33 @@ export function executeTool(
 
       case 'compare_products': {
         return compareProducts(state, catalog, args.product_ids);
+      }
+
+      case 'recommend_complementary': {
+        const pid = String(args.product_id || args.id || '').trim();
+        let limit = 3;
+        if (args.limit) {
+          const parsed = parseInt(String(args.limit), 10);
+          if (!isNaN(parsed) && parsed > 0) limit = parsed;
+        }
+
+        const recommendations = catalog.getComplementary(pid, limit);
+
+        if (recommendations.length > 0) {
+          state.last_shown = recommendations.map((p, idx) => ({
+            rank: idx + 1,
+            product_id: p.id,
+            name: p.name,
+            name_te: p.name_te,
+            price: p.price_inr
+          }));
+        }
+
+        return {
+          status: 'success',
+          target_product_id: pid,
+          recommendations
+        };
       }
 
       case 'add_to_cart': {

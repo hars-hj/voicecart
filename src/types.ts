@@ -1,5 +1,37 @@
 export type DietType = 'veg' | 'non_veg' | 'na';
 
+export interface ProductTaxonomy {
+  department: 'grocery' | 'personal_care' | 'household' | 'electronics' | 'gifts';
+  category: string;
+  subcategory: string;
+  product_type: string;
+  intended_use: string;
+}
+
+export interface ShoppingIntent {
+  raw_query: string;
+  normalized_query: string;
+  department?: 'grocery' | 'personal_care' | 'household' | 'electronics' | 'gifts';
+  category?: string;
+  product_type?: string;
+  intended_use?: string;
+  requested_quantity?: number;
+  requested_unit?: string;
+  brand_preference?: string;
+  diet?: DietType;
+  max_price?: number;
+  is_ambiguous?: boolean;
+  clarification_prompt?: string;
+}
+
+export interface ComplementaryRecommendation {
+  product: CatalogProduct;
+  reason: string;
+  relationship: string;
+  in_budget: boolean;
+  budget_shortfall?: number;
+}
+
 export interface CatalogProduct {
   id: string;
   name: string;
@@ -17,6 +49,7 @@ export interface CatalogProduct {
   aliases_te: string[];
   tags: string[];
   attributes: Record<string, string | number>;
+  taxonomy?: ProductTaxonomy;
 }
 
 export interface UnitRate {
