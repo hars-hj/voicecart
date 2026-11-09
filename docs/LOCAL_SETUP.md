@@ -70,10 +70,12 @@ LOG_LEVEL=INFO
 SARVAM_API_KEY=your_sarvam_api_key_here
 
 # -------------------------------------------------------------
-# 2. ScaleMax LLM Gateway (GPT-6.1-terra / Gemini Models)
+# 2. ScaleMax / OpenAI-Compatible LLM Gateway
 # -------------------------------------------------------------
 SCALEMAX_APIKEY=your_scalemax_key_here
 SCALEMAX_APIKEY_gptmodels=your_scalemax_gpt_key_here
+SCALEMAX_BASE_URL=https://api.scalemax.pro/v1
+SCALEMAX_MODEL=gemini-3.8-flash
 
 # -------------------------------------------------------------
 # 3. Active Architecture & LLM Profile
@@ -123,6 +125,53 @@ OUTBOUND_CONCURRENCY=6
 > STT_PROVIDER=mock
 > TTS_PROVIDER=mock
 > ```
+
+---
+
+### Using Any OpenAI-Compatible Provider (OpenAI, Groq, OpenRouter, Ollama)
+
+The primary LLM adapter in this project (`ScaleMaxLLMAdapter`) is built directly against the **standard OpenAI Chat Completions streaming specification** (`/chat/completions` with SSE tool calling).
+
+Even though the environment variable names retain the `SCALEMAX_*` prefix, you can treat them as a **general OpenAI-compatible provider adapter**.
+
+> [!NOTE]
+> **Fixed Environment Variable Names**:
+> The configuration loader in server code explicitly reads from `SCALEMAX_APIKEY`, `SCALEMAX_BASE_URL`, and `SCALEMAX_MODEL`.
+> When switching to third-party providers (Official OpenAI, Groq, OpenRouter, etc.), **supply that provider's credentials into these existing `SCALEMAX_*` variable names**.
+
+To use another provider, set `LLM_PROFILE=scalemax` and configure the base URL and API key:
+
+#### 1. Official OpenAI (GPT-4o, GPT-4o-mini)
+```dotenv
+LLM_PROFILE=scalemax
+SCALEMAX_BASE_URL=https://api.openai.com/v1
+SCALEMAX_APIKEY=sk-proj-your-openai-api-key-here
+SCALEMAX_MODEL=gpt-4o
+```
+
+#### 2. Groq (Ultra-fast Llama inference)
+```dotenv
+LLM_PROFILE=scalemax
+SCALEMAX_BASE_URL=https://api.groq.com/openai/v1
+SCALEMAX_APIKEY=gsk_your-groq-api-key-here
+SCALEMAX_MODEL=llama-3.3-70b-versatile
+```
+
+#### 3. OpenRouter (Access to Claude, Llama 3.3, Mistral, etc.)
+```dotenv
+LLM_PROFILE=scalemax
+SCALEMAX_BASE_URL=https://openrouter.ai/api/v1
+SCALEMAX_APIKEY=sk-or-v1-your-openrouter-key-here
+SCALEMAX_MODEL=meta-llama/llama-3.3-70b-instruct
+```
+
+#### 4. Local Ollama or vLLM (Self-hosted models)
+```dotenv
+LLM_PROFILE=scalemax
+SCALEMAX_BASE_URL=http://localhost:11434/v1
+SCALEMAX_APIKEY=ollama
+SCALEMAX_MODEL=llama3.1
+```
 
 ---
 
