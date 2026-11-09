@@ -50,6 +50,14 @@ export interface LimitsConfig {
   outboundConcurrency: number;
 }
 
+export interface TranslationConfig {
+  provider: string;
+  model: string;
+  mode: string;
+  speakerGender: 'Male' | 'Female';
+  timeoutS: number;
+}
+
 export interface AppConfig {
   port: number;
   env: string;
@@ -59,11 +67,14 @@ export interface AppConfig {
   sarvamApiKey?: string;
   geminiApiKey?: string;
   scalemaxApiKey?: string;
+  scalemaxGptApiKey?: string;
   scalemaxBaseUrl?: string;
   geminiReasoningEffort?: string;
+  architecture: 'en_pivot' | 'codemix';
   llm: LlmConfig;
   stt: SttConfig;
   tts: TtsConfig;
+  translation: TranslationConfig;
   language: LanguageConfig;
   vad: VadConfig;
   history: HistoryConfig;
@@ -71,6 +82,7 @@ export interface AppConfig {
 }
 
 const DEFAULT_CONFIG_JSON = {
+  architecture: 'codemix' as const,
   llm: {
     profile: 'sarvam_105b_conv',
     temperature: 0.3,
@@ -91,6 +103,13 @@ const DEFAULT_CONFIG_JSON = {
     speakerEn: 'ishita',
     pace: 1.0,
     timeoutS: 8
+  },
+  translation: {
+    provider: 'sarvam',
+    model: 'mayura:v1',
+    mode: 'modern-colloquial',
+    speakerGender: 'Female' as const,
+    timeoutS: 10
   },
   language: {
     teluguRatioTe: 0.35,
@@ -154,7 +173,8 @@ export function loadConfig(): AppConfig {
 
   const sarvamApiKey = process.env.SARVAM_API_KEY || '';
   const geminiApiKey = process.env.GEMINI_API_KEY || '';
-  const scalemaxApiKey = process.env.SCALEMAX_APIKEY || process.env.SCALEMAX_API_KEY || '';
+  const scalemaxGptApiKey = process.env.SCALEMAX_APIKEY_gptmodels || process.env.SCALEMAX_APIKEY_GPT || process.env.SCALEMAX_APIKEY || process.env.SCALEMAX_API_KEY || '';
+  const scalemaxApiKey = process.env.SCALEMAX_APIKEY || process.env.SCALEMAX_API_KEY || scalemaxGptApiKey || '';
   const scalemaxBaseUrl = process.env.SCALEMAX_BASE_URL || 'https://api.scalemax.pro/v1';
   const geminiReasoningEffort = process.env.GEMINI_REASONING_EFFORT || process.env.SCALEMAX_THINKING_LEVEL || 'low';
 
@@ -167,8 +187,10 @@ export function loadConfig(): AppConfig {
     sarvamApiKey,
     geminiApiKey,
     scalemaxApiKey,
+    scalemaxGptApiKey,
     scalemaxBaseUrl,
     geminiReasoningEffort,
+    architecture: (process.env.ARCHITECTURE_MODE as any) || fileConfig.architecture || 'codemix',
     llm: {
       profile: process.env.LLM_PROFILE || fileConfig.llm?.profile || 'sarvam_105b_conv',
       temperature: process.env.LLM_TEMPERATURE
@@ -201,6 +223,15 @@ export function loadConfig(): AppConfig {
       timeoutS: process.env.TTS_TIMEOUT_S
         ? parseInt(process.env.TTS_TIMEOUT_S, 10)
         : fileConfig.tts?.timeoutS ?? 8
+    },
+    translation: {
+      provider: process.env.TRANSLATION_PROVIDER || fileConfig.translation?.provider || 'sarvam',
+      model: process.env.TRANSLATION_MODEL || fileConfig.translation?.model || 'mayura:v1',
+      mode: process.env.TRANSLATION_MODE || fileConfig.translation?.mode || 'modern-colloquial',
+      speakerGender: (process.env.TRANSLATION_SPEAKER_GENDER as any) || fileConfig.translation?.speakerGender || 'Female',
+      timeoutS: process.env.TRANSLATION_TIMEOUT_S
+        ? parseInt(process.env.TRANSLATION_TIMEOUT_S, 10)
+        : fileConfig.translation?.timeoutS ?? 10
     },
     language: fileConfig.language || DEFAULT_CONFIG_JSON.language,
     vad: fileConfig.vad || DEFAULT_CONFIG_JSON.vad,

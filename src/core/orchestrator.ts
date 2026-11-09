@@ -10,6 +10,9 @@ import { STTAdapter } from '../adapters/stt/types';
 import { createSTTAdapter } from '../adapters/stt';
 import { TTSAdapter } from '../adapters/tts/types';
 import { createTTSAdapter } from '../adapters/tts';
+import { TranslationAdapter } from '../adapters/translation/types';
+import { createTranslationAdapter } from '../adapters/translation';
+import { config } from '../config';
 import { getCartLines, getCartTotal } from '../tools/guards';
 import { normalizeForTTS } from '../speech/normalize';
 import { splitSentences } from '../speech/sentences';
@@ -22,16 +25,19 @@ export interface TurnRequestPayload {
   audioBuffer?: Buffer;
   no_audio_reply?: boolean;
   state?: Partial<ShoppingState>;
-  messages?: Array<{ role: 'user' | 'assistant'; text: string }>;
+  messages?: Array<{ role: 'user' | 'assistant'; text: string; text_en?: string }>;
   profile?: any;
   interrupted?: { heard_sentences: number; total_sentences: number };
   settings?: {
+    architecture?: 'en_pivot' | 'codemix';
     llm_profile?: string;
     stt_provider?: string;
+    stt_mode?: string;
     tts_provider?: string;
     tts_speaker_te?: string;
     tts_speaker_en?: string;
     tts_pace?: number;
+    translation_provider?: string;
     [key: string]: any;
   };
 }
@@ -50,6 +56,7 @@ export interface TurnCallbacks extends ToolLoopCallbacks {
     cart_total: number;
     order_event?: any;
     assistant_text?: string;
+    assistant_text_en?: string;
     total_sentences?: number;
   }) => void;
   onSentence?: (event: {
@@ -89,14 +96,23 @@ export async function processTurn(
     llmAdapterOverride?: LLMAdapter;
     sttAdapterOverride?: STTAdapter;
     ttsAdapterOverride?: TTSAdapter;
+    translationAdapterOverride?: TranslationAdapter;
   } = {}
 ): Promise<{ state: ShoppingState; replyText: string }> {
   const turnStart = Date.now();
   const turnId = payload.turn_id || `turn_${Date.now()}`;
   const catalog = options.catalog || defaultCatalog;
+  const isEnPivot = payload.settings?.architecture === 'en_pivot' ||
+    (payload.settings?.architecture !== 'codemix' && (
+      config.architecture === 'en_pivot' ||
+      payload.settings?.llm_profile === 'gpt-6.1-terra' ||
+      payload.settings?.llm_profile === 'scalemax_gpt61' ||
+      payload.settings?.llm_profile === 'gpt_61_terra' ||
+      config.llm.profile === 'gpt-6.1-terra'
+    ));
 
   console.log(`\n========================================`);
-  console.log(`[Pipeline] ▶ Turn ${turnId} started`);
+  console.log(`[Pipeline] ▶ Turn ${turnId} started (arch: ${isEnPivot ? 'en_pivot' : 'codemix'})`);
   console.log(`[Pipeline] Audio: ${payload.audioBuffer ? `${payload.audioBuffer.length} bytes` : 'none'} | Input text: "${payload.text || ''}"`);
 
   try {
@@ -111,9 +127,10 @@ export async function processTurn(
     // 2. STT Transcription if audioBuffer is provided
     if (payload.audioBuffer && payload.audioBuffer.length > 0) {
       const sttAdapter = options.sttAdapterOverride || createSTTAdapter(payload.settings?.stt_provider);
-      console.log(`[Pipeline:STT] Transcribing audio with adapter: ${sttAdapter.name}...`);
+      const sttMode = payload.settings?.stt_mode || (isEnPivot ? 'translate' : config.stt.mode);
+      console.log(`[Pipeline:STT] Transcribing audio with adapter: ${sttAdapter.name} (mode: ${sttMode})...`);
       try {
-        const sttRes = await sttAdapter.transcribe(payload.audioBuffer);
+        const sttRes = await sttAdapter.transcribe(payload.audioBuffer, sttMode);
         userText = (sttRes.text || '').trim();
         sttLanguageCode = sttRes.language_code;
         sttDurationMs = sttRes.duration_ms;
@@ -167,9 +184,28 @@ export async function processTurn(
       return { state, replyText: '' };
     }
 
+    // 3b. If typed Telugu text without audio in English Pivot mode, translate to English
+    if (isEnPivot && (userLang === 'te' || userLang === 'mixed') && !payload.audioBuffer) {
+      const transAdapter = options.translationAdapterOverride || createTranslationAdapter(payload.settings?.translation_provider);
+      try {
+        console.log(`[Pipeline:TranslateInput] Translating typed Telugu input to English...`);
+        const transIn = await transAdapter.translate(userText, {
+          source_language_code: 'te-IN',
+          target_language_code: 'en-IN'
+        });
+        if (transIn.translated_text) {
+          userText = transIn.translated_text;
+          console.log(`[Pipeline:TranslateInput] ✓ Translated input: "${userText}"`);
+        }
+      } catch (err: any) {
+        console.warn(`[Pipeline:TranslateInput] ⚠ Input translation failed, proceeding with original text: ${err?.message}`);
+      }
+    }
+
     // 4. Build turn system prompt with compact CURRENT_STATE block
+    const promptMode = isEnPivot ? 'en' : (userLang === 'en' ? 'en' : 'codemix');
     const systemPrompt = buildTurnSystemPrompt(state, catalog, {
-      mode: userLang === 'en' ? 'en' : 'codemix',
+      mode: promptMode,
       userLanguage: userLang,
       profile: payload.profile,
       interrupted: payload.interrupted
@@ -181,20 +217,22 @@ export async function processTurn(
       const last20 = payload.messages.slice(-20);
       for (const m of last20) {
         if (m.role === 'user' || m.role === 'assistant') {
-          let content = (m.text || '').slice(0, 2000);
-          if (userLang === 'en') {
+          let content = (isEnPivot && (m as any).text_en ? (m as any).text_en : (m.text || '')).slice(0, 2000);
+          if (userLang === 'en' || isEnPivot) {
             content = content.replace(/[\u0C00-\u0C7F]+/g, '').trim();
           }
-          historyMessages.push({
-            role: m.role,
-            content
-          });
+          if (content) {
+            historyMessages.push({
+              role: m.role,
+              content
+            });
+          }
         }
       }
     }
 
     let currentUserText = userText;
-    if (userLang === 'en') {
+    if (userLang === 'en' || isEnPivot) {
       currentUserText = currentUserText.replace(/[\u0C00-\u0C7F]+/g, '').trim();
     }
 
@@ -204,7 +242,8 @@ export async function processTurn(
     });
 
     // 6. Run LLM tool loop
-    const adapter = options.adapterOverride || options.llmAdapterOverride || createLLMAdapter(payload.settings?.llm_profile);
+    const defaultProfile = isEnPivot ? 'gpt-6.1-terra' : config.llm.profile;
+    const adapter = options.adapterOverride || options.llmAdapterOverride || createLLMAdapter(payload.settings?.llm_profile || defaultProfile);
     console.log(`[Pipeline:LLM] Running LLM tool loop with profile: '${adapter.name}'...`);
 
     let productsEmittedThisTurn = false;
@@ -216,6 +255,7 @@ export async function processTurn(
       adapter,
       {
         catalog,
+        mode: promptMode,
         userLanguage: userLang,
         userText,
         callbacks: {
@@ -288,9 +328,27 @@ export async function processTurn(
       }
     }
 
-    // 8. Text cleanup & sentence splitting for TTS
-    const textLang = userLang === 'te' ? 'te' : 'en';
-    const normalizedReply = normalizeForTTS(loopResult.replyText, textLang);
+    // 8. Output translation & sentence splitting for TTS
+    let displayReplyText = loopResult.replyText;
+    if (isEnPivot && (userLang === 'te' || userLang === 'mixed')) {
+      const transAdapter = options.translationAdapterOverride || createTranslationAdapter(payload.settings?.translation_provider);
+      try {
+        console.log(`[Pipeline:TranslateOutput] Translating assistant reply to Telugu (Mayura)...`);
+        const transOut = await transAdapter.translate(loopResult.replyText, {
+          source_language_code: 'en-IN',
+          target_language_code: 'te-IN'
+        });
+        if (transOut.translated_text) {
+          displayReplyText = transOut.translated_text;
+          console.log(`[Pipeline:TranslateOutput] ✓ Translated reply: "${displayReplyText}"`);
+        }
+      } catch (err: any) {
+        console.error(`[Pipeline:TranslateOutput] ❌ Output translation failed: ${err?.message}, continuing with English.`);
+      }
+    }
+
+    const textLang = (userLang === 'te' || userLang === 'mixed') ? 'te' : 'en';
+    const normalizedReply = normalizeForTTS(displayReplyText, textLang);
     const sentences = splitSentences(normalizedReply);
     console.log(`[Pipeline:TTS] Split text into ${sentences.length} sentences for synthesis (${textLang}):`);
     sentences.forEach((s, i) => console.log(`   [${i + 1}] "${s}"`));
@@ -306,7 +364,8 @@ export async function processTurn(
       cart_lines: cartLines,
       cart_total: cartTotal,
       order_event: orderEvent,
-      assistant_text: loopResult.replyText,
+      assistant_text: displayReplyText,
+      assistant_text_en: loopResult.replyText,
       total_sentences: sentences.length
     });
 
@@ -415,7 +474,7 @@ export async function processTurn(
     console.log(`========================================\n`);
     callbacks.onDone?.({
       turn_id: turnId,
-      assistant_text: loopResult.replyText,
+      assistant_text: displayReplyText,
       metrics: {
         stt_ms: sttDurationMs,
         llm_calls: loopResult.durationsMs.map((ms) => ({
@@ -428,7 +487,7 @@ export async function processTurn(
       warnings: []
     });
 
-    return { state, replyText: loopResult.replyText };
+    return { state, replyText: displayReplyText };
   } catch (err: any) {
     callbacks.onError?.({
       code: 'server_error',

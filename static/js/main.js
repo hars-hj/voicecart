@@ -434,6 +434,7 @@ document.addEventListener('DOMContentLoaded', async () => {
               conversation.messages.push({
                 role: 'assistant',
                 text: eventData.assistant_text,
+                text_en: eventData.assistant_text_en || eventData.assistant_text,
                 ts: new Date().toISOString(),
                 turn_id: tid
               });
@@ -484,6 +485,7 @@ document.addEventListener('DOMContentLoaded', async () => {
               conversation.messages.push({
                 role: 'assistant',
                 text: eventData.assistant_text,
+                text_en: eventData.assistant_text_en || eventData.assistant_text,
                 ts: new Date().toISOString(),
                 turn_id: tid
               });

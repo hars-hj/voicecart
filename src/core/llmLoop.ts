@@ -62,6 +62,7 @@ export async function runToolLoop(
     catalog?: Catalog;
     maxCalls?: number;
     callbacks?: ToolLoopCallbacks;
+    mode?: 'codemix' | 'en';
     userLanguage?: 'te' | 'en' | 'mixed';
     userText?: string;
   } = {}
@@ -221,7 +222,7 @@ export async function runToolLoop(
           });
         }
 
-        const isEn = (options.userLanguage || state.last_user_language) === 'en';
+        const isEn = options.mode === 'en' || (options.userLanguage || state.last_user_language) === 'en';
         const modelToolResult = isEn ? sanitizeToolResultForEnglish(res) : res;
 
         loopMessages.push({
