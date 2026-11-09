@@ -235,7 +235,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   // 6. Timer Management (Section 15 & Safety Timeout)
   function startSlowTimer() {
     clearSlowTimer();
-    const slowDelayMs = (config && config.slowTimerMs) || 17000;
+    const slowDelayMs = (config && config.slowTimerMs) || 18000;
     slowTimer = setTimeout(async () => {
       if (turnInFlight !== null) {
         const lang = conversation?.state?.last_user_language === 'te' ? 'te' : 'en';
