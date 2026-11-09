@@ -14,8 +14,6 @@ export class SettingsController {
     // Input elements
     this.paceInput = document.getElementById('setting-tts-pace');
     this.paceValEl = document.getElementById('val-tts-pace');
-    this.speakerTeSelect = document.getElementById('setting-speaker-te');
-    this.speakerEnSelect = document.getElementById('setting-speaker-en');
     this.speechThresholdInput = document.getElementById('setting-speech-thresh');
     this.speechThresholdValEl = document.getElementById('val-speech-thresh');
     this.bargeinThresholdInput = document.getElementById('setting-bargein-thresh');
@@ -96,12 +94,6 @@ export class SettingsController {
       this.paceInput.value = s.tts_pace || 1.0;
       if (this.paceValEl) this.paceValEl.textContent = `${Number(this.paceInput.value).toFixed(2)}x`;
     }
-    if (this.speakerTeSelect) {
-      this.speakerTeSelect.value = s.tts_speaker_te || 'ananya';
-    }
-    if (this.speakerEnSelect) {
-      this.speakerEnSelect.value = s.tts_speaker_en || 'meera';
-    }
     if (this.speechThresholdInput) {
       this.speechThresholdInput.value = s.speechThreshold || 0.02;
       if (this.speechThresholdValEl) this.speechThresholdValEl.textContent = Number(this.speechThresholdInput.value).toFixed(3);
@@ -117,8 +109,6 @@ export class SettingsController {
     const updated = {
       ...current,
       tts_pace: this.paceInput ? Math.max(0.75, Math.min(1.5, Number(this.paceInput.value))) : current.tts_pace,
-      tts_speaker_te: this.speakerTeSelect ? this.speakerTeSelect.value : current.tts_speaker_te,
-      tts_speaker_en: this.speakerEnSelect ? this.speakerEnSelect.value : current.tts_speaker_en,
       speechThreshold: this.speechThresholdInput ? Number(this.speechThresholdInput.value) : current.speechThreshold,
       bargeinThreshold: this.bargeinThresholdInput ? Number(this.bargeinThresholdInput.value) : current.bargeinThreshold
     };

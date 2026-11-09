@@ -229,20 +229,6 @@
             <input type="range" id="setting-tts-pace" min="0.8" max="1.4" step="0.05" value="1.0">
           </div>
           <div class="setting-group">
-            <label for="setting-speaker-te">Telugu Speaker Voice:</label>
-            <select id="setting-speaker-te">
-              <option value="ananya">Ananya (Default)</option>
-              <option value="meera">Meera</option>
-            </select>
-          </div>
-          <div class="setting-group">
-            <label for="setting-speaker-en">English Speaker Voice:</label>
-            <select id="setting-speaker-en">
-              <option value="meera">Meera (Default)</option>
-              <option value="ananya">Ananya</option>
-            </select>
-          </div>
-          <div class="setting-group">
             <label for="setting-speech-thresh">VAD Speech Threshold (<span id="val-speech-thresh">0.020</span>):</label>
             <input type="range" id="setting-speech-thresh" min="0.01" max="0.08" step="0.005" value="0.02">
           </div>
@@ -257,7 +243,10 @@
           </div>
         </div>
         <div class="modal-footer">
-          <button id="btn-save-settings" class="btn primary-btn">Save Settings</button>
+          <button id="btn-save-settings" class="btn btn-capsule">
+            <span>💾</span>
+            <span>Save Settings</span>
+          </button>
         </div>
       </div>
     </div>
