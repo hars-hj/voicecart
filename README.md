@@ -140,8 +140,8 @@ The backend enforces a deterministic event order over `POST /api/turn`:
 
 ### 1. Clone & Install
 ```bash
-git clone https://github.com/your-username/voice-shopping-assistant.git
-cd voice-shopping-assistant
+git clone https://github.com/hars-hj/voicebot.git
+cd voicebot
 npm install
 ```
 
