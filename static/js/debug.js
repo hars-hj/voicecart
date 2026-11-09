@@ -20,6 +20,7 @@ export class DebugManager {
 
     this.isOpen = false;
     this.sessionTurns = [];
+    this.turnsMap = new Map();
     this.currentTurnLog = null;
     this.vadData = {
       liveRms: 0,
@@ -77,32 +78,43 @@ export class DebugManager {
   }
 
   startTurn(turnId, userText = '') {
-    this.currentTurnLog = {
-      turn_id: turnId,
-      timestamp: new Date().toISOString(),
-      user_text: userText,
-      assistant_text: '',
-      user_language: 'en',
-      tools: [],
-      state_snapshot: null,
-      metrics: {},
-      sentences: []
-    };
+    let turnLog = this.turnsMap.get(turnId);
+    if (!turnLog) {
+      turnLog = {
+        turn_id: turnId,
+        timestamp: new Date().toISOString(),
+        user_text: userText,
+        assistant_text: '',
+        user_language: 'en',
+        tools: [],
+        state_snapshot: null,
+        metrics: {},
+        sentences: []
+      };
+      this.turnsMap.set(turnId, turnLog);
+    } else {
+      if (userText) turnLog.user_text = userText;
+    }
+    this.currentTurnLog = turnLog;
   }
 
-  recordTranscript(text, userLanguage) {
-    if (this.currentTurnLog) {
-      if (!this.currentTurnLog.user_text) {
-        this.currentTurnLog.user_text = text;
+  recordTranscript(text, userLanguage, turnId) {
+    const tid = turnId || this.currentTurnLog?.turn_id;
+    const turnLog = (tid ? this.turnsMap.get(tid) : null) || this.currentTurnLog;
+    if (turnLog) {
+      if (!turnLog.user_text && text) {
+        turnLog.user_text = text;
       }
-      this.currentTurnLog.user_language = userLanguage || 'en';
+      turnLog.user_language = userLanguage || 'en';
       if (this.isOpen) this.render();
     }
   }
 
-  recordTool(toolEvent) {
-    if (this.currentTurnLog && toolEvent) {
-      this.currentTurnLog.tools.push({
+  recordTool(toolEvent, turnId) {
+    const tid = turnId || toolEvent?.turn_id || this.currentTurnLog?.turn_id;
+    const turnLog = (tid ? this.turnsMap.get(tid) : null) || this.currentTurnLog;
+    if (turnLog && toolEvent) {
+      turnLog.tools.push({
         name: toolEvent.name,
         args_summary: toolEvent.args_summary,
         ok: toolEvent.ok,
@@ -112,16 +124,50 @@ export class DebugManager {
     }
   }
 
-  recordState(state) {
-    if (this.currentTurnLog && state) {
-      this.currentTurnLog.state_snapshot = JSON.parse(JSON.stringify(state));
+  recordState(stateEventOrState, turnId) {
+    const tid = turnId || stateEventOrState?.turn_id || this.currentTurnLog?.turn_id;
+    let turnLog = (tid ? this.turnsMap.get(tid) : null) || this.currentTurnLog;
+    if (!turnLog && tid) {
+      turnLog = {
+        turn_id: tid,
+        timestamp: new Date().toISOString(),
+        user_text: '',
+        assistant_text: '',
+        user_language: 'en',
+        tools: [],
+        state_snapshot: null,
+        metrics: {},
+        sentences: []
+      };
+      this.turnsMap.set(tid, turnLog);
+    }
+
+    if (turnLog) {
+      const stateObj = stateEventOrState?.state || stateEventOrState;
+      if (stateObj) {
+        turnLog.state_snapshot = JSON.parse(JSON.stringify(stateObj));
+      }
+      if (stateEventOrState?.assistant_text) {
+        turnLog.assistant_text = stateEventOrState.assistant_text;
+      }
+      if (stateObj?.last_user_language) {
+        turnLog.user_language = stateObj.last_user_language;
+      }
+
+      // Requirement 4: The session log entry for a turn must be written from the state event data
+      // plus done when it arrives (so it is never missing)
+      if (!this.sessionTurns.some(t => t.turn_id === turnLog.turn_id)) {
+        this.sessionTurns.push(turnLog);
+      }
       if (this.isOpen) this.render();
     }
   }
 
-  recordSentence(sentenceEvent) {
-    if (this.currentTurnLog && sentenceEvent) {
-      this.currentTurnLog.sentences.push({
+  recordSentence(sentenceEvent, turnId) {
+    const tid = turnId || sentenceEvent?.turn_id || this.currentTurnLog?.turn_id;
+    const turnLog = (tid ? this.turnsMap.get(tid) : null) || this.currentTurnLog;
+    if (turnLog && sentenceEvent) {
+      turnLog.sentences.push({
         index: sentenceEvent.index,
         text: sentenceEvent.text,
         normalized_text: sentenceEvent.normalized_text || sentenceEvent.text,
@@ -132,13 +178,21 @@ export class DebugManager {
     }
   }
 
-  finishTurn(doneEvent) {
-    if (this.currentTurnLog) {
+  finishTurn(doneEvent, turnId) {
+    const tid = turnId || doneEvent?.turn_id || this.currentTurnLog?.turn_id;
+    const turnLog = (tid ? this.turnsMap.get(tid) : null) || this.currentTurnLog;
+    if (turnLog) {
       if (doneEvent) {
-        this.currentTurnLog.assistant_text = doneEvent.assistant_text || '';
-        this.currentTurnLog.metrics = doneEvent.metrics || {};
+        if (doneEvent.assistant_text) {
+          turnLog.assistant_text = doneEvent.assistant_text;
+        }
+        if (doneEvent.metrics) {
+          turnLog.metrics = doneEvent.metrics;
+        }
       }
-      this.sessionTurns.push(this.currentTurnLog);
+      if (!this.sessionTurns.some(t => t.turn_id === turnLog.turn_id)) {
+        this.sessionTurns.push(turnLog);
+      }
       if (this.isOpen) this.render();
     }
   }

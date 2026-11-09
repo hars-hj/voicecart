@@ -44,10 +44,13 @@ export interface TurnCallbacks extends ToolLoopCallbacks {
     stt_language_code?: string;
   }) => void;
   onState?: (event: {
+    turn_id?: string;
     state: ShoppingState;
     cart_lines: CartLine[];
     cart_total: number;
     order_event?: any;
+    assistant_text?: string;
+    total_sentences?: number;
   }) => void;
   onSentence?: (event: {
     index: number;
@@ -235,24 +238,27 @@ export async function processTurn(
       }
     }
 
-    // 8. Emit complete state event BEFORE any sentence events (Section 4 & 6.2)
-    const cartLines = getCartLines(state.cart, catalog);
-    const cartTotal = getCartTotal(state.cart, catalog);
-    console.log(`[Pipeline:State] Emitting state (Cart items: ${Object.keys(state.cart).length}, total: ₹${cartTotal}, budget: ₹${state.budget})`);
-
-    callbacks.onState?.({
-      state,
-      cart_lines: cartLines,
-      cart_total: cartTotal,
-      order_event: orderEvent
-    });
-
-    // 9. Text cleanup & sentence splitting for TTS
+    // 8. Text cleanup & sentence splitting for TTS
     const textLang = userLang === 'te' ? 'te' : 'en';
     const normalizedReply = normalizeForTTS(loopResult.replyText, textLang);
     const sentences = splitSentences(normalizedReply);
     console.log(`[Pipeline:TTS] Split text into ${sentences.length} sentences for synthesis (${textLang}):`);
     sentences.forEach((s, i) => console.log(`   [${i + 1}] "${s}"`));
+
+    // 9. Emit complete state event BEFORE any sentence events (Section 4 & 6.2)
+    const cartLines = getCartLines(state.cart, catalog);
+    const cartTotal = getCartTotal(state.cart, catalog);
+    console.log(`[Pipeline:State] Emitting state (Cart items: ${Object.keys(state.cart).length}, total: ₹${cartTotal}, budget: ₹${state.budget})`);
+
+    callbacks.onState?.({
+      turn_id: turnId,
+      state,
+      cart_lines: cartLines,
+      cart_total: cartTotal,
+      order_event: orderEvent,
+      assistant_text: loopResult.replyText,
+      total_sentences: sentences.length
+    });
 
     let ttsFirstMs = 0;
 

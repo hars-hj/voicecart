@@ -40,6 +40,8 @@ document.addEventListener('DOMContentLoaded', async () => {
   let activeGeneratingTurnId = null; // turn_id of turn currently receiving assistant reply/sentences
   const turnQueue = []; // Rule 3: FIFO queue (max 3 items)
   let turnSafetyTimer = null; // Rule 1: 40-second safety timeout
+  const recordedAssistantTurns = new Set();
+  const turnTotalSentences = new Map();
   let lastInterruptionStats = null;
   let lastFullAssistantText = ''; // Stored to restore if false barge-in occurs
   let slowTimer = null;
@@ -171,6 +173,9 @@ document.addEventListener('DOMContentLoaded', async () => {
       if (Array.isArray(conversation.messages)) {
         for (const msg of conversation.messages) {
           ui.addTranscriptMessage(msg.role, msg.text, false);
+          if (msg.role === 'assistant' && msg.turn_id) {
+            recordedAssistantTurns.add(msg.turn_id);
+          }
         }
       }
       // Restore cart & budget in UI
@@ -333,6 +338,7 @@ document.addEventListener('DOMContentLoaded', async () => {
       ui.addTranscriptMessage('user', text);
       conversation.messages.push({ role: 'user', text, ts: new Date().toISOString() });
       saveConversation(conversation);
+      console.log(`history length (${conversation.messages.length})`);
     }
 
     debug.startTurn(turnId, text || '');
@@ -356,13 +362,6 @@ document.addEventListener('DOMContentLoaded', async () => {
         const tid = eventTurnId || eventData?.turn_id || turnId;
         const tidSeq = turnSeqMap.get(tid) || 0;
 
-        // A turn's events are ignored as stale only after a NEWER turn's transcript event
-        // with non-empty text has arrived, never merely because a newer turn was sent.
-        if (latestValidTurnSeq > 0 && tidSeq < latestValidTurnSeq) {
-          console.log(`event dropped as stale (${tid}, ${eventName}, superseded by newer turn ${latestValidTurnId})`);
-          return;
-        }
-
         console.log(`[Browser:SSE] ◀ ${eventName}:`, eventData);
         switch (eventName) {
           case 'transcript': {
@@ -382,8 +381,9 @@ document.addEventListener('DOMContentLoaded', async () => {
               ui.addTranscriptMessage('user', eventData.text);
               conversation.messages.push({ role: 'user', text: eventData.text, ts: new Date().toISOString() });
               saveConversation(conversation);
+              console.log(`history length (${conversation.messages.length})`);
             }
-            debug.recordTranscript(eventData?.text, eventData?.user_language);
+            debug.recordTranscript(eventData?.text, eventData?.user_language, tid);
             break;
           }
 
@@ -394,7 +394,7 @@ document.addEventListener('DOMContentLoaded', async () => {
             break;
 
           case 'tool':
-            debug.recordTool(eventData);
+            debug.recordTool(eventData, tid);
             break;
 
           case 'products':
@@ -404,6 +404,9 @@ document.addEventListener('DOMContentLoaded', async () => {
             break;
 
           case 'state':
+            if (eventData?.total_sentences !== undefined) {
+              turnTotalSentences.set(tid, eventData.total_sentences);
+            }
             if (eventData?.state) {
               if (eventData.state.last_user_language) {
                 ui.setLanguage(eventData.state.last_user_language);
@@ -421,8 +424,25 @@ document.addEventListener('DOMContentLoaded', async () => {
               // Update storage and customer profile
               updateProfileFromState(eventData.state);
               saveConversation(conversation);
-              debug.recordState(eventData.state);
             }
+
+            // Append assistant message to stored history exactly once per turn_id, show in chat, save to storage
+            if (eventData?.assistant_text && !recordedAssistantTurns.has(tid)) {
+              recordedAssistantTurns.add(tid);
+              ui.addTranscriptMessage('assistant', eventData.assistant_text);
+              conversation.messages.push({
+                role: 'assistant',
+                text: eventData.assistant_text,
+                ts: new Date().toISOString(),
+                turn_id: tid
+              });
+              saveConversation(conversation);
+              console.log(`assistant text stored (${tid})`);
+              console.log(`history length (${conversation.messages.length})`);
+            }
+
+            // Write session log entry from state event data (never missing)
+            debug.recordState(eventData, tid);
 
             // Rule 1: Clear lock ONLY when the state event for that turn is applied and saved to storage
             if (turnInFlight === turnId) {
@@ -430,25 +450,47 @@ document.addEventListener('DOMContentLoaded', async () => {
             }
             break;
 
-          case 'sentence':
+          case 'sentence': {
             clearSlowTimer();
-            debug.recordSentence(eventData);
-            if (eventData?.audio_b64) {
+            debug.recordSentence(eventData, tid);
+
+            const isNewerTranscript = latestValidTurnSeq > 0 && tidSeq < latestValidTurnSeq;
+            const isUserSpeaking = Boolean(audioController && (audioController.isRecording || audioController.isTapToTalk));
+
+            if (isNewerTranscript || isUserSpeaking) {
+              console.log(`stale audio skipped (${tid})`);
+              const totalS = turnTotalSentences.get(tid) || 1;
+              lastInterruptionStats = {
+                heard_sentences: 0,
+                total_sentences: totalS,
+                heard_text: ''
+              };
+            } else if (eventData?.audio_b64) {
               playbackQueue.enqueue(eventData);
             }
             break;
+          }
 
           case 'done':
             clearSlowTimer();
             if (activeGeneratingTurnId === turnId) {
               activeGeneratingTurnId = null;
             }
-            if (eventData?.assistant_text) {
+            // Idempotent: sentence and done events must not add text again if already added on state
+            if (eventData?.assistant_text && !recordedAssistantTurns.has(tid)) {
+              recordedAssistantTurns.add(tid);
               ui.addTranscriptMessage('assistant', eventData.assistant_text);
-              conversation.messages.push({ role: 'assistant', text: eventData.assistant_text, ts: new Date().toISOString() });
+              conversation.messages.push({
+                role: 'assistant',
+                text: eventData.assistant_text,
+                ts: new Date().toISOString(),
+                turn_id: tid
+              });
               saveConversation(conversation);
+              console.log(`assistant text stored (${tid})`);
+              console.log(`history length (${conversation.messages.length})`);
             }
-            debug.finishTurn(eventData);
+            debug.finishTurn(eventData, tid);
             ui.setVoiceState('listening');
             break;
 
@@ -548,6 +590,8 @@ document.addEventListener('DOMContentLoaded', async () => {
     activeGeneratingTurnId = null;
     turnSeqMap.clear();
     turnQueue.length = 0;
+    recordedAssistantTurns.clear();
+    turnTotalSentences.clear();
     playbackQueue.stop();
     clearConversation();
     ui.clearTranscript();
@@ -573,6 +617,8 @@ document.addEventListener('DOMContentLoaded', async () => {
     activeGeneratingTurnId = null;
     turnSeqMap.clear();
     turnQueue.length = 0;
+    recordedAssistantTurns.clear();
+    turnTotalSentences.clear();
     playbackQueue.stop();
     audioController.destroy();
     clearAllData();
