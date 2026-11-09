@@ -1,0 +1,234 @@
+import { describe, it, expect, beforeEach } from 'vitest';
+import { Catalog, defaultCatalog, parsePackMetric } from '../../src/tools/catalog';
+import {
+  addToCart,
+  updateQuantity,
+  removeFromCart,
+  replaceCartItem
+} from '../../src/tools/cart';
+import { executeTool } from '../../src/tools/registry';
+import { ShoppingState } from '../../src/types';
+
+describe('Shopping Quantity Architecture & Pack Parsing (tests/unit/cartQuantity.test.ts)', () => {
+  let catalog: Catalog;
+  let state: ShoppingState;
+
+  beforeEach(() => {
+    catalog = defaultCatalog;
+    state = {
+      cart: {},
+      budget: null,
+      preferences: {},
+      instructions: [],
+      last_shown: [],
+      pending_order: null,
+      order_placed: false,
+      order_total: null,
+      turn_index: 1,
+      guard_hits: 0,
+      last_user_language: 'en'
+    };
+  });
+
+  describe('parsePackMetric', () => {
+    it('correctly parses volume units (ml, l)', () => {
+      const ml = parsePackMetric('500 ml packet');
+      expect(ml).not.toBeNull();
+      expect(ml?.magnitude).toBe(500);
+      expect(ml?.unit).toBe('ml');
+      expect(ml?.normalized_base).toBe(500);
+      expect(ml?.dimension).toBe('volume');
+
+      const l = parsePackMetric('1 L packet');
+      expect(l).not.toBeNull();
+      expect(l?.magnitude).toBe(1);
+      expect(l?.unit).toBe('l');
+      expect(l?.normalized_base).toBe(1000);
+      expect(l?.dimension).toBe('volume');
+
+      const pouch = parsePackMetric('5 L tin');
+      expect(pouch?.magnitude).toBe(5);
+      expect(pouch?.unit).toBe('l');
+      expect(pouch?.normalized_base).toBe(5000);
+    });
+
+    it('correctly parses mass units (kg, g, loose)', () => {
+      const kg = parsePackMetric('5 kg bag');
+      expect(kg?.magnitude).toBe(5);
+      expect(kg?.unit).toBe('kg');
+      expect(kg?.normalized_base).toBe(5000);
+      expect(kg?.dimension).toBe('mass');
+
+      const g = parsePackMetric('500 g');
+      expect(g?.magnitude).toBe(500);
+      expect(g?.unit).toBe('g');
+      expect(g?.normalized_base).toBe(500);
+      expect(g?.dimension).toBe('mass');
+
+      const loose = parsePackMetric('loose per kg');
+      expect(loose?.magnitude).toBe(1);
+      expect(loose?.unit).toBe('kg');
+      expect(loose?.normalized_base).toBe(1000);
+      expect(loose?.dimension).toBe('mass');
+    });
+
+    it('correctly parses piece count units', () => {
+      const piece = parsePackMetric('1 piece');
+      expect(piece?.magnitude).toBe(1);
+      expect(piece?.unit).toBe('piece');
+      expect(piece?.dimension).toBe('count');
+    });
+
+    it('returns null for empty or unrecognized pack strings', () => {
+      expect(parsePackMetric('')).toBeNull();
+      expect(parsePackMetric('mystery box')).toBeNull();
+    });
+  });
+
+  describe('replaceCartItem', () => {
+    it('atomically substitutes P013 (500 ml) for P014 (1 L) preventing duplicate accumulation', () => {
+      // Step 1: User has 1 packet of P013 (₹27) in cart
+      addToCart(state, catalog, 'P013', 1);
+      expect(state.cart['P013']).toBe(1);
+      expect(state.cart['P014']).toBeUndefined();
+
+      // Step 2: User says "Change that to the 1-litre pack"
+      const res = replaceCartItem(state, catalog, 'P013', 'P014', 1);
+      expect(res.status).toBe('success');
+      expect(res.replaced_product_id).toBe('P013');
+      expect(res.product_id).toBe('P014');
+      expect(res.quantity).toBe(1);
+      expect(res.cart_total_inr).toBe(68);
+
+      // Verify state: P013 is completely gone, only P014 is present
+      expect(state.cart['P013']).toBeUndefined();
+      expect(state.cart['P014']).toBe(1);
+      expect(state.last_cart_action).toEqual({
+        action: 'replace',
+        product_id: 'P014',
+        previous_product_id: 'P013',
+        quantity: 1,
+        timestamp: expect.any(Number)
+      });
+    });
+
+    it('falls back to state.last_cart_action if old_product_id is missing or ambiguous', () => {
+      addToCart(state, catalog, 'P013', 1);
+      expect(state.last_cart_action?.product_id).toBe('P013');
+
+      // Call replace with empty old ID, relying on fallback
+      const res = replaceCartItem(state, catalog, '', 'P014', 1);
+      expect(res.status).toBe('success');
+      expect(res.replaced_product_id).toBe('P013');
+      expect(state.cart['P013']).toBeUndefined();
+      expect(state.cart['P014']).toBe(1);
+    });
+
+    it('enforces budget guard on positive price deltas', () => {
+      state.budget = 50; // budget is ₹50
+      addToCart(state, catalog, 'P013', 1); // P013 is ₹27 -> remaining is ₹23
+      expect(state.cart['P013']).toBe(1);
+
+      // Replacing P013 (₹27) with P014 (₹68) increases total to ₹68 (net delta +₹41 > remaining ₹23)
+      const resBlocked = replaceCartItem(state, catalog, 'P013', 'P014', 1, false);
+      expect(resBlocked.status).toBe('error');
+      expect(resBlocked.error_code).toBe('over_budget');
+      // Verify cart was not modified
+      expect(state.cart['P013']).toBe(1);
+      expect(state.cart['P014']).toBeUndefined();
+
+      // With confirm_over_budget = true, the substitution succeeds
+      const resAllowed = replaceCartItem(state, catalog, 'P013', 'P014', 1, true);
+      expect(resAllowed.status).toBe('success');
+      expect(state.cart['P013']).toBeUndefined();
+      expect(state.cart['P014']).toBe(1);
+    });
+
+    it('rejects fractional quantities on non-fractional replacement products', () => {
+      addToCart(state, catalog, 'P013', 1);
+      const res = replaceCartItem(state, catalog, 'P013', 'P014', 0.5);
+      expect(res.status).toBe('error');
+      expect(res.message).toContain('fractional quantities like 0.5 are not permitted');
+      expect(state.cart['P013']).toBe(1);
+    });
+
+    it('rejects out of stock replacement products', () => {
+      addToCart(state, catalog, 'P005', 1); // Toor Dal (in stock)
+      // P008 is Chana Dal (OUT OF STOCK)
+      const res = replaceCartItem(state, catalog, 'P005', 'P008', 1);
+      expect(res.status).toBe('error');
+      expect(res.message).toContain('OUT OF STOCK');
+      expect(state.cart['P005']).toBe(1);
+    });
+
+    it('refreshes pending order when substitution occurs', () => {
+      addToCart(state, catalog, 'P013', 1);
+      executeTool(state, 'request_order_confirmation', {}, catalog);
+      expect(state.pending_order).not.toBeNull();
+      const origHash = state.pending_order?.cart_hash;
+
+      // Replace P013 with P014
+      const res = replaceCartItem(state, catalog, 'P013', 'P014', 1);
+      expect(res.status).toBe('success');
+      expect(res.pending_order_updated).toMatchObject({ total: 68, items: 1 });
+      expect(state.pending_order?.cart_hash).not.toBe(origHash);
+      expect(state.pending_order?.refreshed_by_cart_change).toBe(true);
+    });
+  });
+
+  describe('state.last_cart_action tracking across all cart tools', () => {
+    it('records add action on addToCart', () => {
+      addToCart(state, catalog, 'P001', 2);
+      expect(state.last_cart_action).toMatchObject({
+        action: 'add',
+        product_id: 'P001',
+        quantity: 2
+      });
+    });
+
+    it('records update and remove actions on updateQuantity', () => {
+      addToCart(state, catalog, 'P001', 1);
+      updateQuantity(state, catalog, 'P001', 3);
+      expect(state.last_cart_action).toMatchObject({
+        action: 'update',
+        product_id: 'P001',
+        quantity: 3
+      });
+
+      updateQuantity(state, catalog, 'P001', 0);
+      expect(state.last_cart_action).toMatchObject({
+        action: 'remove',
+        product_id: 'P001',
+        quantity: 0
+      });
+    });
+
+    it('records remove action on removeFromCart', () => {
+      addToCart(state, catalog, 'P001', 1);
+      removeFromCart(state, catalog, 'P001');
+      expect(state.last_cart_action).toMatchObject({
+        action: 'remove',
+        product_id: 'P001',
+        quantity: 0
+      });
+    });
+
+    it('executes replace_cart_item through central executeTool dispatcher', () => {
+      addToCart(state, catalog, 'P013', 1);
+      const res = executeTool(
+        state,
+        'replace_cart_item',
+        {
+          old_product_id: 'P013',
+          new_product_id: 'P014',
+          quantity: 1
+        },
+        catalog
+      );
+
+      expect(res.status).toBe('success');
+      expect(state.cart['P013']).toBeUndefined();
+      expect(state.cart['P014']).toBe(1);
+    });
+  });
+});

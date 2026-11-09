@@ -84,6 +84,10 @@ export function buildCurrentStateDict(
     user_language: options.userLanguage || state.last_user_language || 'en'
   };
 
+  if (state.last_cart_action) {
+    stateDict.last_cart_action = state.last_cart_action;
+  }
+
   // Compact profile inclusion (Section 7.3)
   if (options.profile) {
     const compactProfile: Record<string, any> = {};

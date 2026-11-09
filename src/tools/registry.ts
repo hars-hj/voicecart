@@ -4,6 +4,7 @@ import {
   addToCart,
   updateQuantity,
   removeFromCart,
+  replaceCartItem,
   viewCart,
   compareProducts
 } from './cart';
@@ -115,6 +116,32 @@ export const TOOL_DEFINITIONS = [
         }
       },
       required: ['product_id']
+    }
+  },
+  {
+    name: 'replace_cart_item',
+    description: 'Substitute or replace an item in the cart with another item (e.g. changing pack sizes or switching brands). Atomically removes the old item and adds the new item.',
+    parameters: {
+      type: 'object',
+      properties: {
+        old_product_id: {
+          type: 'string',
+          description: 'Catalog product ID currently in cart to replace (e.g. "P013")'
+        },
+        new_product_id: {
+          type: 'string',
+          description: 'Catalog product ID of the replacement item (e.g. "P014")'
+        },
+        quantity: {
+          type: 'number',
+          description: 'Quantity of the new replacement item (e.g. 1 or 2)'
+        },
+        confirm_over_budget: {
+          type: 'boolean',
+          description: 'Set to true only if customer explicitly authorized exceeding their stated budget'
+        }
+      },
+      required: ['old_product_id', 'new_product_id', 'quantity']
     }
   },
   {
@@ -263,6 +290,19 @@ export function executeTool(
 
       case 'remove_from_cart': {
         return removeFromCart(state, catalog, args.product_id);
+      }
+
+      case 'replace_cart_item': {
+        const oldPid = args.old_product_id || args.replace_product_id || args.old_id;
+        const newPid = args.new_product_id || args.product_id || args.new_id;
+        return replaceCartItem(
+          state,
+          catalog,
+          oldPid,
+          newPid,
+          args.quantity,
+          args.confirm_over_budget === true
+        );
       }
 
       case 'view_cart': {

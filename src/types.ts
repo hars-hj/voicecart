@@ -50,6 +50,14 @@ export interface LastShownItem {
   price?: number;
 }
 
+export interface CartActionPointer {
+  action: 'add' | 'update' | 'replace' | 'remove';
+  product_id: string;
+  previous_product_id?: string;
+  quantity?: number;
+  timestamp?: number;
+}
+
 export interface ShoppingState {
   cart: Record<string, number>; // product_id -> quantity
   budget: number | null;
@@ -63,6 +71,7 @@ export interface ShoppingState {
   confirmation_turn_index?: number | null;
   guard_hits: number;
   last_user_language?: 'te' | 'en' | 'mixed';
+  last_cart_action?: CartActionPointer;
 }
 
 export interface ToolResult {

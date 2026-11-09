@@ -8,6 +8,98 @@ import {
   stripTeluguInflection
 } from '../util/telugu';
 
+export interface ParsedPackMetric {
+  magnitude: number;
+  unit: 'ml' | 'l' | 'g' | 'kg' | 'piece' | 'unknown';
+  normalized_base: number; // in ml for volume, in g for mass, in pieces for count
+  dimension: 'volume' | 'mass' | 'count' | 'unknown';
+}
+
+export function parsePackMetric(packString: string): ParsedPackMetric | null {
+  const pack = (packString || '').toLowerCase().trim();
+  if (!pack) return null;
+
+  // Match ml (millilitres) before L
+  const mMl = pack.match(/(\d+(?:\.\d+)?)\s*ml\b/);
+  if (mMl) {
+    const mag = parseFloat(mMl[1]);
+    if (mag > 0) {
+      return {
+        magnitude: mag,
+        unit: 'ml',
+        normalized_base: mag,
+        dimension: 'volume'
+      };
+    }
+  }
+
+  // Match L (litres)
+  const mL = pack.match(/(\d+(?:\.\d+)?)\s*l\b/);
+  if (mL) {
+    const mag = parseFloat(mL[1]);
+    if (mag > 0) {
+      return {
+        magnitude: mag,
+        unit: 'l',
+        normalized_base: mag * 1000, // in ml
+        dimension: 'volume'
+      };
+    }
+  }
+
+  // Match kg
+  const mKg = pack.match(/(\d+(?:\.\d+)?)\s*kg\b/);
+  if (mKg) {
+    const mag = parseFloat(mKg[1]);
+    if (mag > 0) {
+      return {
+        magnitude: mag,
+        unit: 'kg',
+        normalized_base: mag * 1000, // in g
+        dimension: 'mass'
+      };
+    }
+  }
+
+  // Match g (grams)
+  const mG = pack.match(/(\d+(?:\.\d+)?)\s*g\b/);
+  if (mG) {
+    const mag = parseFloat(mG[1]);
+    if (mag > 0) {
+      return {
+        magnitude: mag,
+        unit: 'g',
+        normalized_base: mag,
+        dimension: 'mass'
+      };
+    }
+  }
+
+  // Loose per kg
+  if (pack.includes('per kg') || pack.includes('loose')) {
+    return {
+      magnitude: 1,
+      unit: 'kg',
+      normalized_base: 1000,
+      dimension: 'mass'
+    };
+  }
+
+  // Piece / egg
+  if (pack.includes('piece') || pack.includes('per piece')) {
+    const mPiece = pack.match(/(\d+)\s*piece/);
+    const mag = mPiece ? parseInt(mPiece[1], 10) : 1;
+    return {
+      magnitude: mag,
+      unit: 'piece',
+      normalized_base: mag,
+      dimension: 'count'
+    };
+  }
+
+  return null;
+}
+
 export const GENERIC_ALIASES = new Set([
   'పప్పు', 'దాల్', 'dal', 'pappu',
   'నూనె', 'ఆయిల్', 'oil', 'nune',

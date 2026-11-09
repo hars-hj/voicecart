@@ -65,6 +65,12 @@ export function addToCart(
 
   // Update cart
   state.cart[prod.id] = Math.round(((state.cart[prod.id] || 0) + qty) * 1e6) / 1e6;
+  state.last_cart_action = {
+    action: 'add',
+    product_id: prod.id,
+    quantity: qty,
+    timestamp: Date.now()
+  };
 
   // Pending-order refresh check
   const refresh = handlePendingOrderRefresh(state, catalog);
@@ -134,6 +140,12 @@ export function updateQuantity(
   } else {
     state.cart[prod.id] = Math.round(qty * 1e6) / 1e6;
   }
+  state.last_cart_action = {
+    action: qty === 0 ? 'remove' : 'update',
+    product_id: prod.id,
+    quantity: qty,
+    timestamp: Date.now()
+  };
 
   const refresh = handlePendingOrderRefresh(state, catalog);
   const cartTotal = getCartTotal(state.cart, catalog);
@@ -182,12 +194,138 @@ export function removeFromCart(
   }
 
   delete state.cart[pid];
+  state.last_cart_action = {
+    action: 'remove',
+    product_id: pid,
+    quantity: 0,
+    timestamp: Date.now()
+  };
   const refresh = handlePendingOrderRefresh(state, catalog);
   const cartTotal = getCartTotal(state.cart, catalog);
 
   const res: ToolResult = {
     status: 'success',
     removed_product_id: pid,
+    cart_total_inr: cartTotal
+  };
+
+  if (refresh) {
+    res.pending_order_updated = refresh;
+  }
+
+  return res;
+}
+
+export function replaceCartItem(
+  state: ShoppingState,
+  catalog: Catalog,
+  oldProductId: string,
+  newProductId: string,
+  rawQuantity: number | string,
+  confirmOverBudget = false
+): ToolResult {
+  const oldPid = String(oldProductId || '').trim();
+  const newPid = String(newProductId || '').trim();
+  const qtyStr = convertTeluguDigits(String(rawQuantity));
+  const newQty = parseFloat(qtyStr);
+
+  if (isNaN(newQty) || newQty <= 0) {
+    return {
+      status: 'error',
+      message: `Invalid quantity '${rawQuantity}'. Quantity must be greater than 0.`
+    };
+  }
+
+  // Find old product
+  let oldProd = catalog.getById(oldPid);
+  if (!oldProd) {
+    const searchRes = catalog.search(oldPid, { limit: 1 });
+    if (searchRes.products.length > 0) {
+      oldProd = searchRes.products[0];
+    }
+  }
+
+  // Check if old product is in cart; if oldPid wasn't found or isn't in cart, try state.last_cart_action as fallback
+  let actualOldId = oldProd ? oldProd.id : oldPid;
+  if (state.cart[actualOldId] === undefined) {
+    if (state.last_cart_action && state.cart[state.last_cart_action.product_id] !== undefined) {
+      actualOldId = state.last_cart_action.product_id;
+      oldProd = catalog.getById(actualOldId);
+    } else {
+      return {
+        status: 'error',
+        message: `Product '${oldPid}' is not currently in the cart.`
+      };
+    }
+  }
+
+  // Find new product
+  let newProd = catalog.getById(newPid);
+  if (!newProd) {
+    const searchRes = catalog.search(newPid, { limit: 1 });
+    if (searchRes.products.length > 0) {
+      newProd = searchRes.products[0];
+    } else {
+      return {
+        status: 'error',
+        message: `Unknown product ID '${newPid}'.`
+      };
+    }
+  }
+
+  if (!newProd.in_stock) {
+    return {
+      status: 'error',
+      message: `Product '${newProd.name}' (${newProd.id}) is OUT OF STOCK.`,
+      in_stock: false
+    };
+  }
+
+  // Fractional check on new product
+  if (!newProd.fractional && !Number.isInteger(newQty)) {
+    return {
+      status: 'error',
+      message: `Product '${newProd.name}' is sold by pack only; fractional quantities like ${newQty} are not permitted.`
+    };
+  }
+
+  const oldQty = state.cart[actualOldId] || 0;
+  const oldPrice = oldProd ? oldProd.price_inr : 0;
+  const oldTotal = Math.round(oldPrice * oldQty * 100) / 100;
+  const newTotal = Math.round(newProd.price_inr * newQty * 100) / 100;
+  const netDelta = Math.round((newTotal - oldTotal) * 100) / 100;
+
+  if (netDelta > 0) {
+    const budgetCheck = checkBudgetGuard(state, netDelta, catalog, confirmOverBudget);
+    if (budgetCheck.overBudget) {
+      return budgetCheck.error;
+    }
+  }
+
+  // Atomic swap: remove old item, add new item
+  delete state.cart[actualOldId];
+  state.cart[newProd.id] = Math.round(newQty * 1e6) / 1e6;
+
+  state.last_cart_action = {
+    action: 'replace',
+    product_id: newProd.id,
+    previous_product_id: actualOldId,
+    quantity: newQty,
+    timestamp: Date.now()
+  };
+
+  const refresh = handlePendingOrderRefresh(state, catalog);
+  const cartTotal = getCartTotal(state.cart, catalog);
+
+  const res: ToolResult = {
+    status: 'success',
+    replaced_product_id: actualOldId,
+    replaced_name: oldProd ? oldProd.name : actualOldId,
+    product_id: newProd.id,
+    name: newProd.name,
+    name_te: newProd.name_te,
+    quantity: newQty,
+    line_total_inr: newTotal,
     cart_total_inr: cartTotal
   };
 

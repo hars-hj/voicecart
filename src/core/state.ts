@@ -114,5 +114,19 @@ export function recomputeState(
     base.confirmation_turn_index = null;
   }
 
+  // 7. Last cart action preservation
+  if (rawState.last_cart_action && typeof rawState.last_cart_action === 'object') {
+    const act = rawState.last_cart_action;
+    if (['add', 'update', 'replace', 'remove'].includes(act.action) && typeof act.product_id === 'string') {
+      base.last_cart_action = {
+        action: act.action as any,
+        product_id: act.product_id,
+        previous_product_id: typeof act.previous_product_id === 'string' ? act.previous_product_id : undefined,
+        quantity: typeof act.quantity === 'number' ? act.quantity : undefined,
+        timestamp: typeof act.timestamp === 'number' ? act.timestamp : undefined
+      };
+    }
+  }
+
   return base;
 }
