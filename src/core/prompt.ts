@@ -52,9 +52,25 @@ export function buildCurrentStateDict(
   catalog: Catalog = defaultCatalog,
   options: PromptOptions = {}
 ): Record<string, any> {
+  const isEn = (options.userLanguage || state.last_user_language || options.mode) === 'en';
   const cartTotal = getCartTotal(state.cart, catalog);
   const remainingBudget = getRemainingBudget(state.budget, cartTotal);
-  const cartLines = getCartLines(state.cart, catalog);
+  let cartLines = getCartLines(state.cart, catalog);
+
+  if (isEn) {
+    cartLines = cartLines.map((line) => {
+      const { name_te, ...rest } = line;
+      return rest as any;
+    });
+  }
+
+  let lastShown = state.last_shown || [];
+  if (isEn) {
+    lastShown = lastShown.map((item) => {
+      const { name_te, ...rest } = item;
+      return rest as any;
+    });
+  }
 
   const stateDict: Record<string, any> = {
     cart: cartLines,
@@ -63,7 +79,7 @@ export function buildCurrentStateDict(
     remaining_budget: remainingBudget,
     preferences: state.preferences || {},
     instructions: state.instructions || [],
-    last_shown: state.last_shown || [],
+    last_shown: lastShown,
     pending_order: state.pending_order,
     user_language: options.userLanguage || state.last_user_language || 'en'
   };
@@ -77,7 +93,19 @@ export function buildCurrentStateDict(
     if (options.profile.liked_brands?.length) compactProfile.liked_brands = options.profile.liked_brands;
     if (options.profile.disliked_brands?.length) compactProfile.disliked_brands = options.profile.disliked_brands;
     if (options.profile.past_orders?.length) {
-      compactProfile.past_orders = options.profile.past_orders.slice(-3);
+      compactProfile.past_orders = options.profile.past_orders.slice(-3).map((po: any) => {
+        if (!isEn || !Array.isArray(po.items)) return po;
+        return {
+          ...po,
+          items: po.items.map((it: any) => {
+            if (typeof it === 'object' && it !== null) {
+              const { name_te, aliases, aliases_te, ...rest } = it;
+              return rest;
+            }
+            return it;
+          })
+        };
+      });
     }
     if (Object.keys(compactProfile).length > 0) {
       stateDict.profile = compactProfile;
@@ -100,8 +128,10 @@ export function buildTurnSystemPrompt(
   catalog: Catalog = defaultCatalog,
   options: PromptOptions = {}
 ): string {
-  const basePrompt = options.customBasePrompt || loadBaseSystemPrompt(options.mode || 'codemix');
-  const stateDict = buildCurrentStateDict(state, catalog, options);
+  const isEn = (options.userLanguage || state.last_user_language || options.mode) === 'en';
+  const mode = options.mode || (isEn ? 'en' : 'codemix');
+  const basePrompt = options.customBasePrompt || loadBaseSystemPrompt(mode);
+  const stateDict = buildCurrentStateDict(state, catalog, { ...options, mode, userLanguage: options.userLanguage || (isEn ? 'en' : undefined) });
   const compactJson = JSON.stringify(stateDict);
 
   return `${basePrompt}\n\nCURRENT_STATE: ${compactJson}`;

@@ -13,6 +13,7 @@ import { createTTSAdapter } from '../adapters/tts';
 import { getCartLines, getCartTotal } from '../tools/guards';
 import { normalizeForTTS } from '../speech/normalize';
 import { splitSentences } from '../speech/sentences';
+import { computeScriptLetterRatios } from '../util/telugu';
 
 export interface TurnRequestPayload {
   session_id?: string;
@@ -165,6 +166,7 @@ export async function processTurn(
 
     // 4. Build turn system prompt with compact CURRENT_STATE block
     const systemPrompt = buildTurnSystemPrompt(state, catalog, {
+      mode: userLang === 'en' ? 'en' : 'codemix',
       userLanguage: userLang,
       profile: payload.profile,
       interrupted: payload.interrupted
@@ -176,17 +178,26 @@ export async function processTurn(
       const last20 = payload.messages.slice(-20);
       for (const m of last20) {
         if (m.role === 'user' || m.role === 'assistant') {
+          let content = (m.text || '').slice(0, 2000);
+          if (userLang === 'en') {
+            content = content.replace(/[\u0C00-\u0C7F]+/g, '').trim();
+          }
           historyMessages.push({
             role: m.role,
-            content: (m.text || '').slice(0, 2000)
+            content
           });
         }
       }
     }
 
+    let currentUserText = userText;
+    if (userLang === 'en') {
+      currentUserText = currentUserText.replace(/[\u0C00-\u0C7F]+/g, '').trim();
+    }
+
     historyMessages.push({
       role: 'user',
-      content: userText
+      content: currentUserText
     });
 
     // 6. Run LLM tool loop
@@ -200,6 +211,7 @@ export async function processTurn(
       adapter,
       {
         catalog,
+        userLanguage: userLang,
         callbacks: {
           onTool: (t) => {
            console.log(`[Pipeline:Tool] Executed '${t.name}' -> ${t.ok ? 'success' : 'failed'}`);
@@ -248,7 +260,24 @@ export async function processTurn(
       // Offline / tests mode without TTS
       for (let i = 0; i < sentences.length; i++) {
         const sText = sentences[i];
-        const sLang = classifySentenceLanguage(sText);
+        const sLang: 'te' | 'en' = userLang === 'en' ? 'en' : classifySentenceLanguage(sText);
+        const langCode: 'te-IN' | 'en-IN' = userLang === 'en' ? 'en-IN' : (sLang === 'te' ? 'te-IN' : 'en-IN');
+        const speaker = userLang === 'en'
+          ? (payload.settings?.tts_speaker_en || 'meera')
+          : (sLang === 'te' ? (payload.settings?.tts_speaker_te || 'ananya') : (payload.settings?.tts_speaker_en || 'meera'));
+
+        if (process.env.DEBUG_LLM_INPUT === '1') {
+          const { teluguRatio } = computeScriptLetterRatios(sText);
+          console.log(JSON.stringify({
+            debug_type: 'tts_sentence',
+            sentence_index: i,
+            text: sText,
+            telugu_script_ratio: teluguRatio,
+            language_code: langCode,
+            speaker: speaker
+          }));
+        }
+
         callbacks.onSentence?.({
           index: i,
           text: sText,
@@ -263,12 +292,26 @@ export async function processTurn(
       const ttsAdapter = options.ttsAdapterOverride || createTTSAdapter(payload.settings?.tts_provider);
 
       const synthPromises = sentences.map(async (sentenceText, idx) => {
-        const sLang = classifySentenceLanguage(sentenceText);
+        const sLang: 'te' | 'en' = userLang === 'en' ? 'en' : classifySentenceLanguage(sentenceText);
         const normalizedSentence = normalizeForTTS(sentenceText, sLang);
-        const langCode: 'te-IN' | 'en-IN' = sLang === 'te' ? 'te-IN' : 'en-IN';
-        const speaker = sLang === 'te' ? payload.settings?.tts_speaker_te : payload.settings?.tts_speaker_en;
+        const langCode: 'te-IN' | 'en-IN' = userLang === 'en' ? 'en-IN' : (sLang === 'te' ? 'te-IN' : 'en-IN');
+        const speaker = userLang === 'en'
+          ? (payload.settings?.tts_speaker_en || 'meera')
+          : (sLang === 'te' ? (payload.settings?.tts_speaker_te || 'ananya') : (payload.settings?.tts_speaker_en || 'meera'));
         const pace = payload.settings?.tts_pace;
         const t0 = Date.now();
+
+        if (process.env.DEBUG_LLM_INPUT === '1') {
+          const { teluguRatio } = computeScriptLetterRatios(sentenceText);
+          console.log(JSON.stringify({
+            debug_type: 'tts_sentence',
+            sentence_index: idx,
+            text: sentenceText,
+            telugu_script_ratio: teluguRatio,
+            language_code: langCode,
+            speaker: speaker
+          }));
+        }
 
         let audioB64 = '';
         try {

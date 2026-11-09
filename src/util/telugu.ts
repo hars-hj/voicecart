@@ -137,6 +137,37 @@ export function classifyReplyLanguage(text: string): 'te' | 'en' | 'mixed' {
 }
 
 /**
+ * Computes exact Telugu-script and Roman-letter ratios for a given text.
+ */
+export function computeScriptLetterRatios(text: string): {
+  teluguRatio: number;
+  romanRatio: number;
+  teluguLetters: number;
+  romanLetters: number;
+} {
+  if (!text) {
+    return { teluguRatio: 0, romanRatio: 0, teluguLetters: 0, romanLetters: 0 };
+  }
+  const normalized = normalizeText(text);
+  let teluguLetters = 0;
+  let romanLetters = 0;
+
+  for (const ch of normalized) {
+    if (isTeluguLetter(ch)) {
+      teluguLetters++;
+    } else if (isLatinLetter(ch)) {
+      romanLetters++;
+    }
+  }
+
+  const totalLetters = teluguLetters + romanLetters;
+  const teluguRatio = totalLetters > 0 ? Number((teluguLetters / totalLetters).toFixed(4)) : 0;
+  const romanRatio = totalLetters > 0 ? Number((romanLetters / totalLetters).toFixed(4)) : 0;
+
+  return { teluguRatio, romanRatio, teluguLetters, romanLetters };
+}
+
+/**
  * Extracts character n-grams from a string with whitespace removed.
  */
 export function getCharNgrams(s: string, n: number): Set<string> {

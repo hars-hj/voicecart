@@ -100,6 +100,7 @@ document.addEventListener('DOMContentLoaded', async () => {
       }
     },
     onMisfire: (durationMs) => {
+      console.log(`clip dropped (misfire: ${durationMs ?? 0}ms)`);
       console.log(`[VAD ${new Date().toISOString()}] Segment dropped (misfire) | speechDuration: ${durationMs ?? 0}ms | botIsSpeaking: ${playbackQueue.isPlaying}`);
       console.log('[Browser:VAD] ↩ Misfire (< 250ms), restoring volume...');
       if (playbackQueue.isPlaying) {
@@ -110,6 +111,7 @@ document.addEventListener('DOMContentLoaded', async () => {
       const speechDur = meta.speechDurationMs ?? (wavBlob ? Math.round(wavBlob.size / 32) : 0);
       const totalLen = meta.totalClipLengthMs ?? (wavBlob ? Math.round(wavBlob.size / 32) : 0);
       const botSpeaking = meta.botSpeakingWhenStarted ?? playbackQueue.isPlaying;
+      console.log('clip sent');
       console.log(`[VAD ${new Date().toISOString()}] Clip sent | speech duration: ${speechDur}ms | total clip length: ${totalLen}ms | bot was speaking when speech started: ${botSpeaking}`);
       console.log(`[Browser:VAD] 🎙 Speech ended! Recorded WAV blob: ${wavBlob.size} bytes. Initiating turn...`);
       handleUtterance({ audioBlob: wavBlob });
@@ -173,6 +175,9 @@ document.addEventListener('DOMContentLoaded', async () => {
       }
       // Restore cart & budget in UI
       if (conversation.state) {
+        if (conversation.state.last_user_language) {
+          ui.setLanguage(conversation.state.last_user_language);
+        }
         const lines = [];
         if (conversation.state.cart) {
           for (const [id, qty] of Object.entries(conversation.state.cart)) {
@@ -183,7 +188,8 @@ document.addEventListener('DOMContentLoaded', async () => {
           lines,
           conversation.state.order_total || 0,
           conversation.state.budget,
-          null
+          null,
+          conversation.state.last_user_language
         );
         ui.setPendingOrder(conversation.state.pending_order);
       }
@@ -285,6 +291,7 @@ document.addEventListener('DOMContentLoaded', async () => {
       // Turn currently in flight: put in FIFO queue (max 3 items, drop oldest beyond that)
       if (turnQueue.length >= 3) {
         const dropped = turnQueue.shift();
+        console.log('clip dropped (queue full: max 3 items)');
         console.log(`[Browser:Turn] Queue full (max 3 items), dropped oldest queued turn (${dropped.id})`);
       }
       const queueItem = {
@@ -359,6 +366,9 @@ document.addEventListener('DOMContentLoaded', async () => {
         console.log(`[Browser:SSE] ◀ ${eventName}:`, eventData);
         switch (eventName) {
           case 'transcript': {
+            if (eventData?.user_language) {
+              ui.setLanguage(eventData.user_language);
+            }
             const transcriptText = eventData?.text ? eventData.text.trim() : '';
             if (transcriptText.length > 0) {
               const thisSeq = turnSeqMap.get(tid) || 0;
@@ -395,12 +405,16 @@ document.addEventListener('DOMContentLoaded', async () => {
 
           case 'state':
             if (eventData?.state) {
+              if (eventData.state.last_user_language) {
+                ui.setLanguage(eventData.state.last_user_language);
+              }
               conversation.state = eventData.state;
               ui.updateCart(
                 eventData.cart_lines || [],
                 eventData.cart_total || 0,
                 eventData.state.budget,
-                eventData.state.budget !== null ? eventData.state.budget - (eventData.cart_total || 0) : null
+                eventData.state.budget !== null ? eventData.state.budget - (eventData.cart_total || 0) : null,
+                eventData.state.last_user_language
               );
               ui.setPendingOrder(eventData.state.pending_order);
 
@@ -537,7 +551,9 @@ document.addEventListener('DOMContentLoaded', async () => {
     playbackQueue.stop();
     clearConversation();
     ui.clearTranscript();
+    ui.setLanguage('en');
     ui.updateCart([], 0, null, null);
+    ui.renderProductCards([]);
     ui.setPendingOrder(null);
     initSession();
     const profile = getProfile();

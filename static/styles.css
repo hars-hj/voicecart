@@ -390,6 +390,18 @@ body {
   font-family: var(--font-telugu), var(--font-family);
 }
 
+.product-title-primary {
+  display: block;
+}
+
+.product-title-secondary {
+  display: block;
+  font-size: 0.75rem;
+  color: var(--text-muted);
+  font-weight: 400;
+  margin-top: 0.15rem;
+}
+
 .product-meta {
   display: flex;
   justify-content: space-between;
@@ -592,6 +604,18 @@ body {
   flex: 1;
   font-weight: 500;
   font-family: var(--font-telugu), var(--font-family);
+}
+
+.item-name-primary {
+  display: block;
+}
+
+.item-name-secondary {
+  display: block;
+  font-size: 0.72rem;
+  color: var(--text-muted);
+  font-weight: 400;
+  margin-top: 0.1rem;
 }
 
 .item-qty {

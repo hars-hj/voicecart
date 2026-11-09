@@ -277,6 +277,7 @@ export class AudioController {
     this.speechConfirmed = false;
     this.speechSamples = [];
     this.prerollBuffer = [];
+    console.log('mode switched (auto)');
   }
 
   stopListening() {
@@ -287,6 +288,8 @@ export class AudioController {
   }
 
   startTapToTalk() {
+    console.log('mode switched (held)');
+    console.log('held recording started');
     this.isTapToTalk = true;
     this.isListening = true;
     this.isRecording = true;
@@ -304,18 +307,29 @@ export class AudioController {
 
   stopTapToTalk() {
     if (!this.isTapToTalk) return null;
+    const durationMs = Date.now() - this.speechStartTimestamp;
+    const wasHeld = this.isTapToTalk;
     this.isTapToTalk = false;
-    this.isListening = false;
     this.isRecording = false;
-    const speechDuration = Date.now() - this.speechStartTimestamp;
 
-    if (speechDuration < this.minUtteranceMs) {
-      console.log(`[VAD ${new Date().toISOString()}] Segment dropped (misfire) | speechDuration: ${speechDuration}ms < min: ${this.minUtteranceMs}ms | botIsSpeaking: ${this.botIsSpeaking}`);
-      this._discardUtterance(speechDuration);
+    if (this.speechSamples.length === 0) {
+      console.log('clip dropped (empty samples)');
+      console.log(`held recording ended (${durationMs}, 0)`);
+      this.startListening();
       return null;
     }
 
-    return this._finalizeUtterance(speechDuration);
+    // A held clip with missing or zero duration must not be dropped.
+    // Auto VAD minimum speech duration misfire checks do not apply to explicit held recordings.
+    const speechDuration = Math.max(0, durationMs);
+    const wavBlob = this._finalizeUtterance(speechDuration, wasHeld);
+    const byteSize = wavBlob ? wavBlob.size : 0;
+    console.log(`held recording ended (${durationMs}, ${byteSize})`);
+
+    // Switch back to auto mode: restart VAD listening
+    this.startListening();
+
+    return wavBlob;
   }
 
   _handleAudioProcess(e) {
@@ -413,6 +427,7 @@ export class AudioController {
       if (elapsedSinceStart >= this.maxUtteranceS * 1000) {
         console.log('Hard utterance cap reached (25s), flushing.');
         if (actualSpeechDuration < this.minUtteranceMs) {
+          console.log(`clip dropped (hard cap misfire: ${actualSpeechDuration}ms < ${this.minUtteranceMs}ms)`);
           console.log(`[VAD ${new Date().toISOString()}] Segment dropped (misfire) | speechDuration: ${actualSpeechDuration}ms < min: ${this.minUtteranceMs}ms | botIsSpeaking: ${this.botIsSpeaking}`);
           this._discardUtterance(actualSpeechDuration);
         } else {
@@ -425,6 +440,7 @@ export class AudioController {
       if (silenceDuration >= this.endSilenceMs) {
         if (!this.speechConfirmed || actualSpeechDuration < this.minUtteranceMs) {
           // Misfire: actual speech shorter than minSpeechMs (250 ms) - DROP and DO NOT SEND
+          console.log(`clip dropped (misfire: ${actualSpeechDuration}ms < ${this.minUtteranceMs}ms)`);
           console.log(`[VAD ${new Date().toISOString()}] Segment dropped (misfire) | speechDuration: ${actualSpeechDuration}ms < min: ${this.minUtteranceMs}ms | botIsSpeaking: ${this.botIsSpeaking}`);
           this._discardUtterance(actualSpeechDuration);
         } else {
@@ -445,11 +461,14 @@ export class AudioController {
     }
   }
 
-  _finalizeUtterance(detectedSpeechDuration = null) {
+  _finalizeUtterance(detectedSpeechDuration = null, wasTapToTalk = false) {
     this.isRecording = false;
     this.speechConfirmed = false;
 
-    if (this.speechSamples.length === 0) return null;
+    if (this.speechSamples.length === 0) {
+      console.log('clip dropped (empty samples)');
+      return null;
+    }
 
     const floatSamples = new Float32Array(this.speechSamples);
     this.speechSamples = [];
@@ -457,13 +476,18 @@ export class AudioController {
 
     const totalClipLengthMs = Math.round((floatSamples.length / this.sampleRate) * 1000);
     // User formula: speech duration (clip length minus pre-roll minus end silence)
-    const endSilenceDeduction = this.isTapToTalk ? 0 : this.endSilenceMs;
-    const computedSpeechDuration = Math.max(0, totalClipLengthMs - this.prerollMs - endSilenceDeduction);
-    const speechDurationMs = computedSpeechDuration > 0 ? computedSpeechDuration : (detectedSpeechDuration || 0);
+    const isHeld = wasTapToTalk || this.isTapToTalk;
+    const endSilenceDeduction = isHeld ? 0 : this.endSilenceMs;
+    const prerollDeduction = isHeld ? 0 : this.prerollMs;
+    const computedSpeechDuration = Math.max(0, totalClipLengthMs - prerollDeduction - endSilenceDeduction);
+    const speechDurationMs = computedSpeechDuration > 0
+      ? computedSpeechDuration
+      : (detectedSpeechDuration !== null && detectedSpeechDuration !== undefined ? detectedSpeechDuration : totalClipLengthMs);
 
     const botSpeakingWhenStarted = Boolean(this.botSpeakingAtSpeechStart);
     this.lastClipDurationMs = totalClipLengthMs;
 
+    console.log('clip sent');
     // Requirement 4: For every clip that IS sent, log:
     // speech duration (clip length minus pre-roll minus end silence), total clip length, and whether the bot was speaking when speech started
     console.log(`[VAD ${new Date().toISOString()}] Clip sent | speech duration: ${speechDurationMs}ms | total clip length: ${totalClipLengthMs}ms | bot was speaking when speech started: ${botSpeakingWhenStarted}`);

@@ -1,8 +1,22 @@
 // static/js/ui.js
 // DOM rendering for Transcript, Cart, Product Cards, Budget Bar, and Status (Section 5.7)
 
+function escapeHtml(str) {
+  if (!str) return '';
+  return String(str)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
 export class UIController {
   constructor() {
+    this.currentLanguage = 'en';
+    this._lastCartArgs = null;
+    this._lastProducts = null;
+
     // Top & Status
     this.statusBadge = document.getElementById('service-status');
     this.statusText = document.getElementById('status-text');
@@ -145,6 +159,27 @@ export class UIController {
     }
   }
 
+  setLanguage(lang) {
+    if (lang === 'en' || lang === 'te' || lang === 'mixed') {
+      const changed = this.currentLanguage !== lang;
+      this.currentLanguage = lang;
+      if (changed) {
+        if (this._lastCartArgs) {
+          this.updateCart(
+            this._lastCartArgs[0],
+            this._lastCartArgs[1],
+            this._lastCartArgs[2],
+            this._lastCartArgs[3],
+            lang
+          );
+        }
+        if (this._lastProducts) {
+          this.renderProductCards(this._lastProducts, lang);
+        }
+      }
+    }
+  }
+
   showAppView() {
     if (this.setupView) this.setupView.classList.add('hidden');
     if (this.mainAppView) this.mainAppView.classList.remove('hidden');
@@ -236,7 +271,8 @@ export class UIController {
   /**
    * Renders the cart lines, totals, and budget progress.
    */
-  updateCart(cartLines = [], cartTotal = 0, budget = null, remainingBudget = null) {
+  updateCart(cartLines = [], cartTotal = 0, budget = null, remainingBudget = null, language = this.currentLanguage) {
+    this._lastCartArgs = [cartLines, cartTotal, budget, remainingBudget, language];
     if (!this.cartLinesContainer || !this.cartTotalEl) return;
 
     this.cartLinesContainer.innerHTML = '';
@@ -248,13 +284,38 @@ export class UIController {
       if (this.cartEmptyState) this.cartEmptyState.classList.add('hidden');
       this.cartTotalEl.textContent = `₹${Number(cartTotal).toFixed(2)}`;
 
+      const isEn = language === 'en';
+
       for (const line of cartLines) {
         const itemEl = document.createElement('div');
         itemEl.className = 'cart-line-item';
 
         const nameSpan = document.createElement('span');
         nameSpan.className = 'item-name';
-        nameSpan.textContent = line.name_te || line.name;
+
+        if (isEn) {
+          // "en": show the English name only. A cart line must never be Telugu-only in an English conversation.
+          nameSpan.textContent = line.name || line.product_id || line.id || '';
+        } else {
+          // "te" or "mixed": show the Telugu name first, with the English name in smaller text.
+          const teName = line.name_te;
+          const enName = line.name;
+
+          if (teName && enName && teName !== enName) {
+            nameSpan.textContent = '';
+            const teSpan = document.createElement('span');
+            teSpan.className = 'item-name-primary';
+            teSpan.textContent = teName;
+            nameSpan.appendChild(teSpan);
+
+            const enSmall = document.createElement('small');
+            enSmall.className = 'item-name-secondary';
+            enSmall.textContent = enName;
+            nameSpan.appendChild(enSmall);
+          } else {
+            nameSpan.textContent = teName || enName || line.product_id || line.id || '';
+          }
+        }
 
         const qtySpan = document.createElement('span');
         qtySpan.className = 'item-qty';
@@ -312,7 +373,8 @@ export class UIController {
   /**
    * Renders product cards from a products SSE event.
    */
-  renderProductCards(items = []) {
+  renderProductCards(items = [], language = this.currentLanguage) {
+    this._lastProducts = items;
     if (!this.productsSection || !this.productsContainer) return;
 
     if (!items || items.length === 0) {
@@ -332,11 +394,36 @@ export class UIController {
       'gifts': '🎁'
     };
 
+    const isEn = language === 'en';
+
     for (const item of items) {
       const card = document.createElement('div');
       card.className = `product-card ${item.in_stock ? '' : 'out-of-stock'}`;
 
       const icon = categoryIcons[item.category] || '📦';
+
+      let titleHtml = '';
+      if (isEn) {
+        // "en": show the English name only.
+        const enName = item.name || item.id || '';
+        titleHtml = `<h4 class="product-title" title="${escapeHtml(enName)}">${escapeHtml(enName)}</h4>`;
+      } else {
+        // "te" or "mixed": show the Telugu name first, with the English name in smaller text.
+        const teName = item.name_te;
+        const enName = item.name;
+
+        if (teName && enName && teName !== enName) {
+          titleHtml = `
+            <h4 class="product-title" title="${escapeHtml(enName)}">
+              <span class="product-title-primary">${escapeHtml(teName)}</span>
+              <small class="product-title-secondary">${escapeHtml(enName)}</small>
+            </h4>
+          `;
+        } else {
+          const displayTitle = teName || enName || item.id || '';
+          titleHtml = `<h4 class="product-title" title="${escapeHtml(enName || displayTitle)}">${escapeHtml(displayTitle)}</h4>`;
+        }
+      }
 
       card.innerHTML = `
         <div class="card-header">
@@ -346,10 +433,10 @@ export class UIController {
           </span>
         </div>
         <div class="card-body">
-          <h4 class="product-title" title="${item.name}">${item.name_te || item.name}</h4>
+          ${titleHtml}
           <div class="product-meta">
-            <span class="product-brand">${item.brand || ''}</span>
-            <span class="product-pack">${item.pack || ''}</span>
+            <span class="product-brand">${escapeHtml(item.brand || '')}</span>
+            <span class="product-pack">${escapeHtml(item.pack || '')}</span>
           </div>
           <div class="product-pricing">
             <span class="product-price">₹${item.price_inr}</span>

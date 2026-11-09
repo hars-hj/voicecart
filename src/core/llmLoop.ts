@@ -2,6 +2,7 @@ import { ShoppingState, ToolResult } from '../types';
 import { Catalog, defaultCatalog } from '../tools/catalog';
 import { TOOL_DEFINITIONS, executeTool } from '../tools/registry';
 import { LLMAdapter, ChatMessage, LLMStreamEvent } from '../adapters/llm/types';
+import { computeScriptLetterRatios } from '../util/telugu';
 
 export interface ToolLoopCallbacks {
   onTool?: (event: { name: string; args_summary: string; ok: boolean; ms: number }) => void;
@@ -31,6 +32,27 @@ export function hasToolSyntaxLeak(text: string): boolean {
   return TOOL_SYNTAX_LEAK_PATTERNS.some((pattern) => pattern.test(text));
 }
 
+/**
+ * Strips name_te, aliases, and aliases_te from tool results sent to the model for English conversations.
+ */
+export function sanitizeToolResultForEnglish(data: any): any {
+  if (data === null || data === undefined) return data;
+  if (Array.isArray(data)) {
+    return data.map((item) => sanitizeToolResultForEnglish(item));
+  }
+  if (typeof data === 'object') {
+    const sanitized: Record<string, any> = {};
+    for (const [key, val] of Object.entries(data)) {
+      if (key === 'name_te' || key === 'aliases' || key === 'aliases_te') {
+        continue;
+      }
+      sanitized[key] = sanitizeToolResultForEnglish(val);
+    }
+    return sanitized;
+  }
+  return data;
+}
+
 export async function runToolLoop(
   systemPrompt: string,
   historyMessages: ChatMessage[],
@@ -40,6 +62,7 @@ export async function runToolLoop(
     catalog?: Catalog;
     maxCalls?: number;
     callbacks?: ToolLoopCallbacks;
+    userLanguage?: 'te' | 'en' | 'mixed';
   } = {}
 ): Promise<ToolLoopResult> {
   const catalog = options.catalog || defaultCatalog;
@@ -86,6 +109,63 @@ export async function runToolLoop(
 
     const generatedText = textChunks.join('');
     console.log(`[LLMLoop] Iteration ${modelCallsCount} completed in ${callDuration}ms. Output: "${generatedText.slice(0, 100)}${generatedText.length > 100 ? '...' : ''}" | Tool calls: ${turnToolCalls.length}`);
+
+    if (process.env.DEBUG_LLM_INPUT === '1') {
+      let currentStateBlock: any = null;
+      const stateMatch = systemPrompt.match(/CURRENT_STATE:\s*({[\s\S]*})/);
+      if (stateMatch) {
+        try {
+          currentStateBlock = JSON.parse(stateMatch[1]);
+        } catch (_) {
+          currentStateBlock = stateMatch[1];
+        }
+      }
+      const userLanguage = options.userLanguage || currentStateBlock?.user_language || state.last_user_language || 'en';
+
+      const systemPromptLanguageLines = systemPrompt
+        .split('\n')
+        .filter((line) => /language|telugu|english|user_language/i.test(line));
+
+      const toolResultsSent = loopMessages
+        .filter((m) => m.role === 'tool')
+        .map((m) => {
+          let toolName = 'unknown_tool';
+          for (const prevMsg of loopMessages) {
+            if (prevMsg.tool_calls) {
+              const found = prevMsg.tool_calls.find((tc) => tc.id === m.tool_call_id);
+              if (found && found.function?.name) {
+                toolName = found.function.name;
+                break;
+              }
+            }
+          }
+          let parsedResult = null;
+          try {
+            parsedResult = m.content ? JSON.parse(m.content) : null;
+          } catch (_) {
+            parsedResult = m.content;
+          }
+          return {
+            tool_name: toolName,
+            tool_call_id: m.tool_call_id,
+            result: parsedResult
+          };
+        });
+
+      const { teluguRatio, romanRatio } = computeScriptLetterRatios(generatedText);
+
+      console.log(JSON.stringify({
+        debug_type: 'llm_model_call',
+        iteration: modelCallsCount,
+        user_language: userLanguage,
+        current_state: currentStateBlock,
+        system_prompt_language_lines: systemPromptLanguageLines,
+        tool_results_sent: toolResultsSent,
+        raw_reply: generatedText,
+        telugu_letter_ratio: teluguRatio,
+        roman_letter_ratio: romanRatio
+      }));
+    }
 
     // If model made tool calls, execute them and continue loop
     if (turnToolCalls.length > 0) {
@@ -135,10 +215,13 @@ export async function runToolLoop(
           });
         }
 
+        const isEn = (options.userLanguage || state.last_user_language) === 'en';
+        const modelToolResult = isEn ? sanitizeToolResultForEnglish(res) : res;
+
         loopMessages.push({
           role: 'tool',
           tool_call_id: tc.id,
-          content: JSON.stringify(res)
+          content: JSON.stringify(modelToolResult)
         });
       }
 
