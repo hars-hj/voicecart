@@ -20,7 +20,16 @@ export class ScaleMaxLLMAdapter implements LLMAdapter {
     maxTokens?: number;
   } = {}) {
     this.modelId = options.modelId || process.env.GEMINI_MODEL || process.env.SCALEMAX_MODEL || 'gemini-3.8-flash';
-    this.apiKey = (options.apiKey || process.env.SCALEMAX_APIKEY || process.env.SCALEMAX_API_KEY || '').trim();
+    const gptKey = process.env.SCALEMAX_APIKEY_gptmodels || process.env.SCALEMAX_APIKEY_GPT;
+    const isGptModel = this.modelId.toLowerCase().includes('gpt');
+    this.apiKey = (
+      options.apiKey ||
+      (isGptModel && gptKey ? gptKey : '') ||
+      process.env.SCALEMAX_APIKEY ||
+      process.env.SCALEMAX_API_KEY ||
+      gptKey ||
+      ''
+    ).trim();
     this.baseUrl = (options.baseUrl || process.env.SCALEMAX_BASE_URL || 'https://api.scalemax.pro/v1').replace(/\/+$/, '');
     this.temperature = options.temperature ?? 0.3;
     this.timeoutMs = (options.timeoutS ?? 30) * 1000;

@@ -3,7 +3,7 @@
     "profile": "sarvam_105b_conv",
     "temperature": 0.3,
     "maxCallsPerTurn": 6,
-    "timeoutS": 20
+    "timeoutS": 60
   },
   "stt": {
     "provider": "sarvam",

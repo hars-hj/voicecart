@@ -79,7 +79,10 @@ describe('DEBUG_LLM_INPUT Logging & Script Letter Ratios', () => {
         turn_id: 'test-turn-debug',
         text: 'బియ్యం కావాలి',
         state: initialState,
-        messages: []
+        messages: [],
+        settings: {
+          architecture: 'codemix'
+        }
       },
       {},
       {

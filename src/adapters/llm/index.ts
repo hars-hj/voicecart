@@ -30,6 +30,18 @@ export function createLLMAdapter(profileOverride?: string): LLMAdapter {
         timeoutS: config.llm.timeoutS
       });
 
+    case 'gpt-6.1-terra':
+    case 'gpt_61_terra':
+    case 'scalemax_gpt61':
+      return new ScaleMaxLLMAdapter({
+        modelId: 'gpt-6.1-terra',
+        apiKey: config.scalemaxGptApiKey || config.scalemaxApiKey,
+        baseUrl: config.scalemaxBaseUrl,
+        reasoningEffort: process.env.SCALEMAX_THINKING_LEVEL || 'none',
+        temperature: config.llm.temperature,
+        timeoutS: config.llm.timeoutS
+      });
+
     case 'gemini':
     case 'gemini_37_low':
     case 'gemini_36_low':

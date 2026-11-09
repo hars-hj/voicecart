@@ -186,6 +186,9 @@ export class SentencePlaybackQueue {
         if (typeof this.onBlocked === 'function') {
           this.onBlocked();
         }
+        if (typeof this.onQueueEmpty === 'function') {
+          this.onQueueEmpty();
+        }
       } else {
         console.error('[Browser:Playback] ❌ Audio play failed:', err);
         if (this.currentBlobUrl) {

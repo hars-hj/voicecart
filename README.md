@@ -4,22 +4,34 @@
 
 [![Node.js Version](https://img.shields.io/badge/node-%3E%3D20.0.0-brightgreen.svg)](https://nodejs.org/)
 [![TypeScript](https://img.shields.io/badge/typescript-5.7.3-blue.svg)](https://www.typescriptlang.org/)
-[![Vitest](https://img.shields.io/badge/tests-105%20passed-success.svg)](https://vitest.dev/)
+[![Vitest](https://img.shields.io/badge/tests-205%20passed-success.svg)](https://vitest.dev/)
 [![Deployment](https://img.shields.io/badge/deploy-Render-46E3B7.svg)](https://render.com/)
+
+📚 **Submission Documents**:
+- 🏛️ **[Technical Architecture Document](docs/ARCHITECTURE.md)** (System design, Mermaid diagrams, subsystem deep dives, latency benchmarks)
+- 🚀 **[Local Setup & Quickstart Guide](docs/LOCAL_SETUP.md)** (Prerequisites, installation, environment variables, offline mode, browser testing)
 
 ---
 
 ## Table of Contents
-1. [Overview & Capabilities](#overview--capabilities)
-2. [Architecture & Pipeline](#architecture--pipeline)
-3. [Key Engineering Decisions](#key-engineering-decisions)
-4. [Catalog & Safety Invariants](#catalog--safety-invariants)
-5. [Local Setup & Quickstart](#local-setup--quickstart)
-6. [Testing & Verification](#testing--verification)
-7. [Deployment (Render)](#deployment-render)
-8. [Observability & Debug Drawer](#observability--debug-drawer)
-9. [Evaluation Traceability](#evaluation-traceability)
+1. [Submission Deliverables](#submission-deliverables)
+2. [Overview & Capabilities](#overview--capabilities)
+3. [Architecture & Pipeline](#architecture--pipeline)
+4. [Key Engineering Decisions](#key-engineering-decisions)
+5. [Catalog & Safety Invariants](#catalog--safety-invariants)
+6. [Local Setup & Quickstart](#local-setup--quickstart)
+7. [Testing & Verification](#testing--verification)
+8. [Deployment (Render)](#deployment-render)
+9. [Observability & Debug Drawer](#observability--debug-drawer)
 10. [Repository Structure](#repository-structure)
+
+---
+
+## Submission Deliverables
+- **Live Deployment URL**: `https://voice-shopping-assistant.onrender.com` (Render Free Plan)
+- **Technical Architecture Document**: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md)
+- **Local Setup & Quickstart Guide**: [`docs/LOCAL_SETUP.md`](docs/LOCAL_SETUP.md)
+- **Demonstration Script & Guide**: [`docs/demo_guide.md`](docs/demo_guide.md)
 
 ---
 
