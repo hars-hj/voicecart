@@ -58,6 +58,9 @@ export interface AppConfig {
   configDir: string;
   sarvamApiKey?: string;
   geminiApiKey?: string;
+  scalemaxApiKey?: string;
+  scalemaxBaseUrl?: string;
+  geminiReasoningEffort?: string;
   llm: LlmConfig;
   stt: SttConfig;
   tts: TtsConfig;
@@ -151,6 +154,9 @@ export function loadConfig(): AppConfig {
 
   const sarvamApiKey = process.env.SARVAM_API_KEY || '';
   const geminiApiKey = process.env.GEMINI_API_KEY || '';
+  const scalemaxApiKey = process.env.SCALEMAX_APIKEY || process.env.SCALEMAX_API_KEY || '';
+  const scalemaxBaseUrl = process.env.SCALEMAX_BASE_URL || 'https://api.scalemax.pro/v1';
+  const geminiReasoningEffort = process.env.GEMINI_REASONING_EFFORT || process.env.SCALEMAX_THINKING_LEVEL || 'low';
 
   return {
     port,
@@ -160,6 +166,9 @@ export function loadConfig(): AppConfig {
     configDir,
     sarvamApiKey,
     geminiApiKey,
+    scalemaxApiKey,
+    scalemaxBaseUrl,
+    geminiReasoningEffort,
     llm: {
       profile: process.env.LLM_PROFILE || fileConfig.llm?.profile || 'sarvam_105b_conv',
       temperature: process.env.LLM_TEMPERATURE
