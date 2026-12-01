@@ -235,58 +235,6 @@ describe('Milestone 6 Scenario Integration Suite (tests/unit/scenarios.test.ts)'
     expect(res4.state.order_total).toBe(632);
   });
 
-  it('TL4: Mid-conversation language switching preserves cart across turns', async () => {
-    // Turn 1: Telugu turn -> Telugu reply
-    const mock1 = new MockLLMAdapter([
-      {
-        toolCalls: [{ id: 'c1', name: 'add_to_cart', args: { product_id: 'P017', quantity: 2 } }]
-      },
-      {
-        text: 'రెండు కిలోల పంచదార చేర్చాను. మొత్తం ₹96.00.'
-      }
-    ]);
-    const res1 = await processTurn(
-      { turn_id: 't-tl4-1', text: 'రెండు కిలోల పంచదార వేయండి.', no_audio_reply: true },
-      {},
-      { adapterOverride: mock1, ttsAdapterOverride: ttsMock }
-    );
-    expect(res1.state.cart['P017']).toBe(2);
-    expect(res1.state.last_user_language).toBe('te');
-
-    // Turn 2: English turn -> English reply
-    const mock2 = new MockLLMAdapter([
-      {
-        toolCalls: [{ id: 'c2', name: 'view_cart', args: {} }]
-      },
-      {
-        text: 'Your current cart total is ₹96.00 for 2 kg sugar.'
-      }
-    ]);
-    const res2 = await processTurn(
-      { turn_id: 't-tl4-2', text: "What's my total?", state: res1.state, no_audio_reply: true },
-      {},
-      { adapterOverride: mock2, ttsAdapterOverride: ttsMock }
-    );
-    expect(res2.state.cart['P017']).toBe(2);
-    expect(res2.state.last_user_language).toBe('en');
-
-    // Turn 3: Switch back to Telugu -> Telugu reply
-    const mock3 = new MockLLMAdapter([
-      {
-        toolCalls: [{ id: 'c3', name: 'add_to_cart', args: { product_id: 'P017', quantity: 1 } }]
-      },
-      {
-        text: 'ఇంకో కిలో పంచదార చేర్చాను. మొత్తం 3 కిలోలు ₹144.00.'
-      }
-    ]);
-    const res3 = await processTurn(
-      { turn_id: 't-tl4-3', text: 'ఇంకో కిలో వేయండి.', state: res2.state, no_audio_reply: true },
-      {},
-      { adapterOverride: mock3, ttsAdapterOverride: ttsMock }
-    );
-    expect(res3.state.cart['P017']).toBe(3);
-    expect(res3.state.last_user_language).toBe('te');
-  });
 
   it('TP1: Profile reorder adds exact items from profile past_orders', async () => {
     const profile = {

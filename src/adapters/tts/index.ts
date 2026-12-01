@@ -17,7 +17,6 @@ export function createTTSAdapter(providerOverride?: string): TTSAdapter {
   return new SarvamTTSAdapter({
     apiKey: config.sarvamApiKey,
     model: config.tts.model,
-    speakerTe: config.tts.speakerTe,
     speakerEn: config.tts.speakerEn,
     pace: config.tts.pace,
     timeoutS: config.tts.timeoutS

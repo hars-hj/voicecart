@@ -7,8 +7,6 @@ export interface STTResult {
 export interface STTAdapter {
   readonly name: string;
   transcribe(
-    wavBuffer: Buffer,
-    mode?: string,
-    languageHint?: string
+    wavBuffer: Buffer
   ): Promise<STTResult>;
 }

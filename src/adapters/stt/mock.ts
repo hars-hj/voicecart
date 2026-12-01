@@ -25,9 +25,7 @@ export class MockSTTAdapter implements STTAdapter {
   }
 
   public async transcribe(
-    wavBuffer: Buffer,
-    _mode = 'codemix',
-    _languageHint?: string
+    wavBuffer: Buffer
   ): Promise<STTResult> {
     const t0 = Date.now();
 
@@ -43,15 +41,15 @@ export class MockSTTAdapter implements STTAdapter {
       const item = this.scriptedTranscripts[this.index++];
       return {
         text: item.text,
-        language_code: item.language_code || 'te-IN',
+        language_code: item.language_code || 'en-IN',
         duration_ms: Date.now() - t0
       };
     }
 
     // Default fallback
     return {
-      text: 'ఒక కిలో కందిపప్పు వేయండి',
-      language_code: 'te-IN',
+      text: 'Add one kg toor dal',
+      language_code: 'en-IN',
       duration_ms: Date.now() - t0
     };
   }

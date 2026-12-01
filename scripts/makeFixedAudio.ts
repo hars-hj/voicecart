@@ -31,7 +31,7 @@ export async function generateFixedAudio(outputDir?: string): Promise<Record<str
   // Uses the SAME adapter and config (no separate settings)
   const adapter = createTTSAdapter();
 
-  console.log(`Generating fixed audio clips into ${targetDir} using model: ${config.tts.model}, speaker: ${config.tts.speakerEn}/${config.tts.speakerTe}, pace: ${config.tts.pace}`);
+  console.log(`Generating fixed audio clips into ${targetDir} using model: ${config.tts.model}, speaker: ${config.tts.speakerEn}, pace: ${config.tts.pace}`);
 
   const results: Record<string, { durationSec: number; bytes: number }> = {};
 

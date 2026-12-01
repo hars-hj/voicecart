@@ -16,7 +16,6 @@ import {
   computeCartHash,
   checkOrderGuard
 } from './guards';
-import { convertTeluguDigits } from '../util/telugu';
 
 export const TOOL_DEFINITIONS = [
   {
@@ -305,7 +304,7 @@ export function executeTool(
         const query = String(args.query || '');
         let maxPrice: number | undefined = undefined;
         if (args.max_price !== undefined && args.max_price !== null) {
-          const num = parseFloat(convertTeluguDigits(String(args.max_price)));
+          const num = parseFloat(String(args.max_price));
           if (!isNaN(num)) maxPrice = num;
         }
 
@@ -428,8 +427,7 @@ export function executeTool(
 
       case 'set_budget': {
         const rawAmount = args.amount_inr !== undefined ? args.amount_inr : (args.budget_inr !== undefined ? args.budget_inr : args.budget);
-        const amountStr = convertTeluguDigits(String(rawAmount ?? ''));
-        const amount = parseFloat(amountStr);
+        const amount = parseFloat(String(rawAmount ?? ''));
         if (isNaN(amount) || amount <= 0) {
           return {
             status: 'error',

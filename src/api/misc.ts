@@ -15,7 +15,6 @@ miscRouter.get('/api/config', (_req: Request, res: Response) => {
     slowTimerMs: 25000,
     vad: config.vad,
     voiceDefaults: {
-      speakerTe: config.tts.speakerTe,
       speakerEn: config.tts.speakerEn,
       pace: config.tts.pace
     },

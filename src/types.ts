@@ -103,7 +103,6 @@ export interface ShoppingState {
   turn_index: number;
   confirmation_turn_index?: number | null;
   guard_hits: number;
-  last_user_language?: 'te' | 'en' | 'mixed';
   last_cart_action?: CartActionPointer;
 }
 

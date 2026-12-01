@@ -90,7 +90,7 @@ describe('Turn Endpoint & SSE Stream unit tests', () => {
     mockAdapter.scriptResponse(undefined, [
       { name: 'add_to_cart', args: { product_id: 'P020', quantity: 1 } }
     ]);
-    mockAdapter.scriptResponse('మీ కార్ట్ లో గోధుమ పిండి వేశాను.');
+    mockAdapter.scriptResponse('Added whole wheat atta to your cart.');
 
     const req: any = new EventEmitter();
     req.method = 'POST';
@@ -98,7 +98,7 @@ describe('Turn Endpoint & SSE Stream unit tests', () => {
     req.headers = {};
     req.body = {
       turn_id: 'turn_test_1',
-      text: 'ఒక ప్యాకెట్ గోధుమ పిండి వేయండి',
+      text: 'Add one packet whole wheat atta',
       no_audio_reply: true
     };
 
@@ -135,7 +135,7 @@ describe('Turn Endpoint & SSE Stream unit tests', () => {
     // Verify transcript data
     const transcriptEv = events.find((e) => e.event === 'transcript')!;
     expect(transcriptEv.data.turn_id).toBe('turn_test_1');
-    expect(transcriptEv.data.user_language).toBe('te');
+    expect(transcriptEv.data.user_language).toBe('en');
 
     // Verify state data
     const stateEv = events.find((e) => e.event === 'state')!;
@@ -145,8 +145,8 @@ describe('Turn Endpoint & SSE Stream unit tests', () => {
 
     // Verify sentence data
     const sentenceEv = events.find((e) => e.event === 'sentence')!;
-    expect(sentenceEv.data.text).toBe('మీ కార్ట్ లో గోధుమ పిండి వేశాను.');
-    expect(sentenceEv.data.language).toBe('te');
+    expect(sentenceEv.data.text).toBe('Added whole wheat atta to your cart.');
+    expect(sentenceEv.data.language).toBe('en');
   });
 
   it('carries conversation state across multiple turns', async () => {

@@ -34,7 +34,7 @@ export class MockTTSAdapter implements TTSAdapter {
 
   public async synthesize(
     text: string,
-    languageCode: 'te-IN' | 'en-IN',
+    languageCode: 'en-IN' = 'en-IN',
     _speaker?: string,
     _pace = 1.0
   ): Promise<TTSResult> {

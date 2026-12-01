@@ -7,7 +7,6 @@ import {
   checkBudgetGuard,
   handlePendingOrderRefresh
 } from './guards';
-import { convertTeluguDigits } from '../util/telugu';
 
 export function addToCart(
   state: ShoppingState,
@@ -18,8 +17,7 @@ export function addToCart(
   allowFractional = false
 ): ToolResult {
   const pid = String(productId || '').trim();
-  const qtyStr = convertTeluguDigits(String(rawQuantity));
-  const qty = parseFloat(qtyStr);
+  const qty = parseFloat(String(rawQuantity));
 
   if (isNaN(qty) || qty <= 0) {
     return {
@@ -105,8 +103,7 @@ export function updateQuantity(
   rawQuantity: number | string
 ): ToolResult {
   const pid = String(productId || '').trim();
-  const qtyStr = convertTeluguDigits(String(rawQuantity));
-  const qty = parseFloat(qtyStr);
+  const qty = parseFloat(String(rawQuantity));
 
   if (isNaN(qty) || qty < 0) {
     return {
@@ -227,8 +224,7 @@ export function replaceCartItem(
 ): ToolResult {
   const oldPid = String(oldProductId || '').trim();
   const newPid = String(newProductId || '').trim();
-  const qtyStr = convertTeluguDigits(String(rawQuantity));
-  const newQty = parseFloat(qtyStr);
+  const newQty = parseFloat(String(rawQuantity));
 
   if (isNaN(newQty) || newQty <= 0) {
     return {

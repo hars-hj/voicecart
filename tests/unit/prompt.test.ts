@@ -4,16 +4,13 @@ import { buildCurrentStateDict, buildTurnSystemPrompt, loadBaseSystemPrompt } fr
 import { defaultCatalog } from '../../src/tools/catalog';
 
 describe('Prompt & CURRENT_STATE Builder unit tests', () => {
-  it('loads base system prompts correctly', () => {
-    const codemix = loadBaseSystemPrompt('codemix');
-    expect(codemix).toContain('You are a calm, professional voice shopping assistant');
-    expect(codemix).toContain('CURRENT_STATE');
-
-    const en = loadBaseSystemPrompt('en');
+  it('loads base system prompt correctly', () => {
+    const en = loadBaseSystemPrompt();
     expect(en).toContain('You are a calm, professional voice shopping assistant');
+    expect(en).toContain('CURRENT_STATE');
   });
 
-  it('builds compact CURRENT_STATE dictionary with cart, budget, and language', () => {
+  it('builds compact CURRENT_STATE dictionary with cart and budget', () => {
     const state = createInitialState();
     state.cart = { P001: 2 }; // 2x 320 = 640
     state.budget = 1000;
@@ -21,7 +18,6 @@ describe('Prompt & CURRENT_STATE Builder unit tests', () => {
     state.instructions = ['keep it brief'];
 
     const dict = buildCurrentStateDict(state, defaultCatalog, {
-      userLanguage: 'te',
       profile: {
         name: 'Ravi',
         past_orders: [
@@ -37,7 +33,6 @@ describe('Prompt & CURRENT_STATE Builder unit tests', () => {
 
     expect(dict.cart_total).toBe(640);
     expect(dict.remaining_budget).toBe(360);
-    expect(dict.user_language).toBe('te');
     expect(dict.preferences.diet).toBe('vegetarian');
     expect(dict.instructions).toContain('keep it brief');
     expect(dict.profile.name).toBe('Ravi');
@@ -47,9 +42,8 @@ describe('Prompt & CURRENT_STATE Builder unit tests', () => {
 
   it('appends compact JSON to the base prompt', () => {
     const state = createInitialState();
-    const prompt = buildTurnSystemPrompt(state, defaultCatalog, { userLanguage: 'en' });
+    const prompt = buildTurnSystemPrompt(state, defaultCatalog);
     expect(prompt).toContain('CURRENT_STATE: {');
     expect(prompt).toContain('"cart_total":0');
-    expect(prompt).toContain('"user_language":"en"');
   });
 });

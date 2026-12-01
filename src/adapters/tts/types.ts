@@ -8,7 +8,7 @@ export interface TTSAdapter {
   readonly name: string;
   synthesize(
     text: string,
-    languageCode: 'te-IN' | 'en-IN',
+    languageCode?: 'en-IN',
     speaker?: string,
     pace?: number
   ): Promise<TTSResult>;

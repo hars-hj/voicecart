@@ -17,8 +17,7 @@ export function createInitialState(): ShoppingState {
     order_total: null,
     turn_index: 0,
     confirmation_turn_index: null,
-    guard_hits: 0,
-    last_user_language: 'en'
+    guard_hits: 0
   };
 }
 
@@ -93,7 +92,6 @@ export function recomputeState(
 
   base.order_placed = Boolean(rawState.order_placed);
   base.order_total = typeof rawState.order_total === 'number' ? rawState.order_total : null;
-  base.last_user_language = rawState.last_user_language || 'en';
 
   // 6. Pending order recompute
   const activeKeys = Object.keys(cleanCart);

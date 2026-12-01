@@ -7,7 +7,6 @@
   },
   "stt": {
     "provider": "sarvam",
-    "mode": "codemix",
     "timeoutS": 10,
     "minUtteranceMs": 250,
     "maxUtteranceS": 25
@@ -15,15 +14,9 @@
   "tts": {
     "provider": "sarvam",
     "model": "bulbul:v3",
-    "speakerTe": "ishita",
     "speakerEn": "ishita",
     "pace": 1.0,
     "timeoutS": 8
-  },
-  "language": {
-    "teluguRatioTe": 0.35,
-    "teluguRatioEn": 0.05,
-    "ttsSentenceTe": 0.30
   },
   "vad": {
     "speechThreshold": 0.6,

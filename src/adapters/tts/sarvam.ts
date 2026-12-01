@@ -42,7 +42,6 @@ export class SarvamTTSAdapter implements TTSAdapter {
   private readonly apiKey: string;
   private readonly baseUrl: string;
   private readonly model: string;
-  private readonly speakerTe: string;
   private readonly speakerEn: string;
   private readonly defaultPace: number;
   private readonly timeoutMs: number;
@@ -51,7 +50,6 @@ export class SarvamTTSAdapter implements TTSAdapter {
     apiKey?: string;
     baseUrl?: string;
     model?: string;
-    speakerTe?: string;
     speakerEn?: string;
     pace?: number;
     timeoutS?: number;
@@ -59,7 +57,6 @@ export class SarvamTTSAdapter implements TTSAdapter {
     this.apiKey = (options.apiKey !== undefined ? options.apiKey : (process.env.SARVAM_API_KEY || config.sarvamApiKey || '')).trim();
     this.baseUrl = options.baseUrl || 'https://api.sarvam.ai/text-to-speech';
     this.model = options.model || config.tts.model;
-    this.speakerTe = options.speakerTe || config.tts.speakerTe;
     this.speakerEn = options.speakerEn || config.tts.speakerEn;
     this.defaultPace = options.pace ?? config.tts.pace;
     this.timeoutMs = (options.timeoutS ?? config.tts.timeoutS ?? 8) * 1000;
@@ -67,14 +64,14 @@ export class SarvamTTSAdapter implements TTSAdapter {
 
   private async callApi(
     text: string,
-    languageCode: 'te-IN' | 'en-IN',
+    languageCode: 'en-IN' = 'en-IN',
     speaker?: string,
     pace?: number
   ): Promise<string> {
     const callStart = Date.now();
     const chosenSpeaker = (speaker && speaker !== 'ananya' && speaker !== 'meera')
       ? speaker
-      : (languageCode === 'te-IN' ? this.speakerTe : this.speakerEn);
+      : this.speakerEn;
     const chosenPace = pace ?? this.defaultPace;
 
     const payload = {
@@ -137,7 +134,7 @@ export class SarvamTTSAdapter implements TTSAdapter {
 
   public async synthesize(
     text: string,
-    languageCode: 'te-IN' | 'en-IN',
+    languageCode: 'en-IN' = 'en-IN',
     speaker?: string,
     pace?: number
   ): Promise<TTSResult> {

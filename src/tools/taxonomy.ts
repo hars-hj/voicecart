@@ -1,5 +1,5 @@
 import { CatalogProduct, ProductTaxonomy, ShoppingIntent } from '../types';
-import { normalizeText } from '../util/telugu';
+import { normalizeText } from '../util/text';
 
 /**
  * Subcategory to default taxonomy mapping.

@@ -98,13 +98,13 @@ describe('Audio Turn & Concurrent TTS Integration unit tests', () => {
 
   it('transcribes uploaded audio and streams audio sentence events', async () => {
     // 1. Program STT transcript
-    mockStt.setScriptedTranscripts(['రెండు కిలోల పంచదార వేయండి']);
+    mockStt.setScriptedTranscripts(['Add two kg sugar']);
 
     // 2. Program LLM: calls add_to_cart for Sugar (P017: 48) x 2 = 96, then replies
     mockLlm.scriptResponse(undefined, [
       { name: 'add_to_cart', args: { product_id: 'P017', quantity: 2 } }
     ]);
-    mockLlm.scriptResponse('రెండు కిలోల పంచదార కార్ట్ లో వేశాను. మొత్తం 96 రూపాయలు.');
+    mockLlm.scriptResponse('Added two kg sugar to your cart. Total is 96 rupees.');
 
     const req: any = new EventEmitter();
     req.method = 'POST';
@@ -139,8 +139,8 @@ describe('Audio Turn & Concurrent TTS Integration unit tests', () => {
 
     // Transcript check
     const transcriptEv = events.find((e) => e.event === 'transcript')!;
-    expect(transcriptEv.data.text).toBe('రెండు కిలోల పంచదార వేయండి');
-    expect(transcriptEv.data.user_language).toBe('te');
+    expect(transcriptEv.data.text).toBe('Add two kg sugar');
+    expect(transcriptEv.data.user_language).toBe('en');
 
     // State check
     const stateEv = events.find((e) => e.event === 'state')!;

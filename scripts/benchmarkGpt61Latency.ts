@@ -1,6 +1,5 @@
 import { config } from '../src/config';
 import { ScaleMaxLLMAdapter } from '../src/adapters/llm/scalemax';
-import { SarvamTranslationAdapter } from '../src/adapters/translation/sarvam';
 import { TOOL_DEFINITIONS } from '../src/tools/registry';
 import { loadBaseSystemPrompt } from '../src/core/prompt';
 
@@ -21,11 +20,7 @@ async function runBenchmark() {
     reasoningEffort: 'none'
   });
 
-  const translation = new SarvamTranslationAdapter({
-    apiKey: config.sarvamApiKey
-  });
-
-  const systemPrompt = loadBaseSystemPrompt('en') + '\n\nCURRENT_STATE: {"cart":[],"cart_total":0,"budget":null,"remaining_budget":null,"preferences":{},"instructions":[],"last_shown":[],"pending_order":null,"user_language":"en"}';
+  const systemPrompt = loadBaseSystemPrompt() + '\n\nCURRENT_STATE: {"cart":[],"cart_total":0,"budget":null,"remaining_budget":null,"preferences":{},"instructions":[],"last_shown":[],"pending_order":null}';
 
   // Benchmark 1: Tool Call Latency (User asks to add items)
   console.log(`\n--- Test 1: Tool Call Generation Latency ---`);
@@ -95,33 +90,9 @@ async function runBenchmark() {
     }
   }
 
-  // Benchmark 3: Sarvam Mayura Translation Latency (English -> Telugu)
-  console.log(`\n--- Test 3: Sarvam Mayura Translation Latency (en-IN -> te-IN) ---`);
-  const phrasesToTranslate = [
-    'I added one kg potatoes and 500 grams sugar to your cart. Total is 85 rupees.',
-    'We have Heritage Toned Milk 500 ml for 27 rupees. Which one would you prefer?'
-  ];
-
-  const transLatencies: Array<{ text: string; ms: number; translated: string }> = [];
-
-  for (const p of phrasesToTranslate) {
-    process.stdout.write(`Translating "${p.slice(0, 45)}..." ... `);
-    try {
-      const res = await translation.translate(p, {
-        source_language_code: 'en-IN',
-        target_language_code: 'te-IN'
-      });
-      transLatencies.push({ text: p, ms: res.duration_ms, translated: res.translated_text });
-      console.log(`${res.duration_ms}ms`);
-      console.log(`   Telugu: "${res.translated_text}"`);
-    } catch (err: any) {
-      console.log(`❌ Error: ${err.message}`);
-    }
-  }
-
   // Summary
   console.log(`\n======================================================`);
-  console.log(`📊 LATENCY SUMMARY FOR gpt-6.1-terra & English Pivot`);
+  console.log(`📊 LATENCY SUMMARY FOR gpt-6.1-terra`);
   console.log(`======================================================`);
 
   if (toolLatencies.length > 0) {
@@ -138,12 +109,6 @@ async function runBenchmark() {
     console.log(`LLM Conversational Reply:`);
     console.log(`  • Avg Time to First Token (TTFT): ${avgTextTtft} ms`);
     console.log(`  • Avg Total Text Generation:     ${avgTextTotal} ms`);
-  }
-
-  if (transLatencies.length > 0) {
-    const avgTrans = Math.round(transLatencies.reduce((a, b) => a + b.ms, 0) / transLatencies.length);
-    console.log(`Sarvam Mayura Translation:`);
-    console.log(`  • Avg Output Translation Time:   ${avgTrans} ms`);
   }
 }
 

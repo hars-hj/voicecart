@@ -16,7 +16,6 @@ export function createSTTAdapter(providerOverride?: string): STTAdapter {
 
   return new SarvamSTTAdapter({
     apiKey: config.sarvamApiKey,
-    mode: config.stt.mode,
     timeoutS: config.stt.timeoutS
   });
 }

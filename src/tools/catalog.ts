@@ -2,11 +2,9 @@ import fs from 'fs';
 import path from 'path';
 import { CatalogProduct, UnitRate } from '../types';
 import {
-  convertTeluguDigits,
   normalizeText,
-  computeNgramSimilarity,
-  stripTeluguInflection
-} from '../util/telugu';
+  computeNgramSimilarity
+} from '../util/text';
 import {
   getProductTaxonomy,
   extractShoppingIntent,
@@ -277,7 +275,7 @@ export class Catalog {
   }
 
   public search(query: string, options: SearchOptions = {}): SearchResult {
-    const rawQ = convertTeluguDigits(query || '');
+    const rawQ = query || '';
     const q = normalizeText(rawQ);
     const qNoSpace = q.replace(/\s+/g, '');
     const limit = options.limit ?? 5;
@@ -293,19 +291,9 @@ export class Catalog {
       brand_preference: options.brand_preference
     });
 
-    // Generate base/uninflected forms for Telugu words (e.g. కందిపప్పే -> కందిపప్పు)
     const queryVariants: string[] = [q];
     if (qNoSpace && qNoSpace !== q) {
       queryVariants.push(qNoSpace);
-    }
-    for (const base of stripTeluguInflection(q)) {
-      if (!queryVariants.includes(base)) {
-        queryVariants.push(base);
-      }
-      const baseNoSpace = base.replace(/\s+/g, '');
-      if (baseNoSpace && !queryVariants.includes(baseNoSpace)) {
-        queryVariants.push(baseNoSpace);
-      }
     }
 
     const rawTokens = q.split(/\s+/).filter(Boolean);

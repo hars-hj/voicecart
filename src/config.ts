@@ -10,7 +10,6 @@ export interface LlmConfig {
 
 export interface SttConfig {
   provider: string;
-  mode: string;
   timeoutS: number;
   minUtteranceMs: number;
   maxUtteranceS: number;
@@ -19,16 +18,9 @@ export interface SttConfig {
 export interface TtsConfig {
   provider: string;
   model: string;
-  speakerTe: string;
   speakerEn: string;
   pace: number;
   timeoutS: number;
-}
-
-export interface LanguageConfig {
-  teluguRatioTe: number;
-  teluguRatioEn: number;
-  ttsSentenceTe: number;
 }
 
 export interface VadConfig {
@@ -50,14 +42,6 @@ export interface LimitsConfig {
   outboundConcurrency: number;
 }
 
-export interface TranslationConfig {
-  provider: string;
-  model: string;
-  mode: string;
-  speakerGender: 'Male' | 'Female';
-  timeoutS: number;
-}
-
 export interface AppConfig {
   port: number;
   env: string;
@@ -70,19 +54,15 @@ export interface AppConfig {
   scalemaxGptApiKey?: string;
   scalemaxBaseUrl?: string;
   geminiReasoningEffort?: string;
-  architecture: 'en_pivot' | 'codemix';
   llm: LlmConfig;
   stt: SttConfig;
   tts: TtsConfig;
-  translation: TranslationConfig;
-  language: LanguageConfig;
   vad: VadConfig;
   history: HistoryConfig;
   limits: LimitsConfig;
 }
 
 const DEFAULT_CONFIG_JSON = {
-  architecture: 'codemix' as const,
   llm: {
     profile: 'sarvam_105b_conv',
     temperature: 0.3,
@@ -91,7 +71,6 @@ const DEFAULT_CONFIG_JSON = {
   },
   stt: {
     provider: 'sarvam',
-    mode: 'codemix',
     timeoutS: 10,
     minUtteranceMs: 250,
     maxUtteranceS: 25
@@ -99,22 +78,9 @@ const DEFAULT_CONFIG_JSON = {
   tts: {
     provider: 'sarvam',
     model: 'bulbul:v3',
-    speakerTe: 'ishita',
     speakerEn: 'ishita',
     pace: 1.0,
     timeoutS: 8
-  },
-  translation: {
-    provider: 'sarvam',
-    model: 'mayura:v1',
-    mode: 'modern-colloquial',
-    speakerGender: 'Female' as const,
-    timeoutS: 10
-  },
-  language: {
-    teluguRatioTe: 0.35,
-    teluguRatioEn: 0.05,
-    ttsSentenceTe: 0.30
   },
   vad: {
     speechThreshold: 0.6,
@@ -190,7 +156,6 @@ export function loadConfig(): AppConfig {
     scalemaxGptApiKey,
     scalemaxBaseUrl,
     geminiReasoningEffort,
-    architecture: (process.env.ARCHITECTURE_MODE as any) || fileConfig.architecture || 'codemix',
     llm: {
       profile: process.env.LLM_PROFILE || fileConfig.llm?.profile || 'sarvam_105b_conv',
       temperature: process.env.LLM_TEMPERATURE
@@ -205,7 +170,6 @@ export function loadConfig(): AppConfig {
     },
     stt: {
       provider: process.env.STT_PROVIDER || fileConfig.stt?.provider || 'sarvam',
-      mode: process.env.STT_MODE || fileConfig.stt?.mode || 'codemix',
       timeoutS: process.env.STT_TIMEOUT_S
         ? parseInt(process.env.STT_TIMEOUT_S, 10)
         : fileConfig.stt?.timeoutS ?? 10,
@@ -215,7 +179,6 @@ export function loadConfig(): AppConfig {
     tts: {
       provider: process.env.TTS_PROVIDER || fileConfig.tts?.provider || 'sarvam',
       model: process.env.TTS_MODEL || fileConfig.tts?.model || 'bulbul:v3',
-      speakerTe: process.env.TTS_SPEAKER_TE || fileConfig.tts?.speakerTe || 'ishita',
       speakerEn: process.env.TTS_SPEAKER_EN || fileConfig.tts?.speakerEn || 'ishita',
       pace: process.env.TTS_PACE
         ? parseFloat(process.env.TTS_PACE)
@@ -224,16 +187,6 @@ export function loadConfig(): AppConfig {
         ? parseInt(process.env.TTS_TIMEOUT_S, 10)
         : fileConfig.tts?.timeoutS ?? 8
     },
-    translation: {
-      provider: process.env.TRANSLATION_PROVIDER || fileConfig.translation?.provider || 'sarvam',
-      model: process.env.TRANSLATION_MODEL || fileConfig.translation?.model || 'mayura:v1',
-      mode: process.env.TRANSLATION_MODE || fileConfig.translation?.mode || 'modern-colloquial',
-      speakerGender: (process.env.TRANSLATION_SPEAKER_GENDER as any) || fileConfig.translation?.speakerGender || 'Female',
-      timeoutS: process.env.TRANSLATION_TIMEOUT_S
-        ? parseInt(process.env.TRANSLATION_TIMEOUT_S, 10)
-        : fileConfig.translation?.timeoutS ?? 10
-    },
-    language: fileConfig.language || DEFAULT_CONFIG_JSON.language,
     vad: fileConfig.vad || DEFAULT_CONFIG_JSON.vad,
     history: {
       maxMessages: fileConfig.history?.maxMessages ?? 20
