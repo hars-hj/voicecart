@@ -11,7 +11,7 @@ const TOOL_LEAK_REGEX = /<(?:tool_call|function_call)[^>]*>[\s\S]*?<\/(?:tool_ca
 
 /**
  * Normalizes text for TTS synthesis according to Section 14.1 and Appendix B:
- * - Converts currency symbol ₹ to words ("రూపాయలు" / "రూపాయి" for Telugu, "rupees" / "rupee" for English)
+ * - Converts currency symbol ₹ to words ("rupees" / "rupee")
  * - Strips markdown formatting and emojis
  * - Strips any residual tool call syntax tags
  * - Preserves decimals (2.5), numbers with commas (10,000), digits, and units (kg, litre)

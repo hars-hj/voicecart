@@ -30,13 +30,6 @@ describe('Category-Aware Product Discovery & Recommendations (tests/unit/taxonom
       expect(intent.product_type).toBe('hair_shampoo');
       expect(intent.intended_use).toBe('hair_cleaning');
     });
-
-    it('resolves Telugu "పాలు" to grocery dairy intent', () => {
-      const intent = extractShoppingIntent('పాలు');
-      expect(intent.department).toBe('grocery');
-      expect(intent.product_type).toBe('dairy_milk');
-      expect(intent.intended_use).toBe('food_consumption');
-    });
   });
 
   describe('8-Stage Hard Filter Search Pipeline', () => {
@@ -120,21 +113,6 @@ describe('Category-Aware Product Discovery & Recommendations (tests/unit/taxonom
       expect(detIds).not.toContain('P061');
     });
 
-    it('Test 8: Telugu search for "పాలు" returns milk and excludes shampoo', () => {
-      const res = catalog.search('పాలు');
-      const ids = res.products.map((p) => p.id);
-      expect(ids).toContain('P013');
-      expect(ids).toContain('P014');
-      expect(ids).not.toContain('P065');
-    });
-
-    it('Test 9: Telugu search for "కొబ్బరి షాంపూ" returns Coconut Milk Shampoo', () => {
-      const res = catalog.search('కొబ్బరి షాంపూ');
-      const ids = res.products.map((p) => p.id);
-      expect(ids).toContain('P065');
-      expect(ids).not.toContain('P013');
-    });
-
     it('Test 10: Brand preference boost ranks preferred brand higher', () => {
       const resNoPref = catalog.search('rice');
       // sunrise rice vs annapurna rice
@@ -179,8 +157,7 @@ describe('Category-Aware Product Discovery & Recommendations (tests/unit/taxonom
         order_placed: false,
         order_total: null,
         turn_index: 1,
-        guard_hits: 0,
-        last_user_language: 'en'
+        guard_hits: 0
       };
 
       const res = executeTool(
@@ -214,9 +191,7 @@ describe('Category-Aware Product Discovery & Recommendations (tests/unit/taxonom
         'how much is my bill',
         'bill total',
         'cart',
-        'total',
-        'నా కార్ట్ మొత్తం ఎంత',
-        'బిల్లు ఎంత'
+        'total'
       ];
       for (const q of cartQueries) {
         const res = catalog.search(q);

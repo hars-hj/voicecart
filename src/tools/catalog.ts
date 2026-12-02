@@ -106,12 +106,12 @@ export function parsePackMetric(packString: string): ParsedPackMetric | null {
 }
 
 export const GENERIC_ALIASES = new Set([
-  'పప్పు', 'దాల్', 'dal', 'pappu',
-  'నూనె', 'ఆయిల్', 'oil', 'nune',
-  'బియ్యం', 'రైస్', 'rice', 'chawal',
-  'పాలు', 'milk', 'paalu',
-  'ప్యాకెట్', 'packet', 'టిన్', 'tin', 'పౌచ్', 'pouch', 'loose', 'bag',
-  'సబ్బు', 'sabbu', 'soap', 'కేబుల్', 'cable', 'charger', 'ఛార్జర్'
+  'dal',
+  'oil',
+  'rice', 'chawal',
+  'milk',
+  'packet', 'tin', 'pouch', 'loose', 'bag',
+  'soap', 'cable', 'charger'
 ]);
 
 /**
@@ -122,10 +122,7 @@ export const SEARCH_STOP_WORDS = new Set([
   'cart', 'total', 'bill', 'price', 'items', 'item', 'show', 'view', 'give',
   'want', 'need', 'please', 'tell', 'me', 'how', 'much', 'many', 'do', 'you',
   'have', 'all', 'now', 'there', 'any', 'can', 'i', 'get', 'we', 'are', 'this',
-  'that', 'some', 'more',
-  // Telugu
-  'ఏమిటి', 'ఎంత', 'నా', 'కార్ట్', 'మొత్తం', 'బిల్లు', 'ఉన్నాయి', 'ఉందా', 'ఉన్నాయా',
-  'చూపించు', 'చెప్పు', 'ఇవ్వండి', 'కావాలి', 'దయచేసి', 'వస్తువులు', 'జాబితా'
+  'that', 'some', 'more'
 ]);
 
 /**
@@ -337,15 +334,12 @@ export class Catalog {
       }
 
       const nameEn = normalizeText(p.name);
-      const nameTe = normalizeText(p.name_te || '');
       const brand = normalizeText(p.brand);
       const aliasesEn = (p.aliases || []).map(normalizeText);
-      const aliasesTe = (p.aliases_te || []).map(normalizeText);
-      const allAliases = [...aliasesEn, ...aliasesTe];
+      const allAliases = [...aliasesEn];
       const tags = (p.tags || []).map(normalizeText);
       const subcat = normalizeText(p.subcategory || '');
 
-      const nameTeNoSpace = nameTe.replace(/\s+/g, '');
       const nameEnNoSpace = nameEn.replace(/\s+/g, '');
 
       // Strip trailing pack/weight suffix from product name (e.g. 'Chana Dal 500 g' -> 'chana dal')
@@ -358,15 +352,13 @@ export class Catalog {
       let isExactMatch = false;
 
       if (q) {
-        // 1. Exact match on product name (English or Telugu, full or base without pack)
-        if (q === nameEn || q === nameTe || q === nameBaseEn) {
+        // 1. Exact match on product name (full or base without pack)
+        if (q === nameEn || q === nameBaseEn) {
           score += 1000.0;
           isExactMatch = true;
         } else if (
           queryVariants.some(
             (v) =>
-              v === nameTe ||
-              v === nameTeNoSpace ||
               v === nameEn ||
               v === nameEnNoSpace ||
               v === nameBaseEn ||
@@ -402,7 +394,7 @@ export class Catalog {
 
         // 4. Substring matches
         if (q.length >= 3) {
-          if (nameEn.includes(q) || nameTe.includes(q)) {
+          if (nameEn.includes(q)) {
             score += 250.0;
           }
           for (const a of allAliases) {
@@ -416,7 +408,7 @@ export class Catalog {
         // 5. Tokens matching
         for (const t of tokens) {
           if (t.length < 2) continue;
-          if (matchesToken(nameEn, t) || matchesToken(nameTe, t)) {
+          if (matchesToken(nameEn, t)) {
             score += 40.0;
           }
           if (allAliases.some((a) => a === t)) {
@@ -447,7 +439,6 @@ export class Catalog {
 
         // 7. Fuzzy character n-gram match (character 2-gram and 3-gram)
         const allTargets = [
-          nameTe,
           nameEn,
           ...allAliases.filter((a) => !GENERIC_ALIASES.has(a))
         ];

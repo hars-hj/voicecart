@@ -82,7 +82,6 @@ export function addToCart(
     status: 'success',
     product_id: prod.id,
     name: prod.name,
-    name_te: prod.name_te,
     added_quantity: qty,
     total_line_quantity: totalLineQty,
     line_total_inr: lineTotal,
@@ -152,7 +151,6 @@ export function updateQuantity(
     status: 'success',
     product_id: prod.id,
     name: prod.name,
-    name_te: prod.name_te,
     new_quantity: qty,
     removed: qty === 0,
     cart_total_inr: cartTotal
@@ -320,7 +318,6 @@ export function replaceCartItem(
     replaced_name: oldProd ? oldProd.name : actualOldId,
     product_id: newProd.id,
     name: newProd.name,
-    name_te: newProd.name_te,
     quantity: newQty,
     line_total_inr: newTotal,
     cart_total_inr: cartTotal
@@ -370,7 +367,6 @@ export function compareProducts(
       compared.push({
         id: p.id,
         name: p.name,
-        name_te: p.name_te,
         brand: p.brand,
         pack: p.pack,
         price_inr: p.price_inr,
@@ -387,7 +383,6 @@ export function compareProducts(
         rank,
         product_id: p.id,
         name: p.name,
-        name_te: p.name_te,
         price: p.price_inr
       });
     }

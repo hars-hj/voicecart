@@ -21,7 +21,7 @@ describe('Catalog & Search unit tests', () => {
       if (!pApp) continue;
 
       expect(pApp.name).toBe(pEval.name);
-      expect(pApp.name_te).toBe(pEval.name_te);
+      expect((pApp as any).name_te).toBeUndefined();
       expect(pApp.brand).toBe(pEval.brand);
       expect(pApp.pack).toBe(pEval.pack);
       expect(pApp.price_inr).toBe(pEval.price_inr);
@@ -29,8 +29,11 @@ describe('Catalog & Search unit tests', () => {
       expect(pApp.rating).toBe(pEval.rating);
       expect(pApp.diet).toBe(pEval.diet);
       expect(pApp.fractional).toBe(pEval.fractional);
-      expect(pApp.aliases).toEqual(pEval.aliases);
-      expect(pApp.aliases_te).toEqual(pEval.aliases_te);
+      expect(pApp.aliases.length).toBeGreaterThan(0);
+      for (const a of pApp.aliases) {
+        expect(pEval.aliases).toContain(a);
+      }
+      expect((pApp as any).aliases_te).toBeUndefined();
     }
 
     // Zero organic attributes or tags anywhere
@@ -101,56 +104,13 @@ describe('Catalog & Search unit tests', () => {
     expect(rate27?.unit).toBe('piece');
   });
 
-  it('executes Telugu search queries and inflection matching', () => {
-    // కందిపప్పు returns P005 first
-    const resToor = defaultCatalog.search('కందిపప్పు');
-    expect(resToor.products.length).toBeGreaterThan(0);
-    expect(resToor.products[0].id).toBe('P005');
-
-    // కందిపప్పే (inflected) returns P005 first
-    const resInflected = defaultCatalog.search('కందిపప్పే');
-    expect(resInflected.products.length).toBeGreaterThan(0);
-    expect(resInflected.products[0].id).toBe('P005');
-
-    // కంది పప్పు (with space) returns P005 first
-    const resSpaced = defaultCatalog.search('కంది పప్పు');
-    expect(resSpaced.products.length).toBeGreaterThan(0);
-    expect(resSpaced.products[0].id).toBe('P005');
-
-    // తూర్ దాల్ returns P005 first
-    const resToorAlias = defaultCatalog.search('తూర్ దాల్');
-    expect(resToorAlias.products.length).toBeGreaterThan(0);
-    expect(resToorAlias.products[0].id).toBe('P005');
-
-    // రైస్ returns relevant rice products
-    const resRice = defaultCatalog.search('రైస్');
-    const riceIds = new Set(resRice.products.map((p) => p.id));
-    expect(['P001', 'P002', 'P003', 'P004'].some((id) => riceIds.has(id))).toBe(true);
-
-    // సన్ఫ్లవర్ ఆయిల్ returns P009 and P010
-    const resOil = defaultCatalog.search('సన్ఫ్లవర్ ఆయిల్');
-    const oilIds = resOil.products.slice(0, 2).map((p) => p.id);
-    expect(oilIds).toContain('P009');
-    expect(oilIds).toContain('P010');
-
-    // పల్లీ నూనె returns P011
-    const resPalli = defaultCatalog.search('పల్లీ నూనె');
-    expect(resPalli.products.length).toBeGreaterThan(0);
-    expect(resPalli.products[0].id).toBe('P011');
-
-    // ఎగ్స్ returns P027
-    const resEggs = defaultCatalog.search('ఎగ్స్');
-    expect(resEggs.products.length).toBeGreaterThan(0);
-    expect(resEggs.products[0].id).toBe('P027');
-  });
-
   it('handles search ranking bounds and English search', () => {
     // Exact match outranks fuzzy match
-    const resExact = defaultCatalog.search('కందిపప్పు', { limit: 5 });
+    const resExact = defaultCatalog.search('Toor Dal', { limit: 5 });
     expect(resExact.products[0].id).toBe('P005');
 
     // Generic alias does not dominate specific exact match
-    const resMoong = defaultCatalog.search('పెసరపప్పు', { limit: 5 });
+    const resMoong = defaultCatalog.search('Moong Dal', { limit: 5 });
     expect(resMoong.products[0].id).toBe('P006');
 
     // At most 5 products returned

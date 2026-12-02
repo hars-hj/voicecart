@@ -35,7 +35,6 @@ export interface ComplementaryRecommendation {
 export interface CatalogProduct {
   id: string;
   name: string;
-  name_te?: string;
   brand: string;
   category: string;
   subcategory: string;
@@ -46,7 +45,6 @@ export interface CatalogProduct {
   diet: DietType;
   fractional: boolean;
   aliases: string[];
-  aliases_te: string[];
   tags: string[];
   attributes: Record<string, string | number>;
   taxonomy?: ProductTaxonomy;
@@ -61,7 +59,6 @@ export interface UnitRate {
 export interface CartLine {
   product_id: string;
   name: string;
-  name_te?: string;
   qty: number;
   unit_price: number;
   line_total: number;
@@ -79,7 +76,6 @@ export interface LastShownItem {
   rank: number;
   product_id: string;
   name?: string;
-  name_te?: string;
   price?: number;
 }
 

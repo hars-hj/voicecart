@@ -44,7 +44,6 @@ const NEW_PRODUCTS: CatalogProduct[] = [
   {
     id: 'P030',
     name: 'Kolam Rice 5 kg',
-    name_te: 'కోలమ్ బియ్యం',
     brand: 'Shri Ram',
     category: 'groceries',
     subcategory: 'rice',
@@ -54,15 +53,13 @@ const NEW_PRODUCTS: CatalogProduct[] = [
     rating: 4.3,
     diet: 'veg',
     fractional: false,
-    aliases: ['kolam rice', 'biyyam', 'rice', 'kolam'],
-    aliases_te: ['కోలమ్ రైస్', 'కోలమ్ బియ్యం', 'బియ్యం'],
+    aliases: ['kolam rice', 'rice', 'kolam'],
     tags: ['staple', 'rice', 'budget'],
     attributes: {}
   },
   {
     id: 'P031',
     name: 'Brown Rice 1 kg',
-    name_te: 'బ్రౌన్ రైస్',
     brand: 'NatureHarvest',
     category: 'groceries',
     subcategory: 'rice',
@@ -73,14 +70,12 @@ const NEW_PRODUCTS: CatalogProduct[] = [
     diet: 'veg',
     fractional: false,
     aliases: ['brown rice', 'diet rice'],
-    aliases_te: ['బ్రౌన్ రైస్', 'బ్రౌన్ బియ్యం'],
     tags: ['healthy', 'rice', 'diet'],
     attributes: {}
   },
   {
     id: 'P032',
     name: 'Idli Rice 1 kg',
-    name_te: 'ఇడ్లీ బియ్యం',
     brand: 'DosaKing',
     category: 'groceries',
     subcategory: 'rice',
@@ -91,7 +86,6 @@ const NEW_PRODUCTS: CatalogProduct[] = [
     diet: 'veg',
     fractional: false,
     aliases: ['idli rice', 'tiffin rice'],
-    aliases_te: ['ఇడ్లీ బియ్యం', 'ఇడ్లీ రైస్'],
     tags: ['breakfast', 'rice', 'tiffin'],
     attributes: {}
   },
@@ -100,7 +94,6 @@ const NEW_PRODUCTS: CatalogProduct[] = [
   {
     id: 'P033',
     name: 'Masoor Dal 1 kg',
-    name_te: 'ఎర్ర కందిపప్పు',
     brand: 'Annapurna',
     category: 'groceries',
     subcategory: 'dal',
@@ -110,15 +103,13 @@ const NEW_PRODUCTS: CatalogProduct[] = [
     rating: 4.4,
     diet: 'veg',
     fractional: false,
-    aliases: ['masoor dal', 'red lentils', 'masoor pappu'],
-    aliases_te: ['ఎర్ర కందిపప్పు', 'మసూర్ దాల్', 'మసూర్ పప్పు'],
+    aliases: ['masoor dal', 'red lentils'],
     tags: ['staple', 'dal', 'protein'],
     attributes: {}
   },
   {
     id: 'P034',
     name: 'Rajma Red 500 g',
-    name_te: 'ఎర్ర రాజ్మా',
     brand: 'HimalayaFresh',
     category: 'groceries',
     subcategory: 'dal',
@@ -129,14 +120,12 @@ const NEW_PRODUCTS: CatalogProduct[] = [
     diet: 'veg',
     fractional: false,
     aliases: ['rajma', 'red kidney beans'],
-    aliases_te: ['రాజ్మా', 'ఎర్ర రాజ్మా'],
     tags: ['dal', 'protein', 'healthy'],
     attributes: {}
   },
   {
     id: 'P035',
     name: 'Kabuli Chana 500 g',
-    name_te: 'తెల్ల శనగలు',
     brand: 'ShreeGold',
     category: 'groceries',
     subcategory: 'dal',
@@ -147,7 +136,6 @@ const NEW_PRODUCTS: CatalogProduct[] = [
     diet: 'veg',
     fractional: false,
     aliases: ['chana', 'kabuli chana', 'chole', 'white chickpeas'],
-    aliases_te: ['శనగలు', 'తెల్ల శనగలు', 'కాబూలి చనా'],
     tags: ['dal', 'protein'],
     attributes: {}
   },
@@ -156,7 +144,6 @@ const NEW_PRODUCTS: CatalogProduct[] = [
   {
     id: 'P036',
     name: 'Ragi Flour 1 kg',
-    name_te: 'రాగి పిండి',
     brand: 'MilletMagic',
     category: 'groceries',
     subcategory: 'flours',
@@ -166,15 +153,13 @@ const NEW_PRODUCTS: CatalogProduct[] = [
     rating: 4.5,
     diet: 'veg',
     fractional: false,
-    aliases: ['ragi pindi', 'finger millet flour', 'ragi'],
-    aliases_te: ['రాగి పిండి', 'రాగుల పిండి'],
+    aliases: ['finger millet flour', 'ragi'],
     tags: ['healthy', 'breakfast', 'flour'],
     attributes: {}
   },
   {
     id: 'P037',
     name: 'Jowar Flour 1 kg',
-    name_te: 'జొన్న పిండి',
     brand: 'MilletMagic',
     category: 'groceries',
     subcategory: 'flours',
@@ -184,15 +169,13 @@ const NEW_PRODUCTS: CatalogProduct[] = [
     rating: 4.4,
     diet: 'veg',
     fractional: false,
-    aliases: ['jowar flour', 'jonna pindi', 'sorghum flour'],
-    aliases_te: ['జొన్న పిండి', 'జొన్నల పిండి'],
+    aliases: ['jowar flour', 'sorghum flour'],
     tags: ['healthy', 'flour'],
     attributes: {}
   },
   {
     id: 'P038',
     name: 'Besan Gram Flour 500 g',
-    name_te: 'శనగ పిండి',
     brand: 'Annapurna',
     category: 'groceries',
     subcategory: 'flours',
@@ -202,15 +185,13 @@ const NEW_PRODUCTS: CatalogProduct[] = [
     rating: 4.5,
     diet: 'veg',
     fractional: false,
-    aliases: ['besan', 'senaga pindi', 'gram flour'],
-    aliases_te: ['శనగ పిండి', 'బేసన్'],
+    aliases: ['besan', 'gram flour'],
     tags: ['flour', 'cooking'],
     attributes: {}
   },
   {
     id: 'P039',
     name: 'Rice Flour 1 kg',
-    name_te: 'బియ్యం పిండి',
     brand: 'DosaKing',
     category: 'groceries',
     subcategory: 'flours',
@@ -220,8 +201,7 @@ const NEW_PRODUCTS: CatalogProduct[] = [
     rating: 4.3,
     diet: 'veg',
     fractional: false,
-    aliases: ['rice flour', 'biyyam pindi'],
-    aliases_te: ['బియ్యం పిండి', 'వరి పిండి'],
+    aliases: ['rice flour'],
     tags: ['flour', 'breakfast'],
     attributes: {}
   },
@@ -230,7 +210,6 @@ const NEW_PRODUCTS: CatalogProduct[] = [
   {
     id: 'P040',
     name: 'Mustard Oil 1 L',
-    name_te: 'ఆవ నూనె',
     brand: 'Purvanchal',
     category: 'groceries',
     subcategory: 'oils',
@@ -240,15 +219,13 @@ const NEW_PRODUCTS: CatalogProduct[] = [
     rating: 4.3,
     diet: 'veg',
     fractional: false,
-    aliases: ['mustard oil', 'sarson ka tel', 'aava nune'],
-    aliases_te: ['ఆవ నూనె', 'ఆవనూనె'],
+    aliases: ['mustard oil', 'sarson ka tel'],
     tags: ['cooking', 'oil'],
     attributes: {}
   },
   {
     id: 'P041',
     name: 'Coconut Oil 500 ml',
-    name_te: 'కొబ్బరి నూనె',
     brand: 'KeraPure',
     category: 'groceries',
     subcategory: 'oils',
@@ -258,8 +235,7 @@ const NEW_PRODUCTS: CatalogProduct[] = [
     rating: 4.6,
     diet: 'veg',
     fractional: false,
-    aliases: ['coconut oil', 'kobbari nune'],
-    aliases_te: ['కొబ్బరి నూనె', 'కొబ్బరినూనె'],
+    aliases: ['coconut oil'],
     tags: ['cooking', 'oil'],
     attributes: {}
   },
@@ -268,7 +244,6 @@ const NEW_PRODUCTS: CatalogProduct[] = [
   {
     id: 'P042',
     name: 'Coriander Powder 200 g',
-    name_te: 'ధనియాల పొడి',
     brand: 'SwarnaMasala',
     category: 'groceries',
     subcategory: 'spices',
@@ -278,15 +253,13 @@ const NEW_PRODUCTS: CatalogProduct[] = [
     rating: 4.4,
     diet: 'veg',
     fractional: false,
-    aliases: ['coriander powder', 'dhaniya powder', 'dhaniyala podi'],
-    aliases_te: ['ధనియాల పొడి', 'ధనియాలు'],
+    aliases: ['coriander powder', 'dhaniya powder'],
     tags: ['spice', 'cooking'],
     attributes: {}
   },
   {
     id: 'P043',
     name: 'Cumin Seeds 100 g',
-    name_te: 'జీలకర్ర',
     brand: 'SwarnaMasala',
     category: 'groceries',
     subcategory: 'spices',
@@ -296,15 +269,13 @@ const NEW_PRODUCTS: CatalogProduct[] = [
     rating: 4.5,
     diet: 'veg',
     fractional: false,
-    aliases: ['jeera', 'cumin seeds', 'zeera', 'jeelakarra'],
-    aliases_te: ['జీలకర్ర', 'జీరా'],
+    aliases: ['jeera', 'cumin seeds', 'zeera'],
     tags: ['spice', 'essential'],
     attributes: {}
   },
   {
     id: 'P044',
     name: 'Mustard Seeds 100 g',
-    name_te: 'ఆవాలు',
     brand: 'SwarnaMasala',
     category: 'groceries',
     subcategory: 'spices',
@@ -314,15 +285,13 @@ const NEW_PRODUCTS: CatalogProduct[] = [
     rating: 4.4,
     diet: 'veg',
     fractional: false,
-    aliases: ['mustard seeds', 'aavalu', 'rai'],
-    aliases_te: ['ఆవాలు', 'రై'],
+    aliases: ['mustard seeds', 'rai'],
     tags: ['spice', 'budget'],
     attributes: {}
   },
   {
     id: 'P045',
     name: 'Garam Masala 100 g',
-    name_te: 'గరం మసాలా',
     brand: 'SwarnaMasala',
     category: 'groceries',
     subcategory: 'spices',
@@ -333,14 +302,12 @@ const NEW_PRODUCTS: CatalogProduct[] = [
     diet: 'veg',
     fractional: false,
     aliases: ['garam masala', 'masala powder'],
-    aliases_te: ['గరం మసాలా', 'మసాలా పొడి'],
     tags: ['spice', 'spicy', 'cooking'],
     attributes: {}
   },
   {
     id: 'P046',
     name: 'Ginger Garlic Paste 200 g',
-    name_te: 'అల్లం వెల్లుల్లి పేస్ట్',
     brand: 'SwadGhar',
     category: 'groceries',
     subcategory: 'spices',
@@ -350,8 +317,7 @@ const NEW_PRODUCTS: CatalogProduct[] = [
     rating: 4.2,
     diet: 'veg',
     fractional: false,
-    aliases: ['ginger garlic paste', 'allam vellulli paste', 'adrak lehsun paste'],
-    aliases_te: ['అల్లం వెల్లుల్లి పేస్ట్', 'అల్లం వెల్లుల్లి'],
+    aliases: ['ginger garlic paste', 'adrak lehsun paste'],
     tags: ['spice', 'cooking'],
     attributes: {}
   },
@@ -360,7 +326,6 @@ const NEW_PRODUCTS: CatalogProduct[] = [
   {
     id: 'P047',
     name: 'Spicy Mixture 200 g',
-    name_te: 'కారం మిక్స్చర్',
     brand: 'GodavariBites',
     category: 'groceries',
     subcategory: 'snacks',
@@ -370,15 +335,13 @@ const NEW_PRODUCTS: CatalogProduct[] = [
     rating: 4.5,
     diet: 'veg',
     fractional: false,
-    aliases: ['mixture', 'spicy mixture', 'karam mixture', 'namkeen'],
-    aliases_te: ['కారం మిక్స్చర్', 'మిక్స్చర్', 'నమ్కీన్'],
+    aliases: ['mixture', 'spicy mixture', 'namkeen'],
     tags: ['spicy', 'snack'],
     attributes: {}
   },
   {
     id: 'P048',
     name: 'Murukku 200 g',
-    name_te: 'మురుకులు',
     brand: 'GodavariBites',
     category: 'groceries',
     subcategory: 'snacks',
@@ -388,15 +351,13 @@ const NEW_PRODUCTS: CatalogProduct[] = [
     rating: 4.3,
     diet: 'veg',
     fractional: false,
-    aliases: ['murukku', 'jantikalu', 'chakli'],
-    aliases_te: ['మురుకులు', 'జంతికలు'],
+    aliases: ['murukku', 'chakli'],
     tags: ['snack', 'crispy'],
     attributes: {}
   },
   {
     id: 'P049',
     name: 'Banana Chips Spicy 150 g',
-    name_te: 'అరటి చిప్స్ కారం',
     brand: 'KeralaKravings',
     category: 'groceries',
     subcategory: 'snacks',
@@ -406,15 +367,13 @@ const NEW_PRODUCTS: CatalogProduct[] = [
     rating: 4.6,
     diet: 'veg',
     fractional: false,
-    aliases: ['banana chips', 'arati chips', 'yellow chips'],
-    aliases_te: ['అరటి చిప్స్', 'బనానా చిప్స్'],
+    aliases: ['banana chips', 'yellow chips'],
     tags: ['spicy', 'snack'],
     attributes: {}
   },
   {
     id: 'P050',
     name: 'Roasted Salted Peanuts 200 g',
-    name_te: 'వేయించిన పల్లీలు',
     brand: 'NuttyNut',
     category: 'groceries',
     subcategory: 'snacks',
@@ -424,15 +383,13 @@ const NEW_PRODUCTS: CatalogProduct[] = [
     rating: 4.4,
     diet: 'veg',
     fractional: false,
-    aliases: ['peanuts', 'roasted peanuts', 'salted peanuts', 'pallilu'],
-    aliases_te: ['పల్లీలు', 'వేయించిన పల్లీలు', 'వేరుశనగ'],
+    aliases: ['peanuts', 'roasted peanuts', 'salted peanuts'],
     tags: ['snack', 'budget', 'healthy'],
     attributes: {}
   },
   {
     id: 'P051',
     name: 'Masala Ribbon Pakoda 200 g',
-    name_te: 'రిబ్బన్ పకోడా',
     brand: 'GodavariBites',
     category: 'groceries',
     subcategory: 'snacks',
@@ -443,7 +400,6 @@ const NEW_PRODUCTS: CatalogProduct[] = [
     diet: 'veg',
     fractional: false,
     aliases: ['ribbon pakoda', 'pakodi', 'ribbon sev'],
-    aliases_te: ['రిబ్బన్ పకోడా', 'పకోడి'],
     tags: ['spicy', 'snack'],
     attributes: {}
   },
@@ -452,7 +408,6 @@ const NEW_PRODUCTS: CatalogProduct[] = [
   {
     id: 'P052',
     name: 'Filter Coffee Powder 200 g',
-    name_te: 'ఫిల్టర్ కాఫీ పొడి',
     brand: 'DakshinKaapi',
     category: 'groceries',
     subcategory: 'beverages',
@@ -463,14 +418,12 @@ const NEW_PRODUCTS: CatalogProduct[] = [
     diet: 'veg',
     fractional: false,
     aliases: ['coffee', 'filter coffee', 'coffee powder', 'kaapi'],
-    aliases_te: ['కాఫీ', 'ఫిల్టర్ కాఫీ', 'కాఫీ పొడి'],
     tags: ['breakfast', 'beverage'],
     attributes: {}
   },
   {
     id: 'P053',
     name: 'Green Tea 25 bags',
-    name_te: 'గ్రీన్ టీ',
     brand: 'LeafyBreeze',
     category: 'groceries',
     subcategory: 'beverages',
@@ -481,14 +434,12 @@ const NEW_PRODUCTS: CatalogProduct[] = [
     diet: 'veg',
     fractional: false,
     aliases: ['green tea', 'herbal tea'],
-    aliases_te: ['గ్రీన్ టీ', 'హెర్బల్ టీ'],
     tags: ['healthy', 'beverage'],
     attributes: {}
   },
   {
     id: 'P054',
     name: 'Instant Coffee 50 g',
-    name_te: 'ఇన్స్టంట్ కాఫీ',
     brand: 'DakshinKaapi',
     category: 'groceries',
     subcategory: 'beverages',
@@ -499,7 +450,6 @@ const NEW_PRODUCTS: CatalogProduct[] = [
     diet: 'veg',
     fractional: false,
     aliases: ['instant coffee', 'coffee jar'],
-    aliases_te: ['ఇన్స్టంట్ కాఫీ'],
     tags: ['beverage'],
     attributes: {}
   },
@@ -508,7 +458,6 @@ const NEW_PRODUCTS: CatalogProduct[] = [
   {
     id: 'P055',
     name: 'Poha Thick 500 g',
-    name_te: 'అటుకులు',
     brand: 'SwadGhar',
     category: 'groceries',
     subcategory: 'breakfast',
@@ -518,15 +467,13 @@ const NEW_PRODUCTS: CatalogProduct[] = [
     rating: 4.4,
     diet: 'veg',
     fractional: false,
-    aliases: ['poha', 'atukulu', 'beaten rice', 'flattened rice'],
-    aliases_te: ['అటుకులు', 'పోహా'],
+    aliases: ['poha', 'beaten rice', 'flattened rice'],
     tags: ['breakfast', 'budget', 'staple'],
     attributes: {}
   },
   {
     id: 'P056',
     name: 'Rolled Oats 500 g',
-    name_te: 'ఓట్స్',
     brand: 'HealthFirst',
     category: 'groceries',
     subcategory: 'breakfast',
@@ -537,14 +484,12 @@ const NEW_PRODUCTS: CatalogProduct[] = [
     diet: 'veg',
     fractional: false,
     aliases: ['oats', 'rolled oats', 'porridge'],
-    aliases_te: ['ఓట్స్', 'ఓట్ మీల్'],
     tags: ['breakfast', 'healthy'],
     attributes: {}
   },
   {
     id: 'P057',
     name: 'Vermicelli 400 g',
-    name_te: 'సేమియా',
     brand: 'SwadGhar',
     category: 'groceries',
     subcategory: 'breakfast',
@@ -555,14 +500,12 @@ const NEW_PRODUCTS: CatalogProduct[] = [
     diet: 'veg',
     fractional: false,
     aliases: ['semiya', 'vermicelli', 'seviyan'],
-    aliases_te: ['సేమియా', 'వర్మిసెల్లి'],
     tags: ['breakfast', 'budget'],
     attributes: {}
   },
   {
     id: 'P058',
     name: 'Idli Rava 1 kg',
-    name_te: 'ఇడ్లీ రవ్వ',
     brand: 'DosaKing',
     category: 'groceries',
     subcategory: 'breakfast',
@@ -573,7 +516,6 @@ const NEW_PRODUCTS: CatalogProduct[] = [
     diet: 'veg',
     fractional: false,
     aliases: ['idli rava', 'rice rava', 'idli rawa'],
-    aliases_te: ['ఇడ్లీ రవ్వ', 'రవ్వ'],
     tags: ['breakfast', 'staple'],
     attributes: {}
   },
@@ -582,7 +524,6 @@ const NEW_PRODUCTS: CatalogProduct[] = [
   {
     id: 'P059',
     name: 'Potatoes loose per kg',
-    name_te: 'బంగాళాదుంపలు',
     brand: 'FarmFresh',
     category: 'groceries',
     subcategory: 'produce',
@@ -592,15 +533,13 @@ const NEW_PRODUCTS: CatalogProduct[] = [
     rating: 4.2,
     diet: 'veg',
     fractional: true,
-    aliases: ['potatoes', 'aloo', 'bangaladumpalu', 'batata'],
-    aliases_te: ['బంగాళాదుంపలు', 'ఆలూ', 'బంగాళాదుంప'],
+    aliases: ['potatoes', 'aloo', 'batata'],
     tags: ['produce', 'vegetable', 'staple'],
     attributes: {}
   },
   {
     id: 'P060',
     name: 'Green Chillies 250 g',
-    name_te: 'పచ్చి మిరపకాయలు',
     brand: 'FarmFresh',
     category: 'groceries',
     subcategory: 'produce',
@@ -610,8 +549,7 @@ const NEW_PRODUCTS: CatalogProduct[] = [
     rating: 4.4,
     diet: 'veg',
     fractional: false,
-    aliases: ['green chillies', 'hari mirch', 'pachi mirapa'],
-    aliases_te: ['పచ్చి మిరపకాయలు', 'పచ్చిమిర్చి'],
+    aliases: ['green chillies', 'hari mirch'],
     tags: ['produce', 'spicy'],
     attributes: {}
   },
@@ -620,7 +558,6 @@ const NEW_PRODUCTS: CatalogProduct[] = [
   {
     id: 'P061',
     name: 'Sandalwood Soap 125 g',
-    name_te: 'చందనం సబ్బు',
     brand: 'ChandanGlow',
     category: 'personal_care',
     subcategory: 'bath_soap',
@@ -630,15 +567,13 @@ const NEW_PRODUCTS: CatalogProduct[] = [
     rating: 4.6,
     diet: 'na',
     fractional: false,
-    aliases: ['sandalwood soap', 'sandal soap', 'chandan sabbu'],
-    aliases_te: ['చందనం సబ్బు', 'సబ్బు'],
+    aliases: ['sandalwood soap', 'sandal soap'],
     tags: ['personal_care', 'soap'],
     attributes: {}
   },
   {
     id: 'P062',
     name: 'Neem Antiseptic Soap 100 g',
-    name_te: 'వేప సబ్బు',
     brand: 'AyurFresh',
     category: 'personal_care',
     subcategory: 'bath_soap',
@@ -648,15 +583,13 @@ const NEW_PRODUCTS: CatalogProduct[] = [
     rating: 4.4,
     diet: 'na',
     fractional: false,
-    aliases: ['neem soap', 'vepa sabbu'],
-    aliases_te: ['వేప సబ్బు', 'సబ్బు'],
+    aliases: ['neem soap'],
     tags: ['personal_care', 'soap', 'budget'],
     attributes: {}
   },
   {
     id: 'P063',
     name: 'Moisturizing Body Wash 250 ml',
-    name_te: 'బాడీ వాష్',
     brand: 'SoftSkin',
     category: 'personal_care',
     subcategory: 'bath_soap',
@@ -667,14 +600,12 @@ const NEW_PRODUCTS: CatalogProduct[] = [
     diet: 'na',
     fractional: false,
     aliases: ['body wash', 'shower gel'],
-    aliases_te: ['బాడీ వాష్', 'షవర్ జెల్'],
     tags: ['personal_care'],
     attributes: {}
   },
   {
     id: 'P064',
     name: 'Rose Fragrance Soap 125 g',
-    name_te: 'గులాబీ సబ్బు',
     brand: 'ChandanGlow',
     category: 'personal_care',
     subcategory: 'bath_soap',
@@ -684,8 +615,7 @@ const NEW_PRODUCTS: CatalogProduct[] = [
     rating: 4.2,
     diet: 'na',
     fractional: false,
-    aliases: ['rose soap', 'gulabi sabbu'],
-    aliases_te: ['గులాబీ సబ్బు', 'రోజ్ సబ్బు'],
+    aliases: ['rose soap'],
     tags: ['personal_care', 'soap'],
     attributes: {}
   },
@@ -694,7 +624,6 @@ const NEW_PRODUCTS: CatalogProduct[] = [
   {
     id: 'P065',
     name: 'Coconut Milk Shampoo 200 ml',
-    name_te: 'కొబ్బరి షాంపూ',
     brand: 'KeshShine',
     category: 'personal_care',
     subcategory: 'hair_care',
@@ -705,14 +634,12 @@ const NEW_PRODUCTS: CatalogProduct[] = [
     diet: 'na',
     fractional: false,
     aliases: ['shampoo', 'coconut shampoo', 'hair cleanser'],
-    aliases_te: ['షాంపూ', 'కొబ్బరి షాంపూ'],
     tags: ['personal_care', 'hair'],
     attributes: {}
   },
   {
     id: 'P066',
     name: 'Anti-Dandruff Shampoo 180 ml',
-    name_te: 'యాంటీ డాండ్రఫ్ షాంపూ',
     brand: 'KeshShine',
     category: 'personal_care',
     subcategory: 'hair_care',
@@ -723,14 +650,12 @@ const NEW_PRODUCTS: CatalogProduct[] = [
     diet: 'na',
     fractional: false,
     aliases: ['dandruff shampoo', 'anti dandruff'],
-    aliases_te: ['యాంటీ డాండ్రఫ్ షాంపూ', 'షాంపూ'],
     tags: ['personal_care', 'hair'],
     attributes: {}
   },
   {
     id: 'P067',
     name: 'Herbal Hair Oil 200 ml',
-    name_te: 'హెర్బల్ హెయిర్ ఆయిల్',
     brand: 'AyurRoots',
     category: 'personal_care',
     subcategory: 'hair_care',
@@ -740,15 +665,13 @@ const NEW_PRODUCTS: CatalogProduct[] = [
     rating: 4.6,
     diet: 'na',
     fractional: false,
-    aliases: ['hair oil', 'zuttu nune', 'ayurvedic hair oil'],
-    aliases_te: ['హెయిర్ ఆయిల్', 'జుట్టు నూనె'],
+    aliases: ['hair oil', 'ayurvedic hair oil'],
     tags: ['personal_care', 'hair'],
     attributes: {}
   },
   {
     id: 'P068',
     name: 'Hair Conditioner 150 ml',
-    name_te: 'హెయిర్ కండిషనర్',
     brand: 'SoftSkin',
     category: 'personal_care',
     subcategory: 'hair_care',
@@ -759,7 +682,6 @@ const NEW_PRODUCTS: CatalogProduct[] = [
     diet: 'na',
     fractional: false,
     aliases: ['conditioner', 'hair conditioner'],
-    aliases_te: ['కండిషనర్', 'హెయిర్ కండిషనర్'],
     tags: ['personal_care', 'hair'],
     attributes: {}
   },
@@ -768,7 +690,6 @@ const NEW_PRODUCTS: CatalogProduct[] = [
   {
     id: 'P069',
     name: 'Red Ayurvedic Toothpaste 150 g',
-    name_te: 'ఎర్ర టూత్‌పేస్ట్',
     brand: 'DantRaksha',
     category: 'personal_care',
     subcategory: 'oral_care',
@@ -779,14 +700,12 @@ const NEW_PRODUCTS: CatalogProduct[] = [
     diet: 'veg',
     fractional: false,
     aliases: ['red toothpaste', 'dant manjan', 'toothpaste', 'ayurvedic paste'],
-    aliases_te: ['టూత్‌పేస్ట్', 'పేస్ట్', 'ఎర్ర పేస్ట్'],
     tags: ['personal_care', 'oral'],
     attributes: {}
   },
   {
     id: 'P070',
     name: 'Clove Toothpaste 100 g',
-    name_te: 'లవంగం టూత్‌పేస్ట్',
     brand: 'DantRaksha',
     category: 'personal_care',
     subcategory: 'oral_care',
@@ -796,15 +715,13 @@ const NEW_PRODUCTS: CatalogProduct[] = [
     rating: 4.4,
     diet: 'veg',
     fractional: false,
-    aliases: ['clove toothpaste', 'lavangam paste'],
-    aliases_te: ['లవంగం టూత్‌పేస్ట్', 'లవంగం పేస్ట్'],
+    aliases: ['clove toothpaste'],
     tags: ['personal_care', 'oral'],
     attributes: {}
   },
   {
     id: 'P071',
     name: 'Soft Bristle Toothbrush 4 pack',
-    name_te: 'టూత్‌బ్రష్ సెట్',
     brand: 'BrushWell',
     category: 'personal_care',
     subcategory: 'oral_care',
@@ -815,14 +732,12 @@ const NEW_PRODUCTS: CatalogProduct[] = [
     diet: 'na',
     fractional: false,
     aliases: ['toothbrush', 'brush', 'teeth brush'],
-    aliases_te: ['టూత్‌బ్రష్', 'బ్రష్'],
     tags: ['personal_care', 'oral', 'budget'],
     attributes: {}
   },
   {
     id: 'P072',
     name: 'Mouthwash Mint 250 ml',
-    name_te: 'మౌత్‌వాష్',
     brand: 'FreshBreath',
     category: 'personal_care',
     subcategory: 'oral_care',
@@ -833,7 +748,6 @@ const NEW_PRODUCTS: CatalogProduct[] = [
     diet: 'na',
     fractional: false,
     aliases: ['mouthwash', 'mint rinse'],
-    aliases_te: ['మౌత్‌వాష్'],
     tags: ['personal_care', 'oral'],
     attributes: {}
   },
@@ -842,7 +756,6 @@ const NEW_PRODUCTS: CatalogProduct[] = [
   {
     id: 'P073',
     name: 'Laundry Detergent Powder 1 kg',
-    name_te: 'సర్ఫ్ డిటర్జెంట్ పౌడర్',
     brand: 'SafaiStar',
     category: 'household',
     subcategory: 'laundry',
@@ -853,14 +766,12 @@ const NEW_PRODUCTS: CatalogProduct[] = [
     diet: 'na',
     fractional: false,
     aliases: ['detergent powder', 'washing powder', 'surf'],
-    aliases_te: ['డిటర్జెంట్ పౌడర్', 'సర్ఫ్', 'వాషింగ్ పౌడర్'],
     tags: ['household', 'cleaning'],
     attributes: {}
   },
   {
     id: 'P074',
     name: 'Liquid Detergent 1 L',
-    name_te: 'లిక్విడ్ డిటర్జెంట్',
     brand: 'SafaiStar',
     category: 'household',
     subcategory: 'laundry',
@@ -871,14 +782,12 @@ const NEW_PRODUCTS: CatalogProduct[] = [
     diet: 'na',
     fractional: false,
     aliases: ['liquid detergent', 'washing liquid', 'matie liquid'],
-    aliases_te: ['లిక్విడ్ డిటర్జెంట్', 'వాషింగ్ లిక్విడ్'],
     tags: ['household', 'cleaning'],
     attributes: {}
   },
   {
     id: 'P075',
     name: 'Fabric Softener 500 ml',
-    name_te: 'ఫాబ్రిక్ కండిషనర్',
     brand: 'SoftFab',
     category: 'household',
     subcategory: 'laundry',
@@ -889,14 +798,12 @@ const NEW_PRODUCTS: CatalogProduct[] = [
     diet: 'na',
     fractional: false,
     aliases: ['fabric conditioner', 'fabric softener', 'comfort'],
-    aliases_te: ['ఫాబ్రిక్ కండిషనర్'],
     tags: ['household'],
     attributes: {}
   },
   {
     id: 'P076',
     name: 'Detergent Bar 250 g pack of 3',
-    name_te: 'బట్టల సబ్బు',
     brand: 'SafaiStar',
     category: 'household',
     subcategory: 'laundry',
@@ -906,8 +813,7 @@ const NEW_PRODUCTS: CatalogProduct[] = [
     rating: 4.2,
     diet: 'na',
     fractional: false,
-    aliases: ['washing soap', 'detergent bar', 'battala sabbu', 'rin bar'],
-    aliases_te: ['బట్టల సబ్బు', 'డిటర్జెంట్ బార్'],
+    aliases: ['washing soap', 'detergent bar', 'rin bar'],
     tags: ['household', 'budget'],
     attributes: {}
   },
@@ -916,7 +822,6 @@ const NEW_PRODUCTS: CatalogProduct[] = [
   {
     id: 'P077',
     name: 'Dishwash Gel Lemon 500 ml',
-    name_te: 'డిష్‌వాష్ జెల్',
     brand: 'ChamakClean',
     category: 'household',
     subcategory: 'dishwash',
@@ -927,14 +832,12 @@ const NEW_PRODUCTS: CatalogProduct[] = [
     diet: 'na',
     fractional: false,
     aliases: ['dishwash gel', 'vim gel', 'dish liquid'],
-    aliases_te: ['డిష్‌వాష్ జెల్', 'గిన్నెల లిక్విడ్'],
     tags: ['household', 'kitchen'],
     attributes: {}
   },
   {
     id: 'P078',
     name: 'Dishwash Bar 300 g',
-    name_te: 'గిన్నెల సబ్బు',
     brand: 'ChamakClean',
     category: 'household',
     subcategory: 'dishwash',
@@ -944,15 +847,13 @@ const NEW_PRODUCTS: CatalogProduct[] = [
     rating: 4.3,
     diet: 'na',
     fractional: false,
-    aliases: ['dishwash bar', 'ginnela sabbu', 'vim bar'],
-    aliases_te: ['గిన్నెల సబ్బు', 'డిష్‌వాష్ బార్'],
+    aliases: ['dishwash bar', 'vim bar'],
     tags: ['household', 'budget'],
     attributes: {}
   },
   {
     id: 'P079',
     name: 'Kitchen Cleaning Wipes 50 pcs',
-    name_te: 'కిచెన్ వైప్స్',
     brand: 'SwachhHome',
     category: 'household',
     subcategory: 'dishwash',
@@ -963,7 +864,6 @@ const NEW_PRODUCTS: CatalogProduct[] = [
     diet: 'na',
     fractional: false,
     aliases: ['kitchen wipes', 'sponge wipes', 'cleaning cloth'],
-    aliases_te: ['కిచెన్ వైప్స్'],
     tags: ['household', 'cleaning'],
     attributes: {}
   },
@@ -972,7 +872,6 @@ const NEW_PRODUCTS: CatalogProduct[] = [
   {
     id: 'P080',
     name: 'Pine Floor Cleaner 1 L',
-    name_te: 'ఫ్లోర్ క్లీనర్',
     brand: 'ShineFloor',
     category: 'household',
     subcategory: 'household_cleaning',
@@ -983,14 +882,12 @@ const NEW_PRODUCTS: CatalogProduct[] = [
     diet: 'na',
     fractional: false,
     aliases: ['floor cleaner', 'lysol', 'phenyl', 'surface cleaner'],
-    aliases_te: ['ఫ్లోర్ క్లీనర్', 'ఫినాయిల్'],
     tags: ['household', 'cleaning'],
     attributes: {}
   },
   {
     id: 'P081',
     name: 'Glass Cleaner Spray 500 ml',
-    name_te: 'గ్లాస్ క్లీనర్',
     brand: 'ClearView',
     category: 'household',
     subcategory: 'household_cleaning',
@@ -1001,14 +898,12 @@ const NEW_PRODUCTS: CatalogProduct[] = [
     diet: 'na',
     fractional: false,
     aliases: ['glass cleaner', 'colin', 'mirror cleaner'],
-    aliases_te: ['గ్లాస్ క్లీనర్'],
     tags: ['household', 'cleaning'],
     attributes: {}
   },
   {
     id: 'P082',
     name: 'Toilet Cleaner 500 ml',
-    name_te: 'టాయిలెట్ క్లీనర్',
     brand: 'SurakshaPlus',
     category: 'household',
     subcategory: 'household_cleaning',
@@ -1019,14 +914,12 @@ const NEW_PRODUCTS: CatalogProduct[] = [
     diet: 'na',
     fractional: false,
     aliases: ['toilet cleaner', 'harpic'],
-    aliases_te: ['టాయిలెట్ క్లీనర్'],
     tags: ['household', 'cleaning'],
     attributes: {}
   },
   {
     id: 'P083',
     name: 'Mosquito Repellent Liquid Refill 45 ml',
-    name_te: 'దోమల నివారిణి లిక్విడ్',
     brand: 'GoodNightSafe',
     category: 'household',
     subcategory: 'pest_control',
@@ -1036,15 +929,13 @@ const NEW_PRODUCTS: CatalogProduct[] = [
     rating: 4.4,
     diet: 'na',
     fractional: false,
-    aliases: ['mosquito refill', 'all out refill', 'good night', 'domala liquid'],
-    aliases_te: ['దోమల లిక్విడ్', 'మస్కిటో లిక్విడ్'],
+    aliases: ['mosquito refill', 'all out refill', 'good night'],
     tags: ['household', 'essential'],
     attributes: {}
   },
   {
     id: 'P084',
     name: 'Cotton Facial Tissues 100 pulls',
-    name_te: 'ఫేషియల్ టిష్యూలు',
     brand: 'SoftTouch',
     category: 'household',
     subcategory: 'tissues',
@@ -1055,14 +946,12 @@ const NEW_PRODUCTS: CatalogProduct[] = [
     diet: 'na',
     fractional: false,
     aliases: ['tissue paper', 'facial tissues', 'tissues'],
-    aliases_te: ['టిష్యూలు', 'టిష్యూ పేపర్'],
     tags: ['household'],
     attributes: {}
   },
   {
     id: 'P085',
     name: 'Garbage Bags Medium 30 pcs',
-    name_te: 'డస్ట్‌బిన్ బ్యాగులు',
     brand: 'EcoClean',
     category: 'household',
     subcategory: 'household_cleaning',
@@ -1073,7 +962,6 @@ const NEW_PRODUCTS: CatalogProduct[] = [
     diet: 'na',
     fractional: false,
     aliases: ['garbage bags', 'trash bags', 'dustbin covers'],
-    aliases_te: ['డస్ట్‌బిన్ బ్యాగులు', 'గార్బేజ్ బ్యాగులు'],
     tags: ['household'],
     attributes: {}
   },
@@ -1082,7 +970,6 @@ const NEW_PRODUCTS: CatalogProduct[] = [
   {
     id: 'P086',
     name: 'USB Type-C Fast Charging Cable 1m',
-    name_te: 'టైప్-సి ఛార్జింగ్ కేబుల్',
     brand: 'SparkWire',
     category: 'electronics',
     subcategory: 'cables',
@@ -1093,14 +980,12 @@ const NEW_PRODUCTS: CatalogProduct[] = [
     diet: 'na',
     fractional: false,
     aliases: ['type c cable', 'charging cable', 'usb c wire'],
-    aliases_te: ['టైప్ సి కేబుల్', 'ఛార్జింగ్ కేబుల్'],
     tags: ['electronics', 'mobile_accessory'],
     attributes: { length: '1m', connector: 'Type-C', warranty: '6 months' }
   },
   {
     id: 'P087',
     name: 'Braided Micro USB Cable 1m',
-    name_te: 'మైక్రో యుఎస్‌బి కేబుల్',
     brand: 'SparkWire',
     category: 'electronics',
     subcategory: 'cables',
@@ -1111,14 +996,12 @@ const NEW_PRODUCTS: CatalogProduct[] = [
     diet: 'na',
     fractional: false,
     aliases: ['micro usb cable', 'v8 cable', 'android wire'],
-    aliases_te: ['మైక్రో యుఎస్‌బి కేబుల్', 'కేబుల్'],
     tags: ['electronics', 'budget'],
     attributes: { length: '1m', connector: 'Micro-USB', warranty: '6 months' }
   },
   {
     id: 'P088',
     name: 'Type-C to Lightning Cable 1m',
-    name_te: 'ఐఫోన్ ఛార్జింగ్ కేబుల్',
     brand: 'SparkWire',
     category: 'electronics',
     subcategory: 'cables',
@@ -1129,14 +1012,12 @@ const NEW_PRODUCTS: CatalogProduct[] = [
     diet: 'na',
     fractional: false,
     aliases: ['lightning cable', 'iphone cable', 'apple wire'],
-    aliases_te: ['ఐఫోన్ కేబుల్', 'లైట్నింగ్ కేబుల్'],
     tags: ['electronics', 'mobile_accessory'],
     attributes: { length: '1m', connector: 'Lightning', warranty: '6 months' }
   },
   {
     id: 'P089',
     name: '3-in-1 Multi Charging Cable 1.2m',
-    name_te: 'మల్టీ ఛార్జింగ్ కేబుల్',
     brand: 'SparkWire',
     category: 'electronics',
     subcategory: 'cables',
@@ -1147,7 +1028,6 @@ const NEW_PRODUCTS: CatalogProduct[] = [
     diet: 'na',
     fractional: false,
     aliases: ['multi cable', '3 in 1 cable', 'all in one wire'],
-    aliases_te: ['మల్టీ కేబుల్', '3 ఇన్ 1 కేబుల్'],
     tags: ['electronics', 'travel'],
     attributes: { length: '1.2m', warranty: '6 months' }
   },
@@ -1156,7 +1036,6 @@ const NEW_PRODUCTS: CatalogProduct[] = [
   {
     id: 'P090',
     name: '20W USB-C Fast Charger',
-    name_te: '20వాట్ ఫాస్ట్ ఛార్జర్',
     brand: 'VoltFast',
     category: 'electronics',
     subcategory: 'chargers',
@@ -1167,14 +1046,12 @@ const NEW_PRODUCTS: CatalogProduct[] = [
     diet: 'na',
     fractional: false,
     aliases: ['fast charger', '20w adapter', 'type c charger'],
-    aliases_te: ['ఫాస్ట్ ఛార్జర్', 'ఛార్జర్', 'అడాప్టర్'],
     tags: ['electronics', 'mobile_accessory'],
     attributes: { output_power: '20W', port: 'Type-C', warranty: '1 year' }
   },
   {
     id: 'P091',
     name: '65W GaN Fast Charger Dual Port',
-    name_te: '65వాట్ ల్యాప్‌టాప్ ఛార్జర్',
     brand: 'VoltFast',
     category: 'electronics',
     subcategory: 'chargers',
@@ -1185,14 +1062,12 @@ const NEW_PRODUCTS: CatalogProduct[] = [
     diet: 'na',
     fractional: false,
     aliases: ['65w charger', 'gan charger', 'laptop fast charger'],
-    aliases_te: ['ల్యాప్‌టాప్ ఛార్జర్', '65w ఛార్జర్'],
     tags: ['electronics', 'travel', 'premium'],
     attributes: { output_power: '65W', ports: 'Type-C + Type-A', warranty: '1 year' }
   },
   {
     id: 'P092',
     name: '18W Quick Charge 3.0 Adapter',
-    name_te: '18వాట్ యుఎస్‌బి ఛార్జర్',
     brand: 'VoltFast',
     category: 'electronics',
     subcategory: 'chargers',
@@ -1203,7 +1078,6 @@ const NEW_PRODUCTS: CatalogProduct[] = [
     diet: 'na',
     fractional: false,
     aliases: ['18w adapter', 'qc 3.0 charger', 'mobile charger'],
-    aliases_te: ['18వాట్ ఛార్జర్', 'మొబైల్ ఛార్జర్'],
     tags: ['electronics', 'budget'],
     attributes: { output_power: '18W', port: 'USB-A', warranty: '6 months' }
   },
@@ -1212,7 +1086,6 @@ const NEW_PRODUCTS: CatalogProduct[] = [
   {
     id: 'P093',
     name: '10000mAh Slim Power Bank',
-    name_te: '10000mAh పవర్ బ్యాంక్',
     brand: 'PowerPulse',
     category: 'electronics',
     subcategory: 'power_banks',
@@ -1223,14 +1096,12 @@ const NEW_PRODUCTS: CatalogProduct[] = [
     diet: 'na',
     fractional: false,
     aliases: ['power bank', 'portable charger', '10000mah battery'],
-    aliases_te: ['పవర్ బ్యాంక్', 'పోర్టబుల్ ఛార్జర్'],
     tags: ['electronics', 'travel'],
     attributes: { battery: '10000 mAh', weight: '220 g', warranty: '1 year' }
   },
   {
     id: 'P094',
     name: '20000mAh High Capacity Power Bank',
-    name_te: '20000mAh పవర్ బ్యాంక్',
     brand: 'PowerPulse',
     category: 'electronics',
     subcategory: 'power_banks',
@@ -1241,14 +1112,12 @@ const NEW_PRODUCTS: CatalogProduct[] = [
     diet: 'na',
     fractional: false,
     aliases: ['20000mah power bank', 'heavy battery bank', 'powerbank'],
-    aliases_te: ['20000 పవర్ బ్యాంక్', 'పవర్ బ్యాంక్'],
     tags: ['electronics', 'travel', 'bulk'],
     attributes: { battery: '20000 mAh', weight: '410 g', warranty: '1 year' }
   },
   {
     id: 'P095',
     name: '10000mAh Wireless Power Bank',
-    name_te: 'వైర్‌లెస్ పవర్ బ్యాంక్',
     brand: 'PowerPulse',
     category: 'electronics',
     subcategory: 'power_banks',
@@ -1259,7 +1128,6 @@ const NEW_PRODUCTS: CatalogProduct[] = [
     diet: 'na',
     fractional: false,
     aliases: ['wireless power bank', 'magsafe battery'],
-    aliases_te: ['వైర్‌లెస్ పవర్ బ్యాంక్'],
     tags: ['electronics', 'travel'],
     attributes: { battery: '10000 mAh', warranty: '1 year' }
   },
@@ -1268,7 +1136,6 @@ const NEW_PRODUCTS: CatalogProduct[] = [
   {
     id: 'P096',
     name: 'Wired In-Ear Earphones 3.5mm',
-    name_te: 'వైర్డ్ ఇయర్ ఫోన్స్',
     brand: 'VaaniAudio',
     category: 'electronics',
     subcategory: 'audio',
@@ -1278,15 +1145,13 @@ const NEW_PRODUCTS: CatalogProduct[] = [
     rating: 4.3,
     diet: 'na',
     fractional: false,
-    aliases: ['earphones', 'wired earphones', 'headset', 'headphones', 'chevi earphones'],
-    aliases_te: ['ఇయర్ ఫోన్స్', 'హెడ్‌ఫోన్స్', 'ఇయర్‌ఫోన్'],
+    aliases: ['earphones', 'wired earphones', 'headset', 'headphones'],
     tags: ['electronics', 'audio', 'budget'],
     attributes: { connector: '3.5mm jack', mic: 'yes', warranty: '6 months' }
   },
   {
     id: 'P097',
     name: 'Wireless Neckband Earphones',
-    name_te: 'నెక్ బ్యాండ్ ఇయర్ ఫోన్స్',
     brand: 'VaaniAudio',
     category: 'electronics',
     subcategory: 'audio',
@@ -1297,14 +1162,12 @@ const NEW_PRODUCTS: CatalogProduct[] = [
     diet: 'na',
     fractional: false,
     aliases: ['neckband', 'bluetooth earphones', 'wireless headset'],
-    aliases_te: ['నెక్ బ్యాండ్', 'బ్లూటూత్ ఇయర్ ఫోన్స్'],
     tags: ['electronics', 'audio', 'travel'],
     attributes: { battery: '20 hours', bluetooth: 'v5.2', warranty: '1 year' }
   },
   {
     id: 'P098',
     name: 'True Wireless Earbuds TWS',
-    name_te: 'వైర్‌లెస్ ఇయర్ బడ్స్',
     brand: 'VaaniAudio',
     category: 'electronics',
     subcategory: 'audio',
@@ -1315,14 +1178,12 @@ const NEW_PRODUCTS: CatalogProduct[] = [
     diet: 'na',
     fractional: false,
     aliases: ['airpods', 'earbuds', 'tws', 'wireless buds'],
-    aliases_te: ['ఇయర్ బడ్స్', 'ఎయిర్‌పాడ్స్'],
     tags: ['electronics', 'audio', 'gift'],
     attributes: { battery: '30 hours total', warranty: '1 year' }
   },
   {
     id: 'P099',
     name: 'Portable Mini Bluetooth Speaker 5W',
-    name_te: 'బ్లూటూత్ స్పీకర్',
     brand: 'SoundPulse',
     category: 'electronics',
     subcategory: 'audio',
@@ -1333,14 +1194,12 @@ const NEW_PRODUCTS: CatalogProduct[] = [
     diet: 'na',
     fractional: false,
     aliases: ['bluetooth speaker', 'speaker', 'sound box', 'mini speaker'],
-    aliases_te: ['స్పీకర్', 'బ్లూటూత్ స్పీకర్', 'సౌండ్ బాక్స్'],
     tags: ['electronics', 'audio', 'gift'],
     attributes: { output: '5W', battery: '8 hours', weight: '250 g', warranty: '1 year' }
   },
   {
     id: 'P100',
     name: 'Rugged Waterproof Bluetooth Speaker 16W',
-    name_te: 'వాటర్‌ప్రూఫ్ స్పీకర్',
     brand: 'SoundPulse',
     category: 'electronics',
     subcategory: 'audio',
@@ -1351,7 +1210,6 @@ const NEW_PRODUCTS: CatalogProduct[] = [
     diet: 'na',
     fractional: false,
     aliases: ['waterproof speaker', 'loud speaker', 'party speaker'],
-    aliases_te: ['వాటర్‌ప్రూఫ్ స్పీకర్', 'పెద్ద స్పీకర్'],
     tags: ['electronics', 'audio', 'outdoor'],
     attributes: { output: '16W', battery: '12 hours', warranty: '1 year' }
   },
@@ -1360,7 +1218,6 @@ const NEW_PRODUCTS: CatalogProduct[] = [
   {
     id: 'P101',
     name: 'Smart Fitness Band',
-    name_te: 'స్మార్ట్ ఫిట్‌నెస్ బ్యాండ్',
     brand: 'FitPulse',
     category: 'electronics',
     subcategory: 'wearables',
@@ -1371,14 +1228,12 @@ const NEW_PRODUCTS: CatalogProduct[] = [
     diet: 'na',
     fractional: false,
     aliases: ['fitness band', 'smart band', 'activity tracker'],
-    aliases_te: ['ఫిట్‌నెస్ బ్యాండ్', 'స్మార్ట్ బ్యాండ్'],
     tags: ['electronics', 'healthy', 'wearable'],
     attributes: { display: '0.96 inch', battery: '10 days', warranty: '1 year' }
   },
   {
     id: 'P102',
     name: 'Smartwatch with Bluetooth Calling',
-    name_te: 'కాలింగ్ స్మార్ట్ వాచ్',
     brand: 'FitPulse',
     category: 'electronics',
     subcategory: 'wearables',
@@ -1389,7 +1244,6 @@ const NEW_PRODUCTS: CatalogProduct[] = [
     diet: 'na',
     fractional: false,
     aliases: ['smart watch', 'smartwatch', 'calling watch'],
-    aliases_te: ['స్మార్ట్ వాచ్', 'చేతి గడియారం'],
     tags: ['electronics', 'gift', 'premium'],
     attributes: { display: '1.8 inch AMOLED', battery: '5 days', warranty: '1 year' }
   },
@@ -1398,7 +1252,6 @@ const NEW_PRODUCTS: CatalogProduct[] = [
   {
     id: 'P103',
     name: 'Universal Magnetic Car Phone Mount',
-    name_te: 'కార్ మొబైల్ హోల్డర్',
     brand: 'GripPro',
     category: 'electronics',
     subcategory: 'phone_accessories',
@@ -1409,14 +1262,12 @@ const NEW_PRODUCTS: CatalogProduct[] = [
     diet: 'na',
     fractional: false,
     aliases: ['car mobile mount', 'car phone holder', 'magnetic stand'],
-    aliases_te: ['కార్ మొబైల్ హోల్డర్', 'ఫోన్ హోల్డర్'],
     tags: ['electronics', 'travel'],
     attributes: { mount_type: 'magnetic air vent', warranty: '6 months' }
   },
   {
     id: 'P104',
     name: 'Desktop Adjustable Phone Stand',
-    name_te: 'మొబైల్ స్టాండ్',
     brand: 'GripPro',
     category: 'electronics',
     subcategory: 'phone_accessories',
@@ -1427,14 +1278,12 @@ const NEW_PRODUCTS: CatalogProduct[] = [
     diet: 'na',
     fractional: false,
     aliases: ['phone stand', 'mobile holder', 'table stand'],
-    aliases_te: ['మొబైల్ స్టాండ్', 'ఫోన్ స్టాండ్'],
     tags: ['electronics', 'budget'],
     attributes: { material: 'aluminum alloy', weight: '150 g' }
   },
   {
     id: 'P105',
     name: 'Tempered Glass Screen Protector 2 Pack',
-    name_te: 'స్క్రీన్ గార్డ్',
     brand: 'ShieldGuard',
     category: 'electronics',
     subcategory: 'phone_accessories',
@@ -1445,7 +1294,6 @@ const NEW_PRODUCTS: CatalogProduct[] = [
     diet: 'na',
     fractional: false,
     aliases: ['screen guard', 'tempered glass', 'screen protector'],
-    aliases_te: ['స్క్రీన్ గార్డ్', 'గ్లాస్ గార్డ్'],
     tags: ['electronics', 'budget'],
     attributes: { hardness: '9H' }
   },
@@ -1454,7 +1302,6 @@ const NEW_PRODUCTS: CatalogProduct[] = [
   {
     id: 'P106',
     name: 'Wireless Optical Mouse 2.4GHz',
-    name_te: 'వైర్‌లెస్ మౌస్',
     brand: 'ClickPro',
     category: 'electronics',
     subcategory: 'computing',
@@ -1465,14 +1312,12 @@ const NEW_PRODUCTS: CatalogProduct[] = [
     diet: 'na',
     fractional: false,
     aliases: ['mouse', 'wireless mouse', 'computer mouse'],
-    aliases_te: ['మౌస్', 'వైర్‌లెస్ మౌస్'],
     tags: ['electronics', 'computing'],
     attributes: { dpi: '1600', battery: '1x AA', warranty: '1 year' }
   },
   {
     id: 'P107',
     name: '4-Port USB 3.0 Hub',
-    name_te: 'యుఎస్‌బి హబ్',
     brand: 'SparkWire',
     category: 'electronics',
     subcategory: 'computing',
@@ -1483,14 +1328,12 @@ const NEW_PRODUCTS: CatalogProduct[] = [
     diet: 'na',
     fractional: false,
     aliases: ['usb hub', 'multiport adapter', 'usb splitter'],
-    aliases_te: ['యుఎస్‌బి హబ్', 'స్ప్లిట్టర్'],
     tags: ['electronics', 'computing'],
     attributes: { ports: '4x USB 3.0', transfer_speed: '5 Gbps', warranty: '1 year' }
   },
   {
     id: 'P108',
     name: 'Waterproof Laptop Sleeve 14 inch',
-    name_te: 'ల్యాప్‌టాప్ బ్యాగ్ కవర్',
     brand: 'CoverWell',
     category: 'electronics',
     subcategory: 'computing',
@@ -1501,14 +1344,12 @@ const NEW_PRODUCTS: CatalogProduct[] = [
     diet: 'na',
     fractional: false,
     aliases: ['laptop sleeve', 'laptop case', 'laptop cover'],
-    aliases_te: ['ల్యాప్‌టాప్ కవర్', 'ల్యాప్‌టాప్ స్లీవ్'],
     tags: ['electronics', 'travel'],
     attributes: { size: '14 inch', weight: '180 g' }
   },
   {
     id: 'P109',
     name: 'Type-C OTG Adapter',
-    name_te: 'టైప్-సి ఓటీజీ అడాప్టర్',
     brand: 'SparkWire',
     category: 'electronics',
     subcategory: 'computing',
@@ -1519,14 +1360,12 @@ const NEW_PRODUCTS: CatalogProduct[] = [
     diet: 'na',
     fractional: false,
     aliases: ['otg adapter', 'type c otg', 'pendrive connector'],
-    aliases_te: ['ఓటీజీ అడాప్టర్', 'కనెక్టర్'],
     tags: ['electronics', 'budget'],
     attributes: { connector: 'Type-C to USB-A' }
   },
   {
     id: 'P110',
     name: 'Ergonomic Mouse Pad with Wrist Rest',
-    name_te: 'మౌస్ ప్యాడ్',
     brand: 'ClickPro',
     category: 'electronics',
     subcategory: 'computing',
@@ -1537,7 +1376,6 @@ const NEW_PRODUCTS: CatalogProduct[] = [
     diet: 'na',
     fractional: false,
     aliases: ['mouse pad', 'wrist rest pad'],
-    aliases_te: ['మౌస్ ప్యాడ్'],
     tags: ['electronics', 'computing'],
     attributes: { material: 'memory foam' }
   },
@@ -1546,7 +1384,6 @@ const NEW_PRODUCTS: CatalogProduct[] = [
   {
     id: 'P111',
     name: 'Premium Dry Fruits Gift Box 400 g',
-    name_te: 'డ్రై ఫ్రూట్స్ గిఫ్ట్ బాక్స్',
     brand: 'ShreeRoyal',
     category: 'gifts',
     subcategory: 'gifts',
@@ -1557,14 +1394,12 @@ const NEW_PRODUCTS: CatalogProduct[] = [
     diet: 'veg',
     fractional: false,
     aliases: ['dry fruits gift', 'kaju badam box', 'dry fruit pack'],
-    aliases_te: ['డ్రై ఫ్రూట్స్ గిఫ్ట్ బాక్స్', 'జీడిపప్పు బాదం గిఫ్ట్'],
     tags: ['gift', 'healthy', 'premium'],
     attributes: { contents: 'Almonds, Cashews, Raisins, Pistachios' }
   },
   {
     id: 'P112',
     name: 'Assorted Indian Traditional Sweets Box 500 g',
-    name_te: 'మిఠాయి బాక్స్',
     brand: 'MithaiMahal',
     category: 'gifts',
     subcategory: 'gifts',
@@ -1575,14 +1410,12 @@ const NEW_PRODUCTS: CatalogProduct[] = [
     diet: 'veg',
     fractional: false,
     aliases: ['sweets box', 'mithai box', 'ladoo box'],
-    aliases_te: ['మిఠాయి బాక్స్', 'స్వీట్స్ బాక్స్'],
     tags: ['gift', 'sweet'],
     attributes: { shelf_life: '15 days' }
   },
   {
     id: 'P113',
     name: 'Pure Natural Honey 500 g jar',
-    name_te: 'స్వచ్ఛమైన తేనె',
     brand: 'MadhuVana',
     category: 'gifts',
     subcategory: 'pantry_extras',
@@ -1592,15 +1425,13 @@ const NEW_PRODUCTS: CatalogProduct[] = [
     rating: 4.6,
     diet: 'veg',
     fractional: false,
-    aliases: ['honey', 'pure honey', 'tene', 'shahad'],
-    aliases_te: ['తేనె', 'స్వచ్ఛమైన తేనె'],
+    aliases: ['honey', 'pure honey', 'shahad'],
     tags: ['healthy', 'sweet'],
     attributes: {}
   },
   {
     id: 'P114',
     name: 'Kashmiri Saffron 1 g blister pack',
-    name_te: 'కాశ్మీరీ కుంకుమపువ్వు',
     brand: 'KesharTaj',
     category: 'gifts',
     subcategory: 'pantry_extras',
@@ -1610,15 +1441,13 @@ const NEW_PRODUCTS: CatalogProduct[] = [
     rating: 4.9,
     diet: 'veg',
     fractional: false,
-    aliases: ['saffron', 'kesar', 'kunkumapuvvu'],
-    aliases_te: ['కుంకుమపువ్వు', 'కేసర్'],
+    aliases: ['saffron', 'kesar'],
     tags: ['gift', 'premium'],
     attributes: {}
   },
   {
     id: 'P115',
     name: 'Badam Drink Mix 200 g jar',
-    name_te: 'బాదం పాలు పొడి',
     brand: 'NutriSip',
     category: 'gifts',
     subcategory: 'pantry_extras',
@@ -1629,14 +1458,12 @@ const NEW_PRODUCTS: CatalogProduct[] = [
     diet: 'veg',
     fractional: false,
     aliases: ['badam drink', 'badam milk powder', 'badam mix'],
-    aliases_te: ['బాదం పాలు పొడి', 'బాదం మిక్స్'],
     tags: ['kids', 'breakfast', 'sweet'],
     attributes: {}
   },
   {
     id: 'P116',
     name: 'Dark Chocolate Gift Pack 200 g',
-    name_te: 'డార్క్ చాక్లెట్ బాక్స్',
     brand: 'CocoaDelight',
     category: 'gifts',
     subcategory: 'gifts',
@@ -1647,14 +1474,12 @@ const NEW_PRODUCTS: CatalogProduct[] = [
     diet: 'veg',
     fractional: false,
     aliases: ['chocolate', 'dark chocolate', 'chocolate box'],
-    aliases_te: ['చాక్లెట్', 'డార్క్ చాక్లెట్'],
     tags: ['gift', 'kids', 'sweet'],
     attributes: {}
   },
   {
     id: 'P117',
     name: 'Premium Butter Cookies Tin 300 g',
-    name_te: 'బట్టర్ కుకీస్ టిన్',
     brand: 'RoyalBakery',
     category: 'gifts',
     subcategory: 'gifts',
@@ -1665,14 +1490,12 @@ const NEW_PRODUCTS: CatalogProduct[] = [
     diet: 'veg',
     fractional: false,
     aliases: ['butter cookies', 'biscuit tin', 'cookies'],
-    aliases_te: ['బట్టర్ కుకీస్', 'బిస్కెట్లు'],
     tags: ['gift', 'snack', 'sweet'],
     attributes: {}
   },
   {
     id: 'P118',
     name: 'Decorative Brass Diya Festive Set 2 pcs',
-    name_te: 'ఇత్తడి దీపాలు సెట్',
     brand: 'PoojaShree',
     category: 'gifts',
     subcategory: 'gifts',
@@ -1682,15 +1505,13 @@ const NEW_PRODUCTS: CatalogProduct[] = [
     rating: 4.7,
     diet: 'na',
     fractional: false,
-    aliases: ['diya set', 'brass diya', 'deepalu', 'pooja items'],
-    aliases_te: ['దీపాలు', 'ఇత్తడి దీపాలు', 'పూజ సామాగ్రి'],
+    aliases: ['diya set', 'brass diya', 'pooja items'],
     tags: ['gift', 'traditional'],
     attributes: {}
   },
   {
     id: 'P119',
     name: 'Luxury Herbal Bath Gift Set',
-    name_te: 'హెర్బల్ బాత్ గిఫ్ట్ సెట్',
     brand: 'SugandhGlow',
     category: 'gifts',
     subcategory: 'gifts',
@@ -1701,14 +1522,12 @@ const NEW_PRODUCTS: CatalogProduct[] = [
     diet: 'na',
     fractional: false,
     aliases: ['bath gift set', 'soap gift pack'],
-    aliases_te: ['బాత్ గిఫ్ట్ సెట్', 'సబ్బు గిఫ్ట్ ప్యాక్'],
     tags: ['gift', 'personal_care'],
     attributes: { contents: 'Herbal soap, bath salt, essential oil' }
   },
   {
     id: 'P120',
     name: 'Assorted Roasted Dry Fruit Snacks Pack 250 g',
-    name_te: 'రోస్టెడ్ డ్రై ఫ్రూట్స్ ప్యాక్',
     brand: 'ShreeRoyal',
     category: 'gifts',
     subcategory: 'gifts',
@@ -1719,7 +1538,6 @@ const NEW_PRODUCTS: CatalogProduct[] = [
     diet: 'veg',
     fractional: false,
     aliases: ['roasted nuts', 'dry fruit snacks', 'salted dry fruits'],
-    aliases_te: ['డ్రై ఫ్రూట్స్ స్నాక్స్', 'రోస్టెడ్ నట్స్'],
     tags: ['gift', 'healthy', 'snack'],
     attributes: {}
   }

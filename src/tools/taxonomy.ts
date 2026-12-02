@@ -120,21 +120,21 @@ export function extractShoppingIntent(
   let clarification_prompt: string | undefined;
 
   // 1. Check for Shampoo / Hair Care cues first
-  const hasShampoo = tokens.some((t) => ['shampoo', 'షాంపూ', 'hairwash', 'dandruff'].includes(t)) || norm.includes('shampoo') || norm.includes('షాంపూ');
-  const hasHair = tokens.some((t) => ['hair', 'జుట్టు'].includes(t)) || norm.includes('hair') || norm.includes('జుట్టు');
+  const hasShampoo = tokens.some((t) => ['shampoo', 'hairwash', 'dandruff'].includes(t)) || norm.includes('shampoo');
+  const hasHair = tokens.some((t) => ['hair'].includes(t)) || norm.includes('hair');
 
   // 2. Check for Milk cues
-  const hasMilk = tokens.some((t) => ['milk', 'పాలు', 'paalu'].includes(t)) || norm.includes('milk') || norm.includes('పాలు');
+  const hasMilk = tokens.some((t) => ['milk'].includes(t)) || norm.includes('milk');
 
   // 3. Check for Oil cues
-  const hasOil = tokens.some((t) => ['oil', 'నూనె', 'nune'].includes(t)) || norm.includes('oil') || norm.includes('నూనె');
+  const hasOil = tokens.some((t) => ['oil'].includes(t)) || norm.includes('oil');
 
   // 4. Check for Soap / Detergent cues
-  const hasSoap = tokens.some((t) => ['soap', 'సబ్బు', 'sabbu'].includes(t)) || norm.includes('soap') || norm.includes('సబ్బు');
-  const hasDetergent = tokens.some((t) => ['detergent', 'surf', 'bar', 'బట్టల'].includes(t)) || norm.includes('detergent');
+  const hasSoap = tokens.some((t) => ['soap'].includes(t)) || norm.includes('soap');
+  const hasDetergent = tokens.some((t) => ['detergent', 'surf', 'bar'].includes(t)) || norm.includes('detergent');
 
   // 5. Bread cues
-  const hasBread = tokens.some((t) => ['bread', 'బ్రెడ్', 'రొట్టె'].includes(t)) || norm.includes('bread') || norm.includes('బ్రెడ్');
+  const hasBread = tokens.some((t) => ['bread'].includes(t)) || norm.includes('bread');
 
   // Classification rules:
   if (hasShampoo) {

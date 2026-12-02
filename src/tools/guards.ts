@@ -44,7 +44,6 @@ export function getCartLines(cart: Record<string, number>, catalog: Catalog): Ca
       lines.push({
         product_id: pid,
         name: prod.name,
-        name_te: prod.name_te,
         qty,
         unit_price: prod.price_inr,
         line_total: lineTotal

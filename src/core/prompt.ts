@@ -43,15 +43,8 @@ export function buildCurrentStateDict(
 ): Record<string, any> {
   const cartTotal = getCartTotal(state.cart, catalog);
   const remainingBudget = getRemainingBudget(state.budget, cartTotal);
-  const cartLines = getCartLines(state.cart, catalog).map((line) => {
-    const { name_te, ...rest } = line;
-    return rest as any;
-  });
-
-  const lastShown = (state.last_shown || []).map((item) => {
-    const { name_te, ...rest } = item;
-    return rest as any;
-  });
+  const cartLines = getCartLines(state.cart, catalog);
+  const lastShown = state.last_shown || [];
 
   const stateDict: Record<string, any> = {
     cart: cartLines,
@@ -73,7 +66,6 @@ export function buildCurrentStateDict(
     const compactProfile: Record<string, any> = {};
     if (options.profile.name) compactProfile.name = options.profile.name;
     if (options.profile.diet) compactProfile.diet = options.profile.diet;
-    if (options.profile.language_pref) compactProfile.language_pref = options.profile.language_pref;
     if (options.profile.liked_brands?.length) compactProfile.liked_brands = options.profile.liked_brands;
     if (options.profile.disliked_brands?.length) compactProfile.disliked_brands = options.profile.disliked_brands;
     if (options.profile.past_orders?.length) {
@@ -83,7 +75,7 @@ export function buildCurrentStateDict(
           ...po,
           items: po.items.map((it: any) => {
             if (typeof it === 'object' && it !== null) {
-              const { name_te, aliases, aliases_te, ...rest } = it;
+              const { aliases, ...rest } = it;
               return rest;
             }
             return it;

@@ -216,13 +216,13 @@ export async function processTurn(
     const isNonDiscoveryIntent = (text: string): boolean => {
       const lower = text.toLowerCase().trim();
       // Cart & summary queries
-      if (/(^|\b)(cart|total|bill|how much|in my cart|in the cart|view cart|show cart|what('s| is) in my cart|బిల్లు|మొత్తం|కార్ట్)(\b|$)/i.test(lower)) return true;
+      if (/(^|\b)(cart|total|bill|how much|in my cart|in the cart|view cart|show cart|what('s| is) in my cart)(\b|$)/i.test(lower)) return true;
       // Checkout & confirmations
-      if (/(^|\b)(yes|no|confirm|cancel|stop|order|checkout|place order|done|avunu|vaddu|sare)(\b|$)/i.test(lower)) return true;
+      if (/(^|\b)(yes|no|confirm|cancel|stop|order|checkout|place order|done)(\b|$)/i.test(lower)) return true;
       // Budget & preferences
       if (/(^|\b)(budget|limit|preference|vegetarian|non-veg|brand)(\b|$)/i.test(lower)) return true;
       // Small talk & greetings
-      if (/(^|\b)(hello|hi|hey|good morning|good evening|thanks|thank you|bye|goodbye|namaste|okay|ok|sari)(\b|$)/i.test(lower)) return true;
+      if (/(^|\b)(hello|hi|hey|good morning|good evening|thanks|thank you|bye|goodbye|namaste|okay|ok)(\b|$)/i.test(lower)) return true;
       return false;
     };
 
@@ -234,7 +234,6 @@ export async function processTurn(
             rank: idx + 1,
             product_id: p.id,
             name: p.name,
-            name_te: p.name_te,
             price: p.price_inr
           }));
           callbacks.onProducts?.({

@@ -20,7 +20,7 @@ import {
 export const TOOL_DEFINITIONS = [
   {
     name: 'search_products',
-    description: 'Search the product catalog by name, brand, regional Indian aliases (e.g. kandipappu, biyyam, nune, bellam), or tags (e.g. breakfast, spicy).',
+    description: 'Search the product catalog by name, brand, Indian grocery aliases (e.g. dal, atta, poha, jeera), or tags (e.g. breakfast, spicy).',
     parameters: {
       type: 'object',
       properties: {
@@ -330,7 +330,6 @@ export function executeTool(
           rank: idx + 1,
           product_id: p.id,
           name: p.name,
-          name_te: p.name_te,
           price: p.price_inr
         }));
 
@@ -372,7 +371,6 @@ export function executeTool(
             rank: idx + 1,
             product_id: p.id,
             name: p.name,
-            name_te: p.name_te,
             price: p.price_inr
           }));
         }
