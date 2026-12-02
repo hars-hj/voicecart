@@ -269,18 +269,17 @@ export class SentencePlaybackQueue {
   /**
    * Plays a pre-rendered fixed audio clip (e.g. greeting, didnt_catch, error, slow).
    * @param {string} key - e.g. 'greeting', 'didnt_catch', 'error', 'slow'
-   * @param {string} lang - 'en' or 'te'
    * @param {object} [manifest] - optional manifest from /api/config
    */
-  async playFixed(key, lang = 'en', manifest = null) {
+  async playFixed(key, manifest = null) {
     this.stop();
 
-    let clipUrl = `/audio/${key}_${lang}.wav`;
-    if (manifest && manifest[key] && manifest[key][lang]) {
-      clipUrl = manifest[key][lang];
+    let clipUrl = `/audio/${key}_en.wav`;
+    if (manifest && manifest[key]) {
+      clipUrl = typeof manifest[key] === 'string' ? manifest[key] : (manifest[key].en || clipUrl);
     }
 
-    console.log(`[Browser:Playback] 📢 Playing fixed phrase '${key}_${lang}' from ${clipUrl}...`);
+    console.log(`[Browser:Playback] 📢 Playing fixed phrase '${key}' from ${clipUrl}...`);
 
     if (!this.audioElement) {
       return true;
@@ -294,7 +293,7 @@ export class SentencePlaybackQueue {
 
       return new Promise((resolve) => {
         const onEnd = () => {
-          console.log(`[Browser:Playback] ✓ Fixed phrase '${key}_${lang}' playback completed.`);
+          console.log(`[Browser:Playback] ✓ Fixed phrase '${key}' playback completed.`);
           this.audioElement.removeEventListener('ended', onEnd);
           this.audioElement.removeEventListener('error', onEnd);
           this.isPlaying = false;
@@ -311,7 +310,7 @@ export class SentencePlaybackQueue {
       if (err.name === 'NotAllowedError' && typeof this.onBlocked === 'function') {
         this.onBlocked();
       } else {
-        console.warn(`Failed to play fixed phrase ${key}_${lang}:`, err);
+        console.warn(`Failed to play fixed phrase ${key}:`, err);
       }
       return false;
     }

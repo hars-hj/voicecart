@@ -20,20 +20,15 @@ export async function fetchConfig() {
         prerollMs: 400,
         duckVolume: 0.2
       },
-      language: {
-        teluguRatioTe: 0.35,
-        teluguRatioEn: 0.05
-      },
       voiceDefaults: {
-        teSpeaker: 'ananya',
         enSpeaker: 'meera',
         pace: 1.0
       },
       fixedPhrases: {
-        greeting: { en: '/audio/greeting_en.wav', te: '/audio/greeting_te.wav' },
-        didnt_catch: { en: '/audio/didnt_catch_en.wav', te: '/audio/didnt_catch_te.wav' },
-        error: { en: '/audio/error_en.wav', te: '/audio/error_te.wav' },
-        slow: { en: '/audio/slow_en.wav', te: '/audio/slow_te.wav' }
+        greeting: '/audio/greeting_en.wav',
+        didnt_catch: '/audio/didnt_catch_en.wav',
+        error: '/audio/error_en.wav',
+        slow: '/audio/slow_en.wav'
       }
     };
   }

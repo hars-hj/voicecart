@@ -13,11 +13,6 @@ function escapeHtml(str) {
 
 export class UIController {
   constructor() {
-    this.currentLanguage = 'en';
-    this._lastCartArgs = null;
-    this._lastProducts = null;
-    this._lastProductsKind = 'search';
-
     // Top & Status
     this.statusBadge = document.getElementById('service-status');
     this.statusText = document.getElementById('status-text');
@@ -161,27 +156,6 @@ export class UIController {
     }
   }
 
-  setLanguage(lang) {
-    if (lang === 'en' || lang === 'te' || lang === 'mixed') {
-      const changed = this.currentLanguage !== lang;
-      this.currentLanguage = lang;
-      if (changed) {
-        if (this._lastCartArgs) {
-          this.updateCart(
-            this._lastCartArgs[0],
-            this._lastCartArgs[1],
-            this._lastCartArgs[2],
-            this._lastCartArgs[3],
-            lang
-          );
-        }
-        if (this._lastProducts) {
-          this.renderProductCards(this._lastProducts, lang, this._lastProductsKind || 'search');
-        }
-      }
-    }
-  }
-
   showAppView() {
     if (this.setupView) this.setupView.classList.add('hidden');
     if (this.mainAppView) this.mainAppView.classList.remove('hidden');
@@ -273,8 +247,7 @@ export class UIController {
   /**
    * Renders the cart lines, totals, and budget progress.
    */
-  updateCart(cartLines = [], cartTotal = 0, budget = null, remainingBudget = null, language = this.currentLanguage) {
-    this._lastCartArgs = [cartLines, cartTotal, budget, remainingBudget, language];
+  updateCart(cartLines = [], cartTotal = 0, budget = null, remainingBudget = null) {
     if (!this.cartLinesContainer || !this.cartTotalEl) return;
 
     this.cartLinesContainer.innerHTML = '';
@@ -286,38 +259,13 @@ export class UIController {
       if (this.cartEmptyState) this.cartEmptyState.classList.add('hidden');
       this.cartTotalEl.textContent = `₹${Number(cartTotal).toFixed(2)}`;
 
-      const isEn = language === 'en';
-
       for (const line of cartLines) {
         const itemEl = document.createElement('div');
         itemEl.className = 'cart-line-item';
 
         const nameSpan = document.createElement('span');
         nameSpan.className = 'item-name';
-
-        if (isEn) {
-          // "en": show the English name only. A cart line must never be Telugu-only in an English conversation.
-          nameSpan.textContent = line.name || line.product_id || line.id || '';
-        } else {
-          // "te" or "mixed": show the Telugu name first, with the English name in smaller text.
-          const teName = line.name_te;
-          const enName = line.name;
-
-          if (teName && enName && teName !== enName) {
-            nameSpan.textContent = '';
-            const teSpan = document.createElement('span');
-            teSpan.className = 'item-name-primary';
-            teSpan.textContent = teName;
-            nameSpan.appendChild(teSpan);
-
-            const enSmall = document.createElement('small');
-            enSmall.className = 'item-name-secondary';
-            enSmall.textContent = enName;
-            nameSpan.appendChild(enSmall);
-          } else {
-            nameSpan.textContent = teName || enName || line.product_id || line.id || '';
-          }
-        }
+        nameSpan.textContent = line.name || line.product_id || line.id || '';
 
         const qtySpan = document.createElement('span');
         qtySpan.className = 'item-qty';
@@ -375,13 +323,10 @@ export class UIController {
   /**
    * Renders product cards from a products SSE event.
    */
-  renderProductCards(items = [], language = this.currentLanguage, kind = 'search') {
-    this._lastProducts = items;
-    this._lastProductsKind = kind;
+  renderProductCards(items = [], kind = 'search') {
     if (!this.productsSection || !this.productsContainer) return;
 
     if (!items || items.length === 0 || kind === 'clear') {
-      this._lastProducts = [];
       this.productsSection.classList.add('hidden');
       this.productsContainer.innerHTML = '';
       return;
@@ -390,12 +335,11 @@ export class UIController {
     this.productsSection.classList.remove('hidden');
     this.productsContainer.innerHTML = '';
 
-    const isEn = language === 'en';
     if (this.productsSectionTitle) {
       if (kind === 'complementary') {
-        this.productsSectionTitle.textContent = isEn ? 'Suggested Items' : 'తరచుగా కలిపి కొనేవి (Suggestions)';
+        this.productsSectionTitle.textContent = 'Suggested Items';
       } else {
-        this.productsSectionTitle.textContent = isEn ? 'Available Options' : 'అందుబాటులో ఉన్న వస్తువులు (Available Options)';
+        this.productsSectionTitle.textContent = 'Available Options';
       }
     }
 
@@ -412,29 +356,8 @@ export class UIController {
       card.className = `product-card ${item.in_stock ? '' : 'out-of-stock'}`;
 
       const icon = categoryIcons[item.category] || '📦';
-
-      let titleHtml = '';
-      if (isEn) {
-        // "en": show the English name only.
-        const enName = item.name || item.id || '';
-        titleHtml = `<h4 class="product-title" title="${escapeHtml(enName)}">${escapeHtml(enName)}</h4>`;
-      } else {
-        // "te" or "mixed": show the Telugu name first, with the English name in smaller text.
-        const teName = item.name_te;
-        const enName = item.name;
-
-        if (teName && enName && teName !== enName) {
-          titleHtml = `
-            <h4 class="product-title" title="${escapeHtml(enName)}">
-              <span class="product-title-primary">${escapeHtml(teName)}</span>
-              <small class="product-title-secondary">${escapeHtml(enName)}</small>
-            </h4>
-          `;
-        } else {
-          const displayTitle = teName || enName || item.id || '';
-          titleHtml = `<h4 class="product-title" title="${escapeHtml(enName || displayTitle)}">${escapeHtml(displayTitle)}</h4>`;
-        }
-      }
+      const enName = item.name || item.id || '';
+      const titleHtml = `<h4 class="product-title" title="${escapeHtml(enName)}">${escapeHtml(enName)}</h4>`;
 
       card.innerHTML = `
         <div class="card-header">

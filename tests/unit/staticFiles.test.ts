@@ -20,13 +20,12 @@ describe('Static File Assets & Delivery (tests/unit/staticFiles.test.ts)', () =>
     expect(content).toContain('type="module" src="/js/main.js"');
   });
 
-  it('static/styles.css exists and defines Telugu font and theme styling', () => {
+  it('static/styles.css exists and defines theme styling', () => {
     const cssPath = path.join(staticDir, 'styles.css');
     expect(fs.existsSync(cssPath)).toBe(true);
     const content = fs.readFileSync(cssPath, 'utf-8');
 
     expect(content).toContain('--bg-color');
-    expect(content).toContain('Noto Sans Telugu');
     expect(content).toContain('.transcript-container');
     expect(content).toContain('.product-card');
     expect(content).toContain('.budget-section');
@@ -52,16 +51,12 @@ describe('Static File Assets & Delivery (tests/unit/staticFiles.test.ts)', () =>
     }
   });
 
-  it('all 8 pre-rendered fixed WAV audio clips exist with valid RIFF headers in static/audio/', () => {
+  it('all 4 pre-rendered English fixed WAV audio clips exist with valid RIFF headers in static/audio/', () => {
     const audioClips = [
       'greeting_en.wav',
-      'greeting_te.wav',
       'didnt_catch_en.wav',
-      'didnt_catch_te.wav',
       'error_en.wav',
-      'error_te.wav',
-      'slow_en.wav',
-      'slow_te.wav'
+      'slow_en.wav'
     ];
 
     for (const clip of audioClips) {

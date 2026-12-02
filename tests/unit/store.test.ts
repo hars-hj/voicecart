@@ -66,7 +66,6 @@ describe('Store & LocalStorage Persistence (static/js/store.js)', () => {
     saveProfile({
       name: 'Ravi',
       diet: 'vegetarian',
-      language_pref: 'te',
       liked_brands: ['Heritage'],
       disliked_brands: ['BrandX'],
       past_orders: []
@@ -75,7 +74,6 @@ describe('Store & LocalStorage Persistence (static/js/store.js)', () => {
     const loaded = getProfile();
     expect(loaded.name).toBe('Ravi');
     expect(loaded.diet).toBe('vegetarian');
-    expect(loaded.language_pref).toBe('te');
     expect(loaded.liked_brands).toContain('Heritage');
 
     clearProfile();
@@ -90,7 +88,6 @@ describe('Store & LocalStorage Persistence (static/js/store.js)', () => {
       preferences: {
         name: 'Anita',
         diet: 'vegan',
-        language: 'te',
         liked_brands: ['Fortune'],
         disliked_brands: []
       },
@@ -103,7 +100,6 @@ describe('Store & LocalStorage Persistence (static/js/store.js)', () => {
     const updated = updateProfileFromState(state);
     expect(updated.name).toBe('Anita');
     expect(updated.diet).toBe('vegan');
-    expect(updated.language_pref).toBe('te');
     expect(updated.liked_brands).toContain('Fortune');
     expect(updated.past_orders.length).toBe(1);
     expect(updated.past_orders[0].id).toBe('ord-999');
@@ -117,7 +113,7 @@ describe('Store & LocalStorage Persistence (static/js/store.js)', () => {
   it('handles getSettings and saveSettings with defaults', () => {
     const defaults = getSettings();
     expect(defaults.tts_pace).toBe(1.0);
-    expect(defaults.tts_speaker_te).toBe('ananya');
+    expect(defaults.tts_speaker_en).toBe('meera');
 
     saveSettings({ tts_pace: 1.2, speechThreshold: 0.03 });
     const loaded = getSettings();

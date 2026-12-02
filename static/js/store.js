@@ -51,8 +51,7 @@ export function getInitialState() {
     pending_order: null,
     order_placed: false,
     order_total: null,
-    turn_index: 0,
-    last_user_language: 'en'
+    turn_index: 0
   };
 }
 
@@ -109,8 +108,7 @@ export function getProfile() {
       disliked_brands: Array.isArray(parsed?.disliked_brands) ? parsed.disliked_brands : [],
       past_orders: Array.isArray(parsed?.past_orders) ? parsed.past_orders : [],
       ...(parsed?.name ? { name: parsed.name } : {}),
-      ...(parsed?.diet ? { diet: parsed.diet } : {}),
-      ...(parsed?.language_pref ? { language_pref: parsed.language_pref } : {})
+      ...(parsed?.diet ? { diet: parsed.diet } : {})
     };
   } catch (err) {
     console.warn('Failed to parse stored profile:', err);
@@ -144,7 +142,6 @@ export function updateProfileFromState(state) {
   if (state.preferences && typeof state.preferences === 'object') {
     if (state.preferences.name) profile.name = state.preferences.name;
     if (state.preferences.diet) profile.diet = state.preferences.diet;
-    if (state.preferences.language) profile.language_pref = state.preferences.language;
     if (Array.isArray(state.preferences.liked_brands)) {
       profile.liked_brands = Array.from(new Set([...profile.liked_brands, ...state.preferences.liked_brands]));
     }
@@ -186,7 +183,6 @@ export function getSettings(defaults = {}) {
   const storage = getStorage();
   const defaultSettings = {
     tts_pace: 1.0,
-    tts_speaker_te: 'ananya',
     tts_speaker_en: 'meera',
     speechThreshold: 0.6,
     bargeinThreshold: 0.8,

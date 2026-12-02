@@ -198,9 +198,6 @@ document.addEventListener('DOMContentLoaded', async () => {
       }
       // Restore cart & budget in UI
       if (conversation.state) {
-        if (conversation.state.last_user_language) {
-          ui.setLanguage(conversation.state.last_user_language);
-        }
         const lines = [];
         if (conversation.state.cart) {
           for (const [id, qty] of Object.entries(conversation.state.cart)) {
@@ -211,8 +208,7 @@ document.addEventListener('DOMContentLoaded', async () => {
           lines,
           conversation.state.order_total || 0,
           conversation.state.budget,
-          null,
-          conversation.state.last_user_language
+          null
         );
         ui.setPendingOrder(conversation.state.pending_order);
       }
@@ -235,11 +231,9 @@ document.addEventListener('DOMContentLoaded', async () => {
         audioController.startListening();
 
         // Play greeting clip if fresh conversation
-        const profile = getProfile();
-        const greetingLang = profile.language_pref === 'te' ? 'te' : 'en';
         if (!conversation.messages || conversation.messages.length === 0) {
           const manifest = config?.fixedPhrases || null;
-          await playbackQueue.playFixed('greeting', greetingLang, manifest);
+          await playbackQueue.playFixed('greeting', manifest);
         }
       } catch (err) {
         console.error('Initialization failed:', err);
@@ -256,9 +250,8 @@ document.addEventListener('DOMContentLoaded', async () => {
     const slowDelayMs = (config && config.slowTimerMs) || 25000;
     slowTimer = setTimeout(async () => {
       if (turnInFlight !== null) {
-        const lang = conversation?.state?.last_user_language === 'te' ? 'te' : 'en';
         console.log(`Turn taking longer than ${slowDelayMs / 1000}s; playing slow phrase.`);
-        await playbackQueue.playFixed('slow', lang, config?.fixedPhrases);
+        await playbackQueue.playFixed('slow', config?.fixedPhrases);
       }
     }, slowDelayMs);
   }
@@ -279,8 +272,7 @@ document.addEventListener('DOMContentLoaded', async () => {
           try { activeTurnController.abort(); } catch (_) {}
         }
         releaseTurnLock('timeout');
-        const lang = conversation?.state?.last_user_language === 'te' ? 'te' : 'en';
-        await playbackQueue.playFixed('error', lang, config?.fixedPhrases);
+        await playbackQueue.playFixed('error', config?.fixedPhrases);
         ui.setVoiceState('listening');
       }
     }, 75000);
@@ -421,7 +413,7 @@ document.addEventListener('DOMContentLoaded', async () => {
           case 'products':
             if (eventData) {
               const items = Array.isArray(eventData.items) ? eventData.items : [];
-              ui.renderProductCards(items, ui.currentLanguage, eventData.kind || (items.length > 0 ? 'search' : 'clear'));
+              ui.renderProductCards(items, eventData.kind || (items.length > 0 ? 'search' : 'clear'));
             }
             break;
 
@@ -435,8 +427,7 @@ document.addEventListener('DOMContentLoaded', async () => {
                 eventData.cart_lines || [],
                 eventData.cart_total || 0,
                 eventData.state.budget,
-                eventData.state.budget !== null ? eventData.state.budget - (eventData.cart_total || 0) : null,
-                'en'
+                eventData.state.budget !== null ? eventData.state.budget - (eventData.cart_total || 0) : null
               );
               ui.setPendingOrder(eventData.state.pending_order);
 
@@ -554,12 +545,10 @@ document.addEventListener('DOMContentLoaded', async () => {
                   saveConversation(conversation);
                 }
               } else {
-                const lang = conversation.state.last_user_language === 'te' ? 'te' : 'en';
-                playbackQueue.playFixed('didnt_catch', lang, config?.fixedPhrases);
+                playbackQueue.playFixed('didnt_catch', config?.fixedPhrases);
               }
             } else if (eventData?.spoken_key) {
-              const lang = conversation.state.last_user_language === 'te' ? 'te' : 'en';
-              playbackQueue.playFixed(eventData.spoken_key, lang, config?.fixedPhrases);
+              playbackQueue.playFixed(eventData.spoken_key, config?.fixedPhrases);
             }
             ui.setVoiceState('listening');
             break;
@@ -626,14 +615,11 @@ document.addEventListener('DOMContentLoaded', async () => {
     playbackQueue.stop();
     clearConversation();
     ui.clearTranscript();
-    ui.setLanguage('en');
     ui.updateCart([], 0, null, null);
     ui.renderProductCards([]);
     ui.setPendingOrder(null);
     initSession();
-    const profile = getProfile();
-    const greetingLang = profile.language_pref === 'te' ? 'te' : 'en';
-    playbackQueue.playFixed('greeting', greetingLang, config?.fixedPhrases);
+    playbackQueue.playFixed('greeting', config?.fixedPhrases);
   };
 
   ui.onClearData = () => {

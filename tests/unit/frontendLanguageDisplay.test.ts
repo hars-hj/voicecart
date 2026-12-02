@@ -108,14 +108,12 @@ describe('Frontend Cart Lines & Product Card Language Display (static/js/ui.js)'
     {
       product_id: 'P001',
       name: 'Sona Masoori Rice 5 kg',
-      name_te: 'సోనా మసూరి బియ్యం',
       qty: 2,
       line_total: 640
     },
     {
       product_id: 'P017',
       name: 'Sugar 1 kg',
-      name_te: 'పంచదార',
       qty: 1,
       line_total: 48
     }
@@ -125,7 +123,6 @@ describe('Frontend Cart Lines & Product Card Language Display (static/js/ui.js)'
     {
       id: 'P001',
       name: 'Sona Masoori Rice 5 kg',
-      name_te: 'సోనా మసూరి బియ్యం',
       brand: 'Annapurna',
       pack: '5 kg bag',
       price_inr: 320,
@@ -134,9 +131,8 @@ describe('Frontend Cart Lines & Product Card Language Display (static/js/ui.js)'
     }
   ];
 
-  it('renders cart line with English name ONLY when language is "en"', () => {
+  it('renders cart line with English name', () => {
     const ui = new UIControllerClass();
-    ui.setLanguage('en');
     ui.updateCart(sampleCartLines, 688);
 
     const cartContainer = elementsMap.get('cart-lines')!;
@@ -146,9 +142,8 @@ describe('Frontend Cart Lines & Product Card Language Display (static/js/ui.js)'
     const line1 = cartContainer.children[0];
     const nameEl1 = line1.children.find((c: MockElement) => c.classList.contains('item-name'));
     expect(nameEl1).toBeDefined();
-    // Must be English only
     expect(nameEl1!.textContent).toBe('Sona Masoori Rice 5 kg');
-    expect(nameEl1!.children.length).toBe(0); // No secondary subtext
+    expect(nameEl1!.children.length).toBe(0);
     expect(/[\u0C00-\u0C7F]/.test(nameEl1!.textContent)).toBe(false);
 
     // Line 2: Sugar
@@ -158,76 +153,16 @@ describe('Frontend Cart Lines & Product Card Language Display (static/js/ui.js)'
     expect(/[\u0C00-\u0C7F]/.test(nameEl2!.textContent)).toBe(false);
   });
 
-  it('renders cart line with Telugu name first, and English name in smaller text when language is "te" or "mixed"', () => {
+  it('renders product card with English name', () => {
     const ui = new UIControllerClass();
-
-    // Telugu turn
-    ui.setLanguage('te');
-    ui.updateCart(sampleCartLines, 688);
-
-    const cartContainer = elementsMap.get('cart-lines')!;
-    const line1 = cartContainer.children[0];
-    const nameEl1 = line1.children.find((c: MockElement) => c.classList.contains('item-name'))!;
-
-    // Telugu name first
-    const primarySpan = nameEl1.children.find((c: MockElement) => c.classList.contains('item-name-primary'))!;
-    expect(primarySpan).toBeDefined();
-    expect(primarySpan.textContent).toBe('సోనా మసూరి బియ్యం');
-
-    // English name in smaller secondary text
-    const secondarySmall = nameEl1.children.find((c: MockElement) => c.classList.contains('item-name-secondary'))!;
-    expect(secondarySmall).toBeDefined();
-    expect(secondarySmall.textContent).toBe('Sona Masoori Rice 5 kg');
-  });
-
-  it('renders product card with English name ONLY when language is "en"', () => {
-    const ui = new UIControllerClass();
-    ui.setLanguage('en');
     ui.renderProductCards(sampleProducts);
 
     const prodContainer = elementsMap.get('products-container')!;
     expect(prodContainer.children.length).toBe(1);
     const card = prodContainer.children[0];
 
-    // Card HTML should contain English name and NOT Telugu script
     expect(card.innerHTML).toContain('Sona Masoori Rice 5 kg');
     expect(card.innerHTML).not.toContain('product-title-secondary');
     expect(/[\u0C00-\u0C7F]/.test(card.innerHTML)).toBe(false);
-  });
-
-  it('renders product card with Telugu name first and English in smaller text when language is "te"', () => {
-    const ui = new UIControllerClass();
-    ui.setLanguage('te');
-    ui.renderProductCards(sampleProducts);
-
-    const prodContainer = elementsMap.get('products-container')!;
-    const card = prodContainer.children[0];
-
-    expect(card.innerHTML).toContain('product-title-primary');
-    expect(card.innerHTML).toContain('సోనా మసూరి బియ్యం');
-    expect(card.innerHTML).toContain('product-title-secondary');
-    expect(card.innerHTML).toContain('Sona Masoori Rice 5 kg');
-  });
-
-  it('dynamically switches existing cart display when user language changes between turns', () => {
-    const ui = new UIControllerClass();
-
-    // Turn 1: user spoke Telugu
-    ui.setLanguage('te');
-    ui.updateCart(sampleCartLines, 688);
-
-    let cartContainer = elementsMap.get('cart-lines')!;
-    let nameEl1 = cartContainer.children[0].children.find((c: MockElement) => c.classList.contains('item-name'))!;
-    expect(nameEl1.children.some((c: MockElement) => c.classList.contains('item-name-secondary'))).toBe(true);
-
-    // Turn 2: user spoke English -> transcript event updates language to 'en'
-    ui.setLanguage('en');
-
-    // Automatically re-rendered in English only
-    cartContainer = elementsMap.get('cart-lines')!;
-    nameEl1 = cartContainer.children[0].children.find((c: MockElement) => c.classList.contains('item-name'))!;
-    expect(nameEl1.textContent).toBe('Sona Masoori Rice 5 kg');
-    expect(nameEl1.children.length).toBe(0);
-    expect(/[\u0C00-\u0C7F]/.test(nameEl1.textContent)).toBe(false);
   });
 });

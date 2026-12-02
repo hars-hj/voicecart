@@ -14,7 +14,6 @@ export class DebugManager {
     this.stateViewerEl = getEl('debug-state-viewer');
     this.toolsViewerEl = getEl('debug-tools-viewer');
     this.latencyViewerEl = getEl('debug-latency-viewer');
-    this.languageViewerEl = getEl('debug-language-viewer');
     this.vadViewerEl = getEl('debug-vad-viewer');
     this.ttsViewerEl = getEl('debug-tts-viewer');
 
@@ -215,12 +214,7 @@ export class DebugManager {
   render() {
     const active = this.currentTurnLog || (this.sessionTurns.length > 0 ? this.sessionTurns[this.sessionTurns.length - 1] : null);
 
-    // 1. Language Viewer
-    if (this.languageViewerEl) {
-      this.languageViewerEl.textContent = 'EN - English';
-    }
-
-    // 2. Latency Viewer
+    // 1. Latency Viewer
     if (this.latencyViewerEl) {
       if (!active?.metrics?.total_ms) {
         this.latencyViewerEl.innerHTML = '<span class="debug-dim">No turn metrics available yet.</span>';
