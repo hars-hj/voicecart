@@ -1,7 +1,7 @@
 import { ShoppingState, CartLine } from '../types';
 import { Catalog, defaultCatalog } from '../tools/catalog';
 import { recomputeState } from './state';
-import { buildTurnSystemPrompt } from './prompt';
+import { buildStaticSystemPrompt, formatUserTurnWithState } from './prompt';
 import { runToolLoop, ToolLoopCallbacks } from './llmLoop';
 import { LLMAdapter, ChatMessage } from '../adapters/llm/types';
 import { createLLMAdapter } from '../adapters/llm';
@@ -13,6 +13,7 @@ import { config } from '../config';
 import { getCartLines, getCartTotal } from '../tools/guards';
 import { normalizeForTTS } from '../speech/normalize';
 import { splitSentences } from '../speech/sentences';
+import { isAbortError, throwIfAborted } from '../util/abort';
 
 export interface TurnRequestPayload {
   session_id?: string;
@@ -81,6 +82,7 @@ export async function processTurn(
   callbacks: TurnCallbacks,
   options: {
     catalog?: Catalog;
+    signal?: AbortSignal;
     adapterOverride?: LLMAdapter;
     llmAdapterOverride?: LLMAdapter;
     sttAdapterOverride?: STTAdapter;
@@ -96,6 +98,8 @@ export async function processTurn(
   console.log(`[Pipeline] Audio: ${payload.audioBuffer ? `${payload.audioBuffer.length} bytes` : 'none'} | Input text: "${payload.text || ''}"`);
 
   try {
+    throwIfAborted(options.signal, 'Turn aborted before start');
+
     // 1. Sanitize & recompute client state
     const state = recomputeState(payload.state, catalog);
     state.turn_index += 1;
@@ -108,11 +112,14 @@ export async function processTurn(
       const sttAdapter = options.sttAdapterOverride || createSTTAdapter(payload.settings?.stt_provider);
       console.log(`[Pipeline:STT] Transcribing audio with adapter: ${sttAdapter.name}...`);
       try {
-        const sttRes = await sttAdapter.transcribe(payload.audioBuffer);
+        const sttRes = await sttAdapter.transcribe(payload.audioBuffer, { signal: options.signal });
         userText = (sttRes.text || '').trim();
         sttDurationMs = sttRes.duration_ms;
         console.log(`[Pipeline:STT] ✓ Transcribed: "${userText}" (duration: ${sttDurationMs}ms)`);
       } catch (sttErr: any) {
+        if (options.signal?.aborted || isAbortError(sttErr)) {
+          throw sttErr;
+        }
         console.error(`[Pipeline:STT] ✗ Error: ${sttErr?.message}`);
         callbacks.onError?.({
           code: 'stt_error',
@@ -154,8 +161,9 @@ export async function processTurn(
       return { state, replyText: '' };
     }
 
-    // 3. Build turn system prompt with compact CURRENT_STATE block
-    const systemPrompt = buildTurnSystemPrompt(state, catalog, {
+    // 3. Keep system prompt static for provider prefix caching; attach CURRENT_STATE to current turn
+    const systemPrompt = buildStaticSystemPrompt();
+    const currentUserTurnContent = formatUserTurnWithState(userText, state, catalog, {
       profile: payload.profile,
       interrupted: payload.interrupted
     });
@@ -179,7 +187,7 @@ export async function processTurn(
 
     historyMessages.push({
       role: 'user',
-      content: userText
+      content: currentUserTurnContent
     });
 
     // 5. Run LLM tool loop
@@ -196,6 +204,7 @@ export async function processTurn(
       {
         catalog,
         userText,
+        signal: options.signal,
         callbacks: {
           onTool: (t) => {
            console.log(`[Pipeline:Tool] Executed '${t.name}' -> ${t.ok ? 'success' : 'failed'}`);
@@ -272,6 +281,8 @@ export async function processTurn(
     console.log(`[Pipeline:TTS] Split text into ${sentences.length} sentences for synthesis (en):`);
     sentences.forEach((s, i) => console.log(`   [${i + 1}] "${s}"`));
 
+    throwIfAborted(options.signal, 'Turn aborted before TTS');
+
     // 9. Emit complete state event BEFORE any sentence events (Section 4 & 6.2)
     const cartLines = getCartLines(state.cart, catalog);
     const cartTotal = getCartTotal(state.cart, catalog);
@@ -292,6 +303,7 @@ export async function processTurn(
     if (payload.no_audio_reply) {
       // Offline / tests mode without TTS
       for (let i = 0; i < sentences.length; i++) {
+        throwIfAborted(options.signal, 'Turn aborted during no-audio emission');
         const sText = sentences[i];
         const speaker = payload.settings?.tts_speaker_en || 'meera';
 
@@ -319,6 +331,10 @@ export async function processTurn(
       const ttsAdapter = options.ttsAdapterOverride || createTTSAdapter(payload.settings?.tts_provider);
 
       const synthPromises = sentences.map(async (sentenceText, idx) => {
+        if (options.signal?.aborted) {
+          return { aborted: true as const };
+        }
+
         const normalizedSentence = normalizeForTTS(sentenceText);
         const speaker = payload.settings?.tts_speaker_en || 'meera';
         const pace = payload.settings?.tts_pace;
@@ -336,17 +352,27 @@ export async function processTurn(
 
         let audioB64 = '';
         try {
-          const ttsRes = await ttsAdapter.synthesize(normalizedSentence, 'en-IN', speaker, pace);
+          const ttsRes = await ttsAdapter.synthesize(normalizedSentence, 'en-IN', speaker, pace, {
+            signal: options.signal
+          });
           audioB64 = ttsRes.audio_b64;
           console.log(`[Pipeline:TTS] ✓ Sentence ${idx + 1}/${sentences.length} synthesized in ${Date.now() - t0}ms (en)`);
         } catch (errFirst: any) {
+          if (options.signal?.aborted || isAbortError(errFirst)) {
+            return { aborted: true as const };
+          }
           console.warn(`[Pipeline:TTS] ⚠ Sentence ${idx + 1} initial synthesis failed: ${errFirst?.message}. Retrying...`);
           // Retry once on failure (Section 14.3)
           try {
-            const ttsRes = await ttsAdapter.synthesize(normalizedSentence, 'en-IN', speaker, pace);
+            const ttsRes = await ttsAdapter.synthesize(normalizedSentence, 'en-IN', speaker, pace, {
+              signal: options.signal
+            });
             audioB64 = ttsRes.audio_b64;
             console.log(`[Pipeline:TTS] ✓ Sentence ${idx + 1} retry succeeded in ${Date.now() - t0}ms`);
           } catch (errRetry: any) {
+            if (options.signal?.aborted || isAbortError(errRetry)) {
+              return { aborted: true as const };
+            }
             console.error(`[Pipeline:TTS] ✗ Sentence ${idx + 1} persistent failure: ${errRetry?.message}. Falling back to empty audio.`);
             // Fall back to empty audio so text still displays
             audioB64 = '';
@@ -354,25 +380,36 @@ export async function processTurn(
         }
 
         return {
-          index: idx,
-          text: sentenceText,
-          normalized_text: normalizedSentence,
-          language: 'en' as const,
-          mime: 'audio/wav',
-          audio_b64: audioB64,
-          ms_tts: Date.now() - t0
+          aborted: false as const,
+          event: {
+            index: idx,
+            text: sentenceText,
+            normalized_text: normalizedSentence,
+            language: 'en' as const,
+            mime: 'audio/wav',
+            audio_b64: audioB64,
+            ms_tts: Date.now() - t0
+          }
         };
       });
 
       // Await in sequential order to emit sentence events in strict index order
       for (let i = 0; i < synthPromises.length; i++) {
-        const sentenceEvent = await synthPromises[i];
+        const result = await synthPromises[i];
+        throwIfAborted(options.signal, 'Turn aborted during TTS emission');
+        if (result.aborted) {
+          throwIfAborted(options.signal, 'Turn aborted during TTS synthesis');
+          continue;
+        }
+        const sentenceEvent = result.event;
         if (i === 0) {
           ttsFirstMs = sentenceEvent.ms_tts;
         }
         callbacks.onSentence?.(sentenceEvent);
       }
     }
+
+    throwIfAborted(options.signal, 'Turn aborted before done');
 
     // 10. Emit done event
     const totalMs = Date.now() - turnStart;
@@ -395,6 +432,10 @@ export async function processTurn(
 
     return { state, replyText: displayReplyText };
   } catch (err: any) {
+    if (options.signal?.aborted || (isAbortError(err) && options.signal?.aborted)) {
+      console.log(`[Pipeline] ⏹ Turn ${turnId} aborted by caller`);
+      return { state: recomputeState(payload.state, catalog), replyText: '' };
+    }
     callbacks.onError?.({
       code: 'server_error',
       recoverable: true,

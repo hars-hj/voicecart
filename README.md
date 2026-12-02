@@ -7,8 +7,9 @@
 [![Vitest](https://img.shields.io/badge/tests-166%20passed-success.svg)](https://vitest.dev/)
 [![Deployment](https://img.shields.io/badge/deploy-Render-46E3B7.svg)](https://render.com/)
 
-📚 **Submission Documents**:
-- 🏛️ **[Technical Architecture Document](docs/ARCHITECTURE.md)** (System design, Mermaid diagrams, subsystem deep dives, latency benchmarks)
+📚 **Documentation**:
+- 🏛️ **[Architecture Document](ARCHITECTURE.md)** (System design, Mermaid diagrams, subsystem breakdown, SSE & tool contracts)
+- 🐛 **[Problems Faced Log](PROBLEMS_FACED.md)** *(local troubleshooting & engineering resolutions log)*
 - 🚀 **[Local Setup & Quickstart Guide](docs/LOCAL_SETUP.md)** (Prerequisites, installation, environment variables, offline mode, browser testing)
 
 ---
@@ -29,7 +30,7 @@
 
 ## Submission Deliverables
 - **Live Deployment URL**: `https://voice-shopping-assistant.onrender.com` (Render Free Plan)
-- **Technical Architecture Document**: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md)
+- **Technical Architecture Document**: [`ARCHITECTURE.md`](ARCHITECTURE.md)
 - **Local Setup & Quickstart Guide**: [`docs/LOCAL_SETUP.md`](docs/LOCAL_SETUP.md)
 - **Demonstration Script & Guide**: [`docs/demo_guide.md`](docs/demo_guide.md)
 
@@ -40,7 +41,7 @@
 The Voice AI Shopping Assistant allows customers to discover products, compare options, edit their shopping cart, manage budgets, and place orders through spoken dialogue in **English**.
 
 ### Key Features
-- **Natural English Voice Interaction**: Full conversational voice pipeline powered by Sarvam AI speech models (`saaras:v4` STT in English `transcribe` mode and `bulbul:v3`/`bulbul:v4-flash` TTS) and configured LLM adapters (`ScaleMax`, `Sarvam`, `Gemini`).
+- **Natural English Voice Interaction**: Full conversational voice pipeline powered by Sarvam AI speech models (`saaras:v4` STT in English `transcribe` mode and `bulbul:v3` TTS) and configured LLM adapters (`ScaleMax`, `Sarvam`, `Gemini`).
 - **Zero-Unconfirmed-Orders Safety Guard**: Orders cannot be placed accidentally or hallucinated by model prompts. Requires a formal two-phase confirmation (`request_order_confirmation` snapshot followed by explicit user confirmation in a subsequent turn).
 - **Pending-Order Refresh**: Modifying the cart mid-confirmation automatically invalidates the confirmation snapshot, re-calculates the hash, updates totals, and mandates renewed confirmation.
 - **Strict Budget Tracking & Over-Budget Prompting**: Tracks remaining budgets in real-time. Adding an item that exceeds the budget triggers an audible warning and requires explicit customer approval.
@@ -253,16 +254,16 @@ Click the **`🛠️ Debug`** button (or press `Escape`) to toggle the built-in 
 
 | Requirement | Implementation Detail | Location in Codebase |
 |:---|:---|:---|
-| **Spoken English Conversational Flow** | `saaras:v4` STT + configured LLM + `bulbul:v3` TTS | [`src/adapters/`](file:///c:/projects/voice%20shopping%20agent/src/adapters/) |
-| **Catalog Search & Fuzzy Matching** | Unicode NFC normalization and Sorensen-Dice n-gram similarity | [`src/util/text.ts`](file:///c:/projects/voice%20shopping%20agent/src/util/text.ts), [`src/tools/catalog.ts`](file:///c:/projects/voice%20shopping%20agent/src/tools/catalog.ts) |
-| **Budget Enforcement** | Real-time budget tracking; requires explicit user approval before exceeding budget | [`src/tools/guards.ts`](file:///c:/projects/voice%20shopping%20agent/src/tools/guards.ts) |
-| **Order Safety & Refresh** | Two-turn order placement; cart edit during confirmation resets hash and requires re-confirmation | [`src/tools/guards.ts`](file:///c:/projects/voice%20shopping%20agent/src/tools/guards.ts), [`src/tools/cart.ts`](file:///c:/projects/voice%20shopping%20agent/src/tools/cart.ts) |
-| **Two-Stage Interruption** | Dynamic volume ducking (20%), sustained barge-in cutoff (350 ms), history truncation | [`static/js/playback.js`](file:///c:/projects/voice%20shopping%20agent/static/js/playback.js), [`static/js/audio.js`](file:///c:/projects/voice%20shopping%20agent/static/js/audio.js) |
-| **Speech Normalization** | Currency expansion (`₹` -> `rupees`), markdown stripper, abbreviation protector | [`src/speech/normalize.ts`](file:///c:/projects/voice%20shopping%20agent/src/speech/normalize.ts) |
-| **Stateless Resilience** | Client-held state in `localStorage` resubmitted each turn; survives page reloads | [`static/js/store.js`](file:///c:/projects/voice%20shopping%20agent/static/js/store.js) |
-| **Observability** | Structured JSON logging; real-time in-app debug drawer; sanitized session log download | [`static/js/debug.js`](file:///c:/projects/voice%20shopping%20agent/static/js/debug.js) |
+| **Spoken English Conversational Flow** | `saaras:v4` STT + configured LLM + `bulbul:v3` TTS | [`src/adapters/`](src/adapters/) |
+| **Catalog Search & Fuzzy Matching** | Unicode NFC normalization and Sorensen-Dice n-gram similarity | [`src/util/text.ts`](src/util/text.ts), [`src/tools/catalog.ts`](src/tools/catalog.ts) |
+| **Budget Enforcement** | Real-time budget tracking; requires explicit user approval before exceeding budget | [`src/tools/guards.ts`](src/tools/guards.ts) |
+| **Order Safety & Refresh** | Two-turn order placement; cart edit during confirmation resets hash and requires re-confirmation | [`src/tools/guards.ts`](src/tools/guards.ts), [`src/tools/cart.ts`](src/tools/cart.ts) |
+| **Two-Stage Interruption** | Dynamic volume ducking (20%), sustained barge-in cutoff (350 ms), history truncation | [`static/js/playback.js`](static/js/playback.js), [`static/js/audio.js`](static/js/audio.js) |
+| **Speech Normalization** | Currency expansion (`₹` -> `rupees`), markdown stripper, abbreviation protector | [`src/speech/normalize.ts`](src/speech/normalize.ts) |
+| **Stateless Resilience** | Client-held state in `localStorage` resubmitted each turn; survives page reloads | [`static/js/store.js`](static/js/store.js) |
+| **Observability** | Structured JSON logging; real-time in-app debug drawer; sanitized session log download | [`static/js/debug.js`](static/js/debug.js) |
 
-*For a full unscripted spoken evaluation script, see [`docs/demo_guide.md`](file:///c:/projects/voice%20shopping%20agent/docs/demo_guide.md).*
+*For a full unscripted spoken evaluation script, see [`docs/demo_guide.md`](docs/demo_guide.md).*
 
 ---
 
@@ -325,7 +326,9 @@ Click the **`🛠️ Debug`** button (or press `Escape`) to toggle the built-in 
 │   │   ├── data/               # Extended test scenarios (TP1–TP3)
 │   │   ├── run.py              # Python scenario test runner
 │   │   └── test_runner_logic.py # Runner logic unit tests
-│   └── unit/                   # 24 Vitest unit & integration test files
+│   └── unit/                   # 35 Vitest unit & integration test files (166 tests)
+├── ARCHITECTURE.md             # System architecture document
+├── PROBLEMS_FACED.md           # Problems faced & resolutions log
 ├── .env.example                # Environment configuration template
 ├── package.json                # Project dependencies and npm scripts
 ├── render.yaml                 # Render Blueprint deployment configuration

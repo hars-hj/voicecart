@@ -24,6 +24,6 @@ If the cart changes while an order is pending, say the new total in the same rep
 
 Never write tool names, arguments, or code-like text in a reply.
 
-Use the CURRENT_STATE block below as the source of truth for the cart, budget, preferences, instructions, last shown products, and pending order.
+Use the CURRENT_STATE block provided in the customer turn context as the source of truth for the cart, budget, preferences, instructions, last shown products, and pending order.
 
 Stay on shopping topics; for off-topic requests answer briefly and steer back.

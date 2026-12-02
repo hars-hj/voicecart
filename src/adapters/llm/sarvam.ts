@@ -1,4 +1,5 @@
-import { LLMAdapter, LLMStreamEvent, ChatMessage } from './types';
+import { LLMAdapter, LLMAdapterOptions, LLMStreamEvent, ChatMessage } from './types';
+import { createLinkedAbortSignal, isAbortError, RequestAbortedError, throwIfAborted } from '../../util/abort';
 
 export class SarvamLLMAdapter implements LLMAdapter {
   public readonly name: string = 'sarvam';
@@ -67,8 +68,10 @@ export class SarvamLLMAdapter implements LLMAdapter {
   public async *generateStream(
     systemPrompt: string,
     messages: ChatMessage[],
-    tools: any[]
+    tools: any[],
+    options?: LLMAdapterOptions
   ): AsyncIterable<LLMStreamEvent> {
+    throwIfAborted(options?.signal);
     if (!this.apiKey) {
       throw new Error('SARVAM_API_KEY is not configured.');
     }
@@ -87,8 +90,7 @@ export class SarvamLLMAdapter implements LLMAdapter {
 
     console.log(`[SarvamLLM] 📤 Calling ${this.baseUrl} (model: ${this.modelId}, messages: ${payload.messages.length}, tools: ${payload.tools?.length || 0})...`);
 
-    const controller = new AbortController();
-    const timeout = setTimeout(() => controller.abort(), this.timeoutMs);
+    const linked = createLinkedAbortSignal(options?.signal, this.timeoutMs);
 
     let response: Response;
     try {
@@ -99,26 +101,29 @@ export class SarvamLLMAdapter implements LLMAdapter {
           'api-subscription-key': this.apiKey
         },
         body: JSON.stringify(payload),
-        signal: controller.signal
+        signal: linked.signal
       });
     } catch (err: any) {
-      clearTimeout(timeout);
+      linked.cleanup();
       console.error(`[SarvamLLM] ❌ Request error: ${err.message}`);
-      if (err.name === 'AbortError') {
+      if (isAbortError(err)) {
+        if (options?.signal?.aborted) {
+          throw new RequestAbortedError('Sarvam LLM aborted by caller');
+        }
         throw new Error(`Sarvam LLM timed out after ${this.timeoutMs / 1000}s`);
       }
       throw err;
     }
 
     if (!response.ok) {
-      clearTimeout(timeout);
+      linked.cleanup();
       const errText = await response.text();
       console.error(`[SarvamLLM] ❌ HTTP ${response.status}: ${errText}`);
       throw new Error(`Sarvam API returned HTTP ${response.status}: ${errText}`);
     }
 
     if (!response.body) {
-      clearTimeout(timeout);
+      linked.cleanup();
       throw new Error('Sarvam API returned empty response body.');
     }
 
@@ -135,8 +140,10 @@ export class SarvamLLMAdapter implements LLMAdapter {
 
     try {
       while (true) {
+        throwIfAborted(options?.signal);
         const { done, value } = await reader.read();
         if (done) break;
+        throwIfAborted(options?.signal);
 
         buffer += decoder.decode(value, { stream: true });
         const lines = buffer.split('\n');
@@ -191,8 +198,21 @@ export class SarvamLLMAdapter implements LLMAdapter {
           }
         }
       }
+    } catch (err: any) {
+      if (isAbortError(err)) {
+        if (options?.signal?.aborted) {
+          throw new RequestAbortedError('Sarvam LLM stream aborted by caller');
+        }
+        if (linked.didTimeout()) {
+          throw new Error(`Sarvam LLM timed out after ${this.timeoutMs / 1000}s`);
+        }
+      }
+      throw err;
     } finally {
-      clearTimeout(timeout);
+      linked.cleanup();
+      if (options?.signal?.aborted) {
+        await reader.cancel().catch(() => {});
+      }
     }
 
     // Emit accumulated tool calls

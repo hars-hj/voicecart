@@ -1,5 +1,12 @@
-import { TTSAdapter, TTSResult } from './types';
+import { TTSAdapter, TTSAdapterOptions, TTSResult } from './types';
 import { config } from '../../config';
+import {
+  abortableDelay,
+  createLinkedAbortSignal,
+  isAbortError,
+  RequestAbortedError,
+  throwIfAborted
+} from '../../util/abort';
 
 function parseWavHeader(buffer: Buffer): { sampleRate: number; durationSec: number } {
   if (buffer.length < 44 || buffer.toString('ascii', 0, 4) !== 'RIFF') {
@@ -66,8 +73,10 @@ export class SarvamTTSAdapter implements TTSAdapter {
     text: string,
     languageCode: 'en-IN' = 'en-IN',
     speaker?: string,
-    pace?: number
+    pace?: number,
+    options?: TTSAdapterOptions
   ): Promise<string> {
+    throwIfAborted(options?.signal);
     const callStart = Date.now();
     const chosenSpeaker = (speaker && speaker !== 'ananya' && speaker !== 'meera')
       ? speaker
@@ -86,8 +95,7 @@ export class SarvamTTSAdapter implements TTSAdapter {
 
     console.log(`[SarvamTTS] 📤 Synthesizing "${text.slice(0, 60)}..." (lang: ${languageCode}, speaker: ${chosenSpeaker}, model: ${this.model})...`);
 
-    const controller = new AbortController();
-    const timeout = setTimeout(() => controller.abort(), this.timeoutMs);
+    const linked = createLinkedAbortSignal(options?.signal, this.timeoutMs);
 
     try {
       const response = await fetch(this.baseUrl, {
@@ -97,7 +105,7 @@ export class SarvamTTSAdapter implements TTSAdapter {
           'api-subscription-key': this.apiKey
         },
         body: JSON.stringify(payload),
-        signal: controller.signal
+        signal: linked.signal
       });
 
       if (!response.ok) {
@@ -125,10 +133,16 @@ export class SarvamTTSAdapter implements TTSAdapter {
 
       return b64;
     } catch (err: any) {
+      if (isAbortError(err)) {
+        if (options?.signal?.aborted) {
+          throw new RequestAbortedError('Sarvam TTS aborted by caller');
+        }
+        throw new Error(`Sarvam TTS timed out after ${this.timeoutMs / 1000}s`);
+      }
       console.error(`[SarvamTTS] ❌ Error: ${err.message}`);
       throw err;
     } finally {
-      clearTimeout(timeout);
+      linked.cleanup();
     }
   }
 
@@ -136,8 +150,10 @@ export class SarvamTTSAdapter implements TTSAdapter {
     text: string,
     languageCode: 'en-IN' = 'en-IN',
     speaker?: string,
-    pace?: number
+    pace?: number,
+    options?: TTSAdapterOptions
   ): Promise<TTSResult> {
+    throwIfAborted(options?.signal);
     if (!this.apiKey) {
       throw new Error('SARVAM_API_KEY is not configured for TTS.');
     }
@@ -146,15 +162,18 @@ export class SarvamTTSAdapter implements TTSAdapter {
 
     // Single retry with 400ms backoff on failure (Section 14.3 & 16)
     try {
-      const b64 = await this.callApi(text, languageCode, speaker, pace);
+      const b64 = await this.callApi(text, languageCode, speaker, pace, options);
       return {
         audio_b64: b64,
         mime: 'audio/wav',
         duration_ms: Date.now() - t0
       };
     } catch (errFirst: any) {
-      await new Promise((resolve) => setTimeout(resolve, 400));
-      const b64 = await this.callApi(text, languageCode, speaker, pace);
+      if (options?.signal?.aborted || isAbortError(errFirst)) {
+        throw errFirst;
+      }
+      await abortableDelay(400, options?.signal);
+      const b64 = await this.callApi(text, languageCode, speaker, pace, options);
       return {
         audio_b64: b64,
         mime: 'audio/wav',

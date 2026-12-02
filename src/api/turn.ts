@@ -4,6 +4,7 @@ import { processTurn, TurnRequestPayload } from '../core/orchestrator';
 import { LLMAdapter } from '../adapters/llm';
 import { STTAdapter } from '../adapters/stt';
 import { TTSAdapter } from '../adapters/tts';
+import { RequestAbortedError } from '../util/abort';
 
 export const turnRouter = Router();
 const upload = multer({
@@ -79,9 +80,15 @@ turnRouter.post(
     }, 10000);
 
     let isClosed = false;
+    let isCompleted = false;
+    const abortController = new AbortController();
+
     res.on('close', () => {
       isClosed = true;
       clearInterval(heartbeatTimer);
+      if (!isCompleted && !res.writableEnded && !abortController.signal.aborted) {
+        abortController.abort(new RequestAbortedError('Client closed SSE connection'));
+      }
       console.log(`[API:Turn] Client closed connection for turn: ${payload.turn_id}`);
     });
 
@@ -105,19 +112,23 @@ turnRouter.post(
           onError: (ev) => sendEvent('error', ev)
         },
         {
+          signal: abortController.signal,
           adapterOverride: testAdapterOverride || undefined,
           sttAdapterOverride: testSttAdapterOverride || undefined,
           ttsAdapterOverride: testTtsAdapterOverride || undefined
         }
       );
     } catch (err: any) {
-      sendEvent('error', {
-        code: 'unhandled_error',
-        recoverable: false,
-        spoken_key: 'error',
-        message: err?.message || 'Server error.'
-      });
+      if (!abortController.signal.aborted) {
+        sendEvent('error', {
+          code: 'unhandled_error',
+          recoverable: false,
+          spoken_key: 'error',
+          message: err?.message || 'Server error.'
+        });
+      }
     } finally {
+      isCompleted = true;
       clearInterval(heartbeatTimer);
       res.end();
     }

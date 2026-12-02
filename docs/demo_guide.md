@@ -1,6 +1,6 @@
 # Voice AI Shopping Assistant - Demo Video & Evaluation Guide
 
-This guide provides a step-by-step walkthrough and spoken script for testing, evaluating, and recording the official demo video of the **Voice AI Shopping Assistant** in accordance with `ARCHITECTURE_AND_PLAN.md` (Sections 21.4, 21.5, and 23).
+This guide provides a step-by-step walkthrough and spoken script for testing, evaluating, and recording the official demo video of the **Voice AI Shopping Assistant**.
 
 ---
 

@@ -4,9 +4,14 @@ export interface STTResult {
   duration_ms: number;
 }
 
+export interface STTAdapterOptions {
+  signal?: AbortSignal;
+}
+
 export interface STTAdapter {
   readonly name: string;
   transcribe(
-    wavBuffer: Buffer
+    wavBuffer: Buffer,
+    options?: STTAdapterOptions
   ): Promise<STTResult>;
 }

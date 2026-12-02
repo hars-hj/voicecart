@@ -1,4 +1,5 @@
-import { TTSAdapter, TTSResult } from './types';
+import { TTSAdapter, TTSAdapterOptions, TTSResult } from './types';
+import { throwIfAborted } from '../../util/abort';
 
 // Minimal 44-byte valid RIFF WAV header with silence
 export function createDummyWavBuffer(): Buffer {
@@ -22,13 +23,13 @@ export function createDummyWavBuffer(): Buffer {
 export class MockTTSAdapter implements TTSAdapter {
   public readonly name: string = 'mock';
   private shouldFailCount: number = 0;
-  private customHandler?: (text: string, lang: string) => Promise<string> | string;
+  private customHandler?: (text: string, lang: string, options?: TTSAdapterOptions) => Promise<string> | string;
 
   public setFailCount(count: number): void {
     this.shouldFailCount = count;
   }
 
-  public setCustomHandler(handler: (text: string, lang: string) => Promise<string> | string): void {
+  public setCustomHandler(handler: (text: string, lang: string, options?: TTSAdapterOptions) => Promise<string> | string): void {
     this.customHandler = handler;
   }
 
@@ -36,8 +37,10 @@ export class MockTTSAdapter implements TTSAdapter {
     text: string,
     languageCode: 'en-IN' = 'en-IN',
     _speaker?: string,
-    _pace = 1.0
+    _pace = 1.0,
+    options?: TTSAdapterOptions
   ): Promise<TTSResult> {
+    throwIfAborted(options?.signal);
     const t0 = Date.now();
 
     if (this.shouldFailCount > 0) {
@@ -46,7 +49,8 @@ export class MockTTSAdapter implements TTSAdapter {
     }
 
     if (this.customHandler) {
-      const b64 = await this.customHandler(text, languageCode);
+      const b64 = await this.customHandler(text, languageCode, options);
+      throwIfAborted(options?.signal);
       return {
         audio_b64: b64,
         mime: 'audio/wav',

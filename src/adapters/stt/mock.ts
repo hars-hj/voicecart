@@ -1,11 +1,12 @@
-import { STTAdapter, STTResult } from './types';
+import { STTAdapter, STTAdapterOptions, STTResult } from './types';
+import { throwIfAborted } from '../../util/abort';
 
 export class MockSTTAdapter implements STTAdapter {
   public readonly name: string = 'mock';
 
   private scriptedTranscripts: Array<{ text: string; language_code?: string }> = [];
   private index: number = 0;
-  private customHandler?: (wavBuffer: Buffer) => Promise<STTResult> | STTResult;
+  private customHandler?: (wavBuffer: Buffer, options?: STTAdapterOptions) => Promise<STTResult> | STTResult;
 
   public setScriptedTranscripts(transcripts: Array<string | { text: string; language_code?: string }>): void {
     this.scriptedTranscripts = transcripts.map((t) =>
@@ -14,7 +15,7 @@ export class MockSTTAdapter implements STTAdapter {
     this.index = 0;
   }
 
-  public setCustomHandler(handler: (wavBuffer: Buffer) => Promise<STTResult> | STTResult): void {
+  public setCustomHandler(handler: (wavBuffer: Buffer, options?: STTAdapterOptions) => Promise<STTResult> | STTResult): void {
     this.customHandler = handler;
   }
 
@@ -25,12 +26,15 @@ export class MockSTTAdapter implements STTAdapter {
   }
 
   public async transcribe(
-    wavBuffer: Buffer
+    wavBuffer: Buffer,
+    options?: STTAdapterOptions
   ): Promise<STTResult> {
+    throwIfAborted(options?.signal);
     const t0 = Date.now();
 
     if (this.customHandler) {
-      const res = await this.customHandler(wavBuffer);
+      const res = await this.customHandler(wavBuffer, options);
+      throwIfAborted(options?.signal);
       return {
         ...res,
         duration_ms: Date.now() - t0

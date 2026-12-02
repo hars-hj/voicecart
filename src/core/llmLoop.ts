@@ -2,6 +2,7 @@ import { ShoppingState, ToolResult } from '../types';
 import { Catalog, defaultCatalog } from '../tools/catalog';
 import { TOOL_DEFINITIONS, executeTool } from '../tools/registry';
 import { LLMAdapter, ChatMessage, LLMStreamEvent } from '../adapters/llm/types';
+import { throwIfAborted } from '../util/abort';
 
 export interface ToolLoopCallbacks {
   onTool?: (event: { name: string; args_summary: string; ok: boolean; ms: number }) => void;
@@ -41,6 +42,7 @@ export async function runToolLoop(
     maxCalls?: number;
     callbacks?: ToolLoopCallbacks;
     userText?: string;
+    signal?: AbortSignal;
   } = {}
 ): Promise<ToolLoopResult> {
   const catalog = options.catalog || defaultCatalog;
@@ -58,6 +60,7 @@ export async function runToolLoop(
   let retryAttempted = false;
 
   while (modelCallsCount < maxCalls) {
+    throwIfAborted(options.signal, 'Turn aborted before LLM call');
     modelCallsCount++;
     callbacks.onStatus?.({ phase: 'thinking' });
 
@@ -65,9 +68,12 @@ export async function runToolLoop(
     const textChunks: string[] = [];
     const turnToolCalls: Array<{ id: string; name: string; args: Record<string, any> }> = [];
 
-    const stream = adapter.generateStream(systemPrompt, loopMessages, TOOL_DEFINITIONS);
+    const stream = adapter.generateStream(systemPrompt, loopMessages, TOOL_DEFINITIONS, {
+      signal: options.signal
+    });
 
     for await (const ev of stream) {
+      throwIfAborted(options.signal, 'Turn aborted during LLM stream');
       if (ev.type === 'text_delta' && ev.text) {
         textChunks.push(ev.text);
       } else if (ev.type === 'tool_call' && ev.tool_name) {
@@ -90,12 +96,25 @@ export async function runToolLoop(
 
     if (process.env.DEBUG_LLM_INPUT === '1') {
       let currentStateBlock: any = null;
-      const stateMatch = systemPrompt.match(/CURRENT_STATE:\s*({[\s\S]*})/);
-      if (stateMatch) {
+      const parseStateFromText = (text?: string): any => {
+        if (!text) return null;
+        const m = text.match(/CURRENT_STATE:\s*(\{[^\r\n]*\})/);
+        if (!m) return null;
         try {
-          currentStateBlock = JSON.parse(stateMatch[1]);
+          return JSON.parse(m[1]);
         } catch (_) {
-          currentStateBlock = stateMatch[1];
+          return m[1];
+        }
+      };
+
+      currentStateBlock = parseStateFromText(systemPrompt);
+      if (!currentStateBlock) {
+        for (let i = loopMessages.length - 1; i >= 0; i--) {
+          const msg = loopMessages[i];
+          if (typeof msg.content === 'string') {
+            currentStateBlock = parseStateFromText(msg.content);
+            if (currentStateBlock) break;
+          }
         }
       }
 
@@ -150,6 +169,7 @@ export async function runToolLoop(
       });
 
       for (const tc of turnToolCalls) {
+        throwIfAborted(options.signal, 'Turn aborted before tool execution');
         const t0 = Date.now();
         console.log(`[LLMLoop] ⚙ Executing tool '${tc.name}' with args:`, JSON.stringify(tc.args));
         const res = executeTool(state, tc.name, tc.args, catalog, { userText: options.userText });

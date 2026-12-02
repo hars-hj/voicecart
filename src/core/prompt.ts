@@ -97,16 +97,48 @@ export function buildCurrentStateDict(
 }
 
 /**
- * Builds the complete turn system prompt appending CURRENT_STATE JSON block.
+ * Returns the static base system prompt (cache-friendly across turns).
+ */
+export function buildStaticSystemPrompt(options: Pick<PromptOptions, 'customBasePrompt'> = {}): string {
+  return options.customBasePrompt || loadBaseSystemPrompt();
+}
+
+/**
+ * Formats the compact CURRENT_STATE line for turn injection.
+ */
+export function buildCurrentStateBlock(
+  state: ShoppingState,
+  catalog: Catalog = defaultCatalog,
+  options: PromptOptions = {}
+): string {
+  const stateDict = buildCurrentStateDict(state, catalog, options);
+  return `CURRENT_STATE: ${JSON.stringify(stateDict)}`;
+}
+
+/**
+ * Attaches dynamic CURRENT_STATE to the current user turn message (Option A),
+ * keeping the static system prompt and prior conversation prefix cacheable.
+ */
+export function formatUserTurnWithState(
+  userText: string,
+  state: ShoppingState,
+  catalog: Catalog = defaultCatalog,
+  options: PromptOptions = {}
+): string {
+  const stateBlock = buildCurrentStateBlock(state, catalog, options);
+  return `${stateBlock}\n\nCustomer: ${userText}`;
+}
+
+/**
+ * Legacy helper: builds a single system prompt with CURRENT_STATE appended.
  */
 export function buildTurnSystemPrompt(
   state: ShoppingState,
   catalog: Catalog = defaultCatalog,
   options: PromptOptions = {}
 ): string {
-  const basePrompt = options.customBasePrompt || loadBaseSystemPrompt();
-  const stateDict = buildCurrentStateDict(state, catalog, options);
-  const compactJson = JSON.stringify(stateDict);
+  const basePrompt = buildStaticSystemPrompt(options);
+  const stateBlock = buildCurrentStateBlock(state, catalog, options);
 
-  return `${basePrompt}\n\nCURRENT_STATE: ${compactJson}`;
+  return `${basePrompt}\n\n${stateBlock}`;
 }
