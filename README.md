@@ -1,10 +1,10 @@
 # Voice AI Shopping Assistant
 
-> A production-ready, mobile-first Voice AI Shopping Assistant with natural Telugu, English, and Codemix conversational voice intelligence, real-time cart and budget tracking, two-stage barge-in interruption, and strict server-side order safety guards.
+> A production-ready, mobile-first Voice AI Shopping Assistant with natural English conversational voice intelligence, real-time cart and budget tracking, two-stage barge-in interruption, and strict server-side order safety guards.
 
 [![Node.js Version](https://img.shields.io/badge/node-%3E%3D20.0.0-brightgreen.svg)](https://nodejs.org/)
 [![TypeScript](https://img.shields.io/badge/typescript-5.7.3-blue.svg)](https://www.typescriptlang.org/)
-[![Vitest](https://img.shields.io/badge/tests-205%20passed-success.svg)](https://vitest.dev/)
+[![Vitest](https://img.shields.io/badge/tests-166%20passed-success.svg)](https://vitest.dev/)
 [![Deployment](https://img.shields.io/badge/deploy-Render-46E3B7.svg)](https://render.com/)
 
 📚 **Submission Documents**:
@@ -37,10 +37,10 @@
 
 ## Overview & Capabilities
 
-The Voice AI Shopping Assistant allows customers to discover products, compare options, edit their shopping cart, manage budgets, and place orders through spoken dialogue in **Telugu**, **English**, or natural **Codemix** (mixed Telugu and English).
+The Voice AI Shopping Assistant allows customers to discover products, compare options, edit their shopping cart, manage budgets, and place orders through spoken dialogue in **English**.
 
 ### Key Features
-- **Natural Codemix Voice Interaction**: Full conversational voice pipeline powered by Sarvam AI speech models (`saaras:v4` STT in `codemix` mode and `bulbul:v4-flash` TTS) and Sarvam 105B Conversations LLM (`sarvam-2-105b-conversations`), with fallback support for Google Gemini (`gemini-2.5-flash` / `gemini-3.7-flash`).
+- **Natural English Voice Interaction**: Full conversational voice pipeline powered by Sarvam AI speech models (`saaras:v4` STT in English `transcribe` mode and `bulbul:v3`/`bulbul:v4-flash` TTS) and configured LLM adapters (`ScaleMax`, `Sarvam`, `Gemini`).
 - **Zero-Unconfirmed-Orders Safety Guard**: Orders cannot be placed accidentally or hallucinated by model prompts. Requires a formal two-phase confirmation (`request_order_confirmation` snapshot followed by explicit user confirmation in a subsequent turn).
 - **Pending-Order Refresh**: Modifying the cart mid-confirmation automatically invalidates the confirmation snapshot, re-calculates the hash, updates totals, and mandates renewed confirmation.
 - **Strict Budget Tracking & Over-Budget Prompting**: Tracks remaining budgets in real-time. Adding an item that exceeds the budget triggers an audible warning and requires explicit customer approval.
@@ -48,7 +48,7 @@ The Voice AI Shopping Assistant allows customers to discover products, compare o
   - Initial voice activity immediately ducks assistant playback volume to 20%.
   - Sustained speech (>= 350 ms) stops playback, clears the queue, and truncates the conversation history to only the sentences the user actually heard.
   - Background noise or false interruptions automatically resume unplayed audio without dropping context.
-- **Telugu Linguistic Intelligence**: Handles Unicode NFC normalization, Telugu digit conversion (`౦-౯` to `0-9`), morphological inflection stripping (e.g., `కందిపప్పే` -> `కందిపప్పు`), and character n-gram fuzzy matching for colloquial product aliases.
+- **Fuzzy Catalog Search & Text Normalization**: Handles Unicode NFC normalization, token cleanup, and character n-gram Sorensen-Dice fuzzy matching for colloquial product aliases.
 - **Mobile-First & Resilient**: Works on desktop and mobile browsers; resilient to cold starts and page reloads via client-held state; includes a text-input fallback if the microphone is unavailable.
 
 ---
@@ -64,28 +64,26 @@ The system uses a cascaded architecture designed for low latency, stateless hori
   ▼
 [ Node.js / Express Backend ]
   │
-  ├── 1. Speech-to-Text (STT) ────► Sarvam saaras:v4 (Codemix Mode)
-  │                                  (Extracts verbatim user utterance)
+  ├── 1. Speech-to-Text (STT) ────► Sarvam saaras:v4 (English transcribe, en-IN)
+  │                                  (Extracts verbatim English user utterance)
   │
-  ├── 2. Language Classifier ──────► Script-ratio classifier (te, en, mixed)
+  ├── 2. Dynamic Prompt Builder ───► Injects CURRENT_STATE JSON, Profile & Truncated History
   │
-  ├── 3. Dynamic Prompt Builder ───► Injects CURRENT_STATE JSON, Profile & Truncated History
-  │
-  ├── 4. Tool Execution Loop ──────► Executes catalog search, cart edits & guards
+  ├── 3. Tool Execution Loop ──────► Executes catalog search, cart edits & guards
   │                                  (Capped at 6 model calls per turn; tool-syntax leak retry)
   │
-  ├── 5. Safety Guards ────────────► Budget guard & Pending-order refresh guard
+  ├── 4. Safety Guards ────────────► Budget guard & Pending-order refresh guard
   │
-  ├── 6. State Recomputation ──────► Deterministic cart totals & MD5 hash calculation
+  ├── 5. State Recomputation ──────► Deterministic cart totals & MD5 hash calculation
   │
-  ├── 7. Server-Sent Events (SSE) ─► Streams: transcript, status, tool, products, state
+  ├── 6. Server-Sent Events (SSE) ─► Streams: transcript, status, tool, products, state
   │                                  (Crucial: complete state emitted BEFORE any audio)
   │
-  ├── 8. Sentence Splitter ────────► Splits text on punctuation (. ? ! ।); protects decimals
+  ├── 7. Sentence Splitter ────────► Splits text on punctuation (. ? !); protects decimals
   │
-  ├── 9. Speech Normalizer ────────► ₹457.50 -> 457.50 రూపాయలు; strips markdown & emoji
+  ├── 8. Speech Normalizer ────────► ₹457.50 -> 457.50 rupees; strips markdown & emoji
   │
-  └── 10. Text-to-Speech (TTS) ────► Concurrent synthesis via Sarvam bulbul:v4-flash
+  └── 9. Text-to-Speech (TTS) ─────► Concurrent synthesis via Sarvam Bulbul (en-IN)
                                      (Streams sentence audio events sequentially to client)
   ▼
 [ Browser Playback Queue ]
@@ -111,7 +109,7 @@ The backend enforces a deterministic event order over `POST /api/turn`:
 | Decision | Implementation | Rationale |
 |:---|:---|:---|
 | **D1: Cascaded Pipeline** | Browser VAD -> STT -> LLM with tools -> sentence-level TTS. | Maximum modularity; allows independent provider tuning and headless unit testing with mock adapters. |
-| **D2: Codemix Language** | Telugu in Telugu script, English in Latin script. No translation pivot. | Eliminates translation latency and preserves natural Indian English/Telugu grocery terminology. |
+| **D2: English-Only Pipeline** | Direct English STT (`en-IN`), prompt reasoning, and TTS without translation. | Eliminates translation latency and language-switching errors. |
 | **D3: Client-Held State** | Browser owns and re-submits `ShoppingState` and last 20 messages on each turn. | Zero server-side session stickiness. Tolerates free-tier server restarts and page refreshes without data loss. |
 | **D4: Order Guard & Refresh** | Server enforces two-turn confirmation; mid-confirmation cart edits re-snapshot and block `place_order`. | Eliminates accidental order placement and hallucinated orders. |
 | **D5: Two-Stage Interruption** | Duck to 20% on speech onset; stop at 350 ms; resume on false barge-in noise. | Eliminates self-interruption from speaker echo while maintaining responsive interruption. |
@@ -158,7 +156,7 @@ LLM_PROFILE=sarvam_105b_conv
 ```
 
 ### 3. Generate Fixed Audio Clips (First time only)
-Generate the 8 pre-rendered cache audio clips (`greeting`, `didnt_catch`, `error`, `slow` in English & Telugu):
+Generate the 4 pre-rendered English cache audio clips (`greeting`, `didnt_catch`, `error`, `slow`):
 ```bash
 npm run build
 npx tsx scripts/makeFixedAudio.ts
@@ -180,8 +178,8 @@ npm start
 
 ## Testing & Verification
 
-### 1. Automated Vitest Suite (105 Tests)
-Runs 24 unit and integration test suites covering catalog search, cart operations, guards, prompt construction, sentence splitting, normalization, language classification, interruption logic, and multi-turn scenarios:
+### 1. Automated Vitest Suite
+Runs the unit and integration test suites covering catalog search, cart operations, guards, prompt construction, sentence splitting, normalization, interruption logic, and multi-turn scenarios:
 ```bash
 npm test
 ```
@@ -193,7 +191,7 @@ python tests/scenarios/test_runner_logic.py
 ```
 
 ### 3. End-to-End Scenario Suite
-Executes the evaluation scenario suite (`TC1-TC10`, `TL1-TL5`, `TP1-TP3`) against a running server:
+Executes the English scenario suite (`TC2-TC10`, `TP1-TP3`) against a running server:
 ```bash
 # Terminal 1: Run server
 npm start
@@ -205,7 +203,7 @@ python tests/scenarios/run.py --url http://localhost:8000 --tests tests/scenario
 ### 4. Command-Line Audio Replay Tool
 Test end-to-end turn processing from the terminal using text or WAV audio:
 ```bash
-npx tsx scripts/replayTurn.ts --text "ఒక కిలో కందిపప్పు వేయండి"
+npx tsx scripts/replayTurn.ts --text "Add 1 kg of toor dal"
 ```
 
 ---
@@ -255,12 +253,12 @@ Click the **`🛠️ Debug`** button (or press `Escape`) to toggle the built-in 
 
 | Requirement | Implementation Detail | Location in Codebase |
 |:---|:---|:---|
-| **Spoken Codemix Conversational Flow** | `saaras:v4` STT + `sarvam-2-105b-conversations` + `bulbul:v4-flash` TTS | [`src/adapters/`](file:///c:/projects/voice%20shopping%20agent/src/adapters/) |
-| **Catalog Search & Inflections** | Unicode NFC, Telugu digit converter, morphological stemmer, Sorensen-Dice similarity | [`src/util/telugu.ts`](file:///c:/projects/voice%20shopping%20agent/src/util/telugu.ts), [`src/tools/catalog.ts`](file:///c:/projects/voice%20shopping%20agent/src/tools/catalog.ts) |
+| **Spoken English Conversational Flow** | `saaras:v4` STT + configured LLM + `bulbul:v3` TTS | [`src/adapters/`](file:///c:/projects/voice%20shopping%20agent/src/adapters/) |
+| **Catalog Search & Fuzzy Matching** | Unicode NFC normalization and Sorensen-Dice n-gram similarity | [`src/util/text.ts`](file:///c:/projects/voice%20shopping%20agent/src/util/text.ts), [`src/tools/catalog.ts`](file:///c:/projects/voice%20shopping%20agent/src/tools/catalog.ts) |
 | **Budget Enforcement** | Real-time budget tracking; requires explicit user approval before exceeding budget | [`src/tools/guards.ts`](file:///c:/projects/voice%20shopping%20agent/src/tools/guards.ts) |
 | **Order Safety & Refresh** | Two-turn order placement; cart edit during confirmation resets hash and requires re-confirmation | [`src/tools/guards.ts`](file:///c:/projects/voice%20shopping%20agent/src/tools/guards.ts), [`src/tools/cart.ts`](file:///c:/projects/voice%20shopping%20agent/src/tools/cart.ts) |
 | **Two-Stage Interruption** | Dynamic volume ducking (20%), sustained barge-in cutoff (350 ms), history truncation | [`static/js/playback.js`](file:///c:/projects/voice%20shopping%20agent/static/js/playback.js), [`static/js/audio.js`](file:///c:/projects/voice%20shopping%20agent/static/js/audio.js) |
-| **Speech Normalization** | Currency expansion (`₹` -> `రూపాయలు`/`rupees`), markdown stripper, abbreviation protector | [`src/speech/normalize.ts`](file:///c:/projects/voice%20shopping%20agent/src/speech/normalize.ts) |
+| **Speech Normalization** | Currency expansion (`₹` -> `rupees`), markdown stripper, abbreviation protector | [`src/speech/normalize.ts`](file:///c:/projects/voice%20shopping%20agent/src/speech/normalize.ts) |
 | **Stateless Resilience** | Client-held state in `localStorage` resubmitted each turn; survives page reloads | [`static/js/store.js`](file:///c:/projects/voice%20shopping%20agent/static/js/store.js) |
 | **Observability** | Structured JSON logging; real-time in-app debug drawer; sanitized session log download | [`static/js/debug.js`](file:///c:/projects/voice%20shopping%20agent/static/js/debug.js) |
 
@@ -271,9 +269,8 @@ Click the **`🛠️ Debug`** button (or press `Escape`) to toggle the built-in 
 ## Repository Structure
 
 ```
-├── config/                     # Configuration JSON and base system prompts
+├── config/                     # Configuration JSON and base system prompt
 │   ├── config.json             # Runtime configuration defaults
-│   ├── system_prompt_codemix.txt # Codemix instructions
 │   └── system_prompt_en.txt    # English instructions
 ├── data/                       # Catalog database
 │   └── catalog.json            # 120 validated products (P001–P029 preserved)
@@ -286,14 +283,13 @@ Click the **`🛠️ Debug`** button (or press `Escape`) to toggle the built-in 
 │   └── runServer.ts            # Standalone server launcher
 ├── src/                        # Node.js & TypeScript backend source
 │   ├── adapters/               # Provider adapters with mocks
-│   │   ├── llm/                # Sarvam 105B, Gemini, Mock LLM adapters
+│   │   ├── llm/                # ScaleMax, Sarvam 105B, Gemini, Mock LLM adapters
 │   │   ├── stt/                # Sarvam Saaras STT and Mock adapters
 │   │   └── tts/                # Sarvam Bulbul TTS and Mock adapters
 │   ├── api/                    # Express routing
 │   │   ├── misc.ts             # Health check & config endpoints
 │   │   └── turn.ts             # POST /api/turn SSE streaming endpoint
 │   ├── core/                   # Core conversational logic
-│   │   ├── language.ts         # Script-ratio language classifier
 │   │   ├── llmLoop.ts          # Multi-step tool loop & leak detection
 │   │   ├── orchestrator.ts     # End-to-end turn orchestrator
 │   │   ├── prompt.ts           # Dynamic prompt & state builder
@@ -306,8 +302,8 @@ Click the **`🛠️ Debug`** button (or press `Escape`) to toggle the built-in 
 │   │   ├── catalog.ts          # Fuzzy search & alternative discovery
 │   │   ├── guards.ts           # Budget guard & order confirmation refresh
 │   │   └── registry.ts         # Tool schemas & dispatcher
-│   ├── util/                   # Linguistic utilities
-│   │   └── telugu.ts           # Unicode NFC, Telugu digits & stemmer
+│   ├── util/                   # Text utilities
+│   │   └── text.ts             # Unicode NFC normalization & n-gram similarity
 │   ├── config.ts               # Environment configuration loader
 │   ├── server.ts               # Express server factory
 │   └── types.ts                # TypeScript data interfaces

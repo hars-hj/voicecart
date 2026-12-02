@@ -2,7 +2,7 @@
   "name": "voice-shopping-assistant",
   "version": "0.1.0",
   "private": true,
-  "description": "Voice AI Shopping Assistant with Telugu and English codemix support",
+  "description": "Voice AI Shopping Assistant",
   "engines": {
     "node": ">=20.0.0"
   },

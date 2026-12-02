@@ -9,7 +9,7 @@ for (const line of dotenv.split('\n')) {
   if (line.startsWith('SCALEMAX_APIKEY=')) keyToken = line.split('=')[1].trim();
 }
 
-const systemPrompt = loadBaseSystemPrompt('en') + '\n\nCURRENT_STATE: {"cart":[],"cart_total":0,"budget":null,"remaining_budget":null,"preferences":{},"instructions":[],"last_shown":[],"pending_order":null,"user_language":"en"}';
+const systemPrompt = loadBaseSystemPrompt() + '\n\nCURRENT_STATE: {"cart":[],"cart_total":0,"budget":null,"remaining_budget":null,"preferences":{},"instructions":[],"last_shown":[],"pending_order":null}';
 const userMessage = "add 1 kg potato and 500 g sugar";
 
 const toolsPayload = TOOL_DEFINITIONS.map(t => ({

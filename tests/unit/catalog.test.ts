@@ -21,7 +21,6 @@ describe('Catalog & Search unit tests', () => {
       if (!pApp) continue;
 
       expect(pApp.name).toBe(pEval.name);
-      expect((pApp as any).name_te).toBeUndefined();
       expect(pApp.brand).toBe(pEval.brand);
       expect(pApp.pack).toBe(pEval.pack);
       expect(pApp.price_inr).toBe(pEval.price_inr);
@@ -33,7 +32,6 @@ describe('Catalog & Search unit tests', () => {
       for (const a of pApp.aliases) {
         expect(pEval.aliases).toContain(a);
       }
-      expect((pApp as any).aliases_te).toBeUndefined();
     }
 
     // Zero organic attributes or tags anywhere

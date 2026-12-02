@@ -13,9 +13,7 @@ The comprehensive Technical Architecture Document for the **Voice AI Shopping As
    - Turn Locking & FIFO Queued Dictation
    - Stateless Express Backend & Modular Adapter Layer
 5. **Catalog, Cart & Business Guardrails**:
-   - Telugu Morphological Engine & Alias Search
+   - Normalized Text & Alias Catalog Search
    - Swap-Proof Quantity & Unit Parsing
    - Server-Side Budget Guard & Zero-Unconfirmed Orders Guard with Pending Order Refresh
-6. **Architecture Comparison & Latency Benchmarks**:
-   - English Pivot Architecture (`en_pivot`) vs Native Codemix Architecture (`codemix`)
-7. **Observability, Debug Drawer & Session Log Telemetry**
+6. **Observability, Debug Drawer & Session Log Telemetry**

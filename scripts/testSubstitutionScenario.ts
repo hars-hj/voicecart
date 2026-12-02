@@ -9,7 +9,7 @@ for (const line of dotenv.split('\n')) {
   if (line.startsWith('SCALEMAX_APIKEY=')) keyToken = line.split('=')[1].trim();
 }
 
-const systemPrompt = loadBaseSystemPrompt('en') + '\n\nCURRENT_STATE: {"cart":[{"product_id":"P013","name":"Heritage Toned Milk 500 ml","quantity":2,"unit_price":27,"line_total":54}],"cart_total":54,"budget":null,"remaining_budget":null,"preferences":{},"instructions":[],"last_shown":[],"pending_order":null,"user_language":"en"}';
+const systemPrompt = loadBaseSystemPrompt() + '\n\nCURRENT_STATE: {"cart":[{"product_id":"P013","name":"Heritage Toned Milk 500 ml","quantity":2,"unit_price":27,"line_total":54}],"cart_total":54,"budget":null,"remaining_budget":null,"preferences":{},"instructions":[],"last_shown":[],"pending_order":null}';
 const userMessage = "replace the 2 packets of 500ml milk with 1 1 liter pack";
 
 const toolsPayload = TOOL_DEFINITIONS.map(t => ({

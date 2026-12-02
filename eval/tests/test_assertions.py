@@ -51,7 +51,7 @@ def test_cart_equals_assertion():
 
 def test_reply_contains_any_and_any_2():
     state = ShoppingState()
-    reply = "Senagapappu is out of stock. We have toor dal and moong dal available."
+    reply = "Chana dal is out of stock. We have toor dal and moong dal available."
 
     ev = evaluate_turn_assertions(
         expect={

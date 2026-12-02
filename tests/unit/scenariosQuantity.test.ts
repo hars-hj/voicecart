@@ -96,7 +96,6 @@ describe('Shopping Quantity & Substitution Multi-Turn Scenarios (tests/unit/scen
       order_total: null,
       turn_index: 2,
       guard_hits: 0,
-      last_user_language: 'en',
       last_cart_action: {
         action: 'add',
         product_id: 'P013',
@@ -146,7 +145,6 @@ describe('Shopping Quantity & Substitution Multi-Turn Scenarios (tests/unit/scen
       order_total: null,
       turn_index: 2,
       guard_hits: 0,
-      last_user_language: 'en',
       last_cart_action: { action: 'add', product_id: 'P013', quantity: 1 }
     };
 
@@ -187,7 +185,6 @@ describe('Shopping Quantity & Substitution Multi-Turn Scenarios (tests/unit/scen
       order_total: null,
       turn_index: 3,
       guard_hits: 0,
-      last_user_language: 'en',
       last_cart_action: { action: 'update', product_id: 'P013', quantity: 4 }
     };
 
@@ -230,7 +227,6 @@ describe('Shopping Quantity & Substitution Multi-Turn Scenarios (tests/unit/scen
       order_total: null,
       turn_index: 2,
       guard_hits: 0,
-      last_user_language: 'en',
       last_cart_action: { action: 'add', product_id: 'P001', quantity: 1 }
     };
 

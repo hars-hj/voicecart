@@ -16,8 +16,6 @@ def main():
         epilog="""
 Examples:
   python eval/compare.py
-  python eval/compare.py --mode codemix
-  python eval/compare.py --mode en_pivot
   python eval/compare.py --models gemini-3.8-flash,sarvam_105b_conv
   python eval/compare.py eval/results/run1 eval/results/run2
         """
@@ -27,12 +25,6 @@ Examples:
         nargs="*",
         default=[],
         help="Optional explicit run directory paths to compare. If omitted, latest runs are auto-discovered."
-    )
-    parser.add_argument(
-        "--mode",
-        choices=["en_pivot", "codemix", "all"],
-        default="all",
-        help="Evaluation mode to filter when comparing (default: all)."
     )
     parser.add_argument(
         "--models",
@@ -55,9 +47,9 @@ Examples:
     models_filter = [m.strip() for m in args.models.split(",")] if args.models else None
 
     if not results_dirs:
-        results_dirs = discover_results_dirs(mode=args.mode, models_filter=models_filter)
+        results_dirs = discover_results_dirs(models_filter=models_filter)
         if not results_dirs:
-            print(f"No benchmark runs discovered in eval/results matching mode='{args.mode}' and models='{args.models}'.")
+            print(f"No benchmark runs discovered in eval/results matching models='{args.models}'.")
             sys.exit(1)
 
     print(f"Comparing {len(results_dirs)} benchmark runs:")
@@ -70,9 +62,7 @@ Examples:
 
     if args.open:
         # Determine HTML path
-        target_dir = out_dir if out_dir else (
-            EVAL_DIR / "results" / (f"comparison_{args.mode}" if args.mode != "all" else "comparison")
-        )
+        target_dir = out_dir if out_dir else (EVAL_DIR / "results" / "comparison")
         report_html = target_dir / "report.html"
         if report_html.exists():
             webbrowser.open(report_html.resolve().as_uri())

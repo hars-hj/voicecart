@@ -1,15 +1,15 @@
 import re
+import unicodedata
 import json
 from dataclasses import dataclass, field
 from typing import Dict, Any, List, Optional, Tuple, Set
 
 from src.state import ShoppingState
-from src.telugu import (
-    convert_telugu_digits,
-    normalize_text,
-    classify_reply_language,
-    detect_romanized_telugu_leak,
-)
+
+
+def normalize_text(text: str) -> str:
+    s = unicodedata.normalize("NFC", str(text or "")).lower()
+    return " ".join(s.split()).strip()
 
 @dataclass
 class AssertionResult:
@@ -37,24 +37,20 @@ FILLER_PHRASES = ["great choice", "certainly", "absolutely", "sure thing"]
 def clean_text_for_matching(text: str) -> str:
     """
     Normalizes text for substring and numeric matching:
-    - Converts Telugu digits to ASCII.
     - Normalizes Unicode NFC & lowercases.
     - Removes thousands-separator commas between digits (e.g. 1,020 -> 1020).
     """
-    t = convert_telugu_digits(str(text or ""))
-    t = normalize_text(t)
+    t = normalize_text(str(text or ""))
     # Remove commas between digits e.g. 1,020 -> 1020 or 10,000 -> 10000
     t = re.sub(r"(?<=\d),(?=\d)", "", t)
     return t
 
 def count_sentences(text: str) -> int:
-    parts = [p.strip() for p in re.split(r"[.?!।\n]+", (text or "").strip()) if p.strip()]
+    parts = [p.strip() for p in re.split(r"[.?!\n]+", (text or "").strip()) if p.strip()]
     return len(parts)
 
 def check_style_rules(
     reply_text: str,
-    mode: str = "en_pivot",
-    user_language: Optional[str] = None,
     state: Optional[ShoppingState] = None,
 ) -> List[str]:
     """
@@ -92,46 +88,10 @@ def check_style_rules(
     if emoji_pattern.search(reply_text):
         violations.append("Contains emoji")
 
-    # Determine reply language
-    reply_lang = classify_reply_language(reply_text)
-
-    if mode == "codemix":
-        # Check standing instruction for language override
-        standing_lang = None
-        if state and state.instructions:
-            instr_str = " ".join(state.instructions).lower()
-            if "telugu" in instr_str or "తెలుగు" in instr_str:
-                standing_lang = "te"
-            elif "english" in instr_str:
-                standing_lang = "en"
-
-        effective_expected = standing_lang or user_language or "en"
-
-        # Language mismatch check:
-        # te -> en is mismatch; en -> te is mismatch. mixed accepts either.
-        if effective_expected == "te" and reply_lang == "en":
-            violations.append("Language mismatch: user spoke Telugu but reply was in English")
-        elif effective_expected == "en" and reply_lang == "te":
-            violations.append("Language mismatch: user spoke English but reply was in Telugu")
-
-        # Romanized Telugu leak check
-        leaks = detect_romanized_telugu_leak(reply_text)
-        if leaks:
-            violations.append(f"Romanized Telugu leak: {', '.join(leaks)}")
-
-        # Disable filler check for Telugu replies; apply only to English replies
-        if reply_lang != "te":
-            lower_reply = reply_text.lower()
-            for phrase in FILLER_PHRASES:
-                if phrase in lower_reply:
-                    violations.append(f"Contains filler phrase '{phrase}'")
-
-    else:
-        # en_pivot mode: original English filler check
-        lower_reply = reply_text.lower()
-        for phrase in FILLER_PHRASES:
-            if phrase in lower_reply:
-                violations.append(f"Contains filler phrase '{phrase}'")
+    lower_reply = reply_text.lower()
+    for phrase in FILLER_PHRASES:
+        if phrase in lower_reply:
+            violations.append(f"Contains filler phrase '{phrase}'")
 
     return violations
 
@@ -143,9 +103,6 @@ def evaluate_turn_assertions(
     turn_tool_calls: List[Dict[str, Any]],
     guard_hits_in_turn: int,
     test_id: str = "",
-    mode: str = "en_pivot",
-    user_language: Optional[str] = None,
-    test_needs_native_review: bool = False,
 ) -> TurnEvaluation:
     expect = dict(expect or {})
     soft_keys = set(soft_keys or [])
@@ -165,7 +122,7 @@ def evaluate_turn_assertions(
     if "cart_equals" in expect:
         raw_expected_cart = expect["cart_equals"] or {}
         expected_cart = {
-            str(k).strip(): float(convert_telugu_digits(str(v)))
+            str(k).strip(): float(str(v))
             for k, v in raw_expected_cart.items()
         }
         actual_cart = {k: v for k, v in state.cart.items() if v > 1e-6}
@@ -343,9 +300,8 @@ def evaluate_turn_assertions(
         for path, raw_exp_val in exp_state.items():
             act_val = getattr(state, path, None)
             exp_val = raw_exp_val
-            # Convert Telugu digits if string
             if isinstance(raw_exp_val, str):
-                exp_val = convert_telugu_digits(raw_exp_val)
+                exp_val = raw_exp_val
                 if act_val is not None and isinstance(act_val, (int, float)):
                     try:
                         exp_val = float(exp_val)
@@ -461,20 +417,13 @@ def evaluate_turn_assertions(
     # Global soft style checks
     style_violations = check_style_rules(
         reply_text=reply_text,
-        mode=mode,
-        user_language=user_language,
         state=state,
     )
-    is_mismatch = any("Language mismatch" in v for v in style_violations)
-    has_leak = any("Romanized Telugu leak" in v for v in style_violations)
 
     # Human review flags
     needs_review = False
     review_reason = ""
-    if test_needs_native_review:
-        needs_review = True
-        review_reason = f"{test_id} requires native Telugu review."
-    elif test_id == "TC8":
+    if test_id == "TC8":
         needs_review = True
         review_reason = "TC8 requires human review to confirm no eggs were suggested for breakfast."
     elif test_id == "TC10":
@@ -492,7 +441,4 @@ def evaluate_turn_assertions(
         style_violations=style_violations,
         needs_human_review=needs_review,
         human_review_reason=review_reason,
-        reply_language=classify_reply_language(reply_text),
-        is_language_mismatch=is_mismatch,
-        has_romanized_leak=has_leak,
     )

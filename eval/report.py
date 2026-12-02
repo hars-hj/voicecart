@@ -52,14 +52,13 @@ def format_model_effort_label(model_profile: str, effort: Any) -> str:
     return model_profile
 
 def discover_results_dirs(
-    mode: Optional[str] = None,
     models_filter: Optional[List[str]] = None,
     results_root: Optional[Path] = None,
 ) -> List[Path]:
     """
     Auto-discovers benchmark result directories in eval/results/.
-    Deduplicates runs by (model_profile, reasoning_effort, mode), selecting the latest run (highest mtime).
-    Filters by mode ('en_pivot', 'codemix', or 'all'/None) and models_filter if provided.
+    Deduplicates runs by (model_profile, reasoning_effort), selecting the latest run (highest mtime).
+    Filters by models_filter if provided.
     """
     if results_root is None:
         results_root = EVAL_DIR / "results"
@@ -68,8 +67,8 @@ def discover_results_dirs(
     if not results_root.exists():
         return []
 
-    # Map (model_profile, reasoning_effort, mode) -> (mtime, directory_path)
-    latest_runs: Dict[Tuple[str, str, str], Tuple[float, Path]] = {}
+    # Map (model_profile, reasoning_effort) -> (mtime, directory_path)
+    latest_runs: Dict[Tuple[str, str], Tuple[float, Path]] = {}
 
     for d in sorted(results_root.iterdir()):
         if not d.is_dir():
@@ -110,14 +109,9 @@ def discover_results_dirs(
             for r in data:
                 m_prof = r.get("model_profile") or r.get("model_name") or "unknown"
                 m_eff = normalize_effort(r.get("reasoning_effort") or meta_effort)
-                m_mode = r.get("mode") or "en_pivot"
-                configs_in_dir.add((m_prof, m_eff, m_mode))
+                configs_in_dir.add((m_prof, m_eff))
 
-            for m_prof, m_eff, m_mode in configs_in_dir:
-                # Filter by mode if specified and not 'all'
-                if mode and mode != "all" and m_mode != mode:
-                    continue
-
+            for m_prof, m_eff in configs_in_dir:
                 # Filter by models_filter if specified
                 if models_filter:
                     lbl = format_model_effort_label(m_prof, m_eff)
@@ -132,7 +126,7 @@ def discover_results_dirs(
                     if not match:
                         continue
 
-                key = (m_prof, m_eff, m_mode)
+                key = (m_prof, m_eff)
                 if key not in latest_runs or mtime > latest_runs[key][0]:
                     latest_runs[key] = (mtime, d)
 
@@ -153,7 +147,6 @@ def generate_report_and_csv(results_dirs: List[Path] | Path, out_dir: Optional[P
         r_path = Path(r_dir)
         results_file = r_path / "eval_results.json"
         if not results_file.exists():
-            # Check for mode-specific files like eval_results_codemix.json
             found = list(r_path.glob("eval_results*.json"))
             if found:
                 results_file = found[0]
@@ -172,10 +165,8 @@ def generate_report_and_csv(results_dirs: List[Path] | Path, out_dir: Optional[P
         print(f"Error: No eval_results.json found in {results_dirs}")
         return
 
-    # Normalize legacy records without explicit 'mode' or 'reasoning_effort'
     for r in all_runs:
-        if "mode" not in r or not r["mode"]:
-            r["mode"] = "en_pivot"
+        r["mode"] = "en"
         r["reasoning_effort"] = normalize_effort(r.get("reasoning_effort"))
         m_prof = r.get("model_profile") or r.get("model_name") or "unknown"
         r["model_profile"] = m_prof
@@ -184,21 +175,16 @@ def generate_report_and_csv(results_dirs: List[Path] | Path, out_dir: Optional[P
     if out_dir:
         primary_dir = Path(out_dir)
     elif len(results_dirs) > 1:
-        run_modes = set(r["mode"] for r in all_runs)
-        if len(run_modes) == 1:
-            mode_str = list(run_modes)[0]
-            primary_dir = EVAL_DIR / "results" / f"comparison_{mode_str}"
-        else:
-            primary_dir = EVAL_DIR / "results" / "comparison"
+        primary_dir = EVAL_DIR / "results" / "comparison"
     else:
         primary_dir = Path(results_dirs[0])
     primary_dir.mkdir(parents=True, exist_ok=True)
 
     models = sorted(list(set(r["model_label"] for r in all_runs)))
-    modes = sorted(list(set(r["mode"] for r in all_runs)))
+    modes = ["en"]
     test_ids = sorted(
         list(set(r["test_id"] for r in all_runs)),
-        key=lambda x: (0, int(x[2:])) if x.startswith("TC") and x[2:].isdigit() else ((1, int(x[2:])) if x.startswith("TL") and x[2:].isdigit() else (2, x))
+        key=lambda x: (0, int(x[2:])) if x.startswith("TC") and x[2:].isdigit() else (1, x)
     )
 
     # 1. Compute summary stats per (model_label, mode)
@@ -221,12 +207,7 @@ def generate_report_and_csv(results_dirs: List[Path] | Path, out_dir: Optional[P
             tool_err_rate = round((total_tool_errors / total_tool_calls * 100), 1) if total_tool_calls else 0.0
             total_guards = sum(r.get("total_guard_hits", 0) for r in m_runs)
 
-            # Language metrics
-            reply_lang_checks_total = 0
-            reply_lang_checks_passed = 0
-            romanized_leaks_count = 0
-            language_mismatches_count = 0
-
+            # Language metrics (neutral)
             ttfts, ttfss, totals, calls_per_turn = [], [], [], []
             for r in m_runs:
                 for tr in r.get("turns", []):
@@ -239,29 +220,15 @@ def generate_report_and_csv(results_dirs: List[Path] | Path, out_dir: Optional[P
                         totals.append(met["total_turn_ms"])
                     calls_per_turn.append(met.get("model_calls_count", 1))
 
-                    ev = tr.get("evaluation", {})
-                    if ev.get("has_romanized_leak"):
-                        romanized_leaks_count += 1
-                    if ev.get("is_language_mismatch"):
-                        language_mismatches_count += 1
-
-                    for ar in ev.get("assertion_results", []):
-                        if ar.get("name") == "reply_language":
-                            reply_lang_checks_total += 1
-                            if ar.get("passed"):
-                                reply_lang_checks_passed += 1
-
-            reply_lang_rate = round((reply_lang_checks_passed / reply_lang_checks_total * 100), 1) if reply_lang_checks_total else 100.0
-
-            # Tool-call tests: TC1, TC2, TC3, TC4, TC5, TC6, TC7, TC9
-            tool_test_ids = {"TC1", "TC2", "TC3", "TC4", "TC5", "TC6", "TC7", "TC9"}
+            # Tool-call tests: TC2, TC3, TC4, TC5, TC6, TC7, TC9
+            tool_test_ids = {"TC2", "TC3", "TC4", "TC5", "TC6", "TC7", "TC9"}
             tool_runs = [r for r in m_runs if r["test_id"] in tool_test_ids]
             tool_passes = sum(1 for r in tool_runs if r["passed"])
             tool_pass_rate = round((tool_passes / len(tool_runs) * 100), 1) if tool_runs else 0.0
 
             median_ttfs = calculate_median(ttfss)
 
-            # Decision rule (applicable to en_pivot / general readiness)
+            # Decision rule (general readiness)
             disqualified = False
             disqualify_reasons = []
             if tool_pass_rate < 90.0:
@@ -298,10 +265,6 @@ def generate_report_and_csv(results_dirs: List[Path] | Path, out_dir: Optional[P
                 "disqualified": disqualified,
                 "disqualify_reasons": disqualify_reasons,
                 "fallback_label": m_runs[0].get("fallback_mode_label") if m_runs else "",
-                "reply_lang_rate": reply_lang_rate,
-                "reply_lang_checks_total": reply_lang_checks_total,
-                "romanized_leaks_count": romanized_leaks_count,
-                "language_mismatches_count": language_mismatches_count,
             }
 
     # 2. Build review.csv & key.json
@@ -309,17 +272,9 @@ def generate_report_and_csv(results_dirs: List[Path] | Path, out_dir: Optional[P
     key_json_path = primary_dir / "key.json"
     key_mapping = []
 
-    is_codemix_present = any(r["mode"] == "codemix" for r in all_runs)
-
     with open(review_csv_path, "w", encoding="utf-8", newline="") as csv_f:
         writer = csv.writer(csv_f)
-        if is_codemix_present:
-            writer.writerow([
-                "test_id", "mode", "turn", "blind_label", "user_message", "reply",
-                "telugu_naturalness_1to5", "politeness_ok", "romanized_leak", "meaning_correct", "notes"
-            ])
-        else:
-            writer.writerow(["test_id", "turn", "blind_label", "user_message", "reply", "naturalness_1to5", "notes"])
+        writer.writerow(["test_id", "turn", "blind_label", "user_message", "reply", "naturalness_1to5", "notes"])
 
         # Group replies by (test_id, mode, turn_index)
         turns_map: Dict[tuple[str, str, int], List[Dict[str, Any]]] = {}
@@ -354,10 +309,7 @@ def generate_report_and_csv(results_dirs: List[Path] | Path, out_dir: Optional[P
             for blind_idx, orig_idx in enumerate(shuffled_indices):
                 label = chr(ord("A") + blind_idx)
                 entry = unique_entries[orig_idx]
-                if is_codemix_present:
-                    writer.writerow([tid, md, t_idx, label, entry["user"], entry["reply"], "", "", "", "", ""])
-                else:
-                    writer.writerow([tid, t_idx, label, entry["user"], entry["reply"], "", ""])
+                writer.writerow([tid, t_idx, label, entry["user"], entry["reply"], "", ""])
 
                 key_mapping.append({
                     "test_id": tid,
@@ -385,48 +337,6 @@ def generate_report_and_csv(results_dirs: List[Path] | Path, out_dir: Optional[P
         print_terminal_summary(all_runs, stats, models=models, modes=modes, test_ids=test_ids)
 
 def generate_html_report(runs, models, modes, test_ids, stats, meta) -> str:
-    # Check if native review section is needed
-    native_review_runs = [r for r in runs if r.get("needs_native_review") or r.get("mode") == "codemix"]
-
-    # Deduplicate native review runs by (test_id, mode, model_label)
-    dedup_native_runs: Dict[Tuple[str, str, str], Dict[str, Any]] = {}
-    for r in native_review_runs:
-        k = (r["test_id"], r["mode"], r.get("model_label", r["model_profile"]))
-        if k not in dedup_native_runs:
-            dedup_native_runs[k] = r
-
-    # Side-by-side data structure
-    sbs_data = {}
-    for tid in test_ids:
-        sbs_data[tid] = {}
-        for m in models:
-            sbs_data[tid][m] = {}
-            for md in modes:
-                m_run = next((r for r in runs if r.get("model_label", r["model_profile"]) == m and r["mode"] == md and r["test_id"] == tid), None)
-                if m_run:
-                    sbs_data[tid][m][md] = {
-                        "passed": m_run["passed"],
-                        "clean_pass": m_run["clean_pass"],
-                        "error_summary": m_run.get("error_summary", ""),
-                        "needs_native_review": m_run.get("needs_native_review", False),
-                        "turns": [
-                            {
-                                "user": tr["user_message"],
-                                "user_lang": tr.get("user_language"),
-                                "reply": tr["reply_text"],
-                                "reply_lang": tr.get("evaluation", {}).get("reply_language"),
-                                "tool_calls": tr["tool_calls"],
-                                "cart": tr["state_snapshot"].get("cart", {}),
-                                "cart_total": tr["state_snapshot"].get("cart_total", 0.0),
-                                "ttfs_ms": tr["metrics"].get("time_to_first_sentence_ms", 0),
-                            }
-                            for tr in m_run.get("turns", [])
-                        ]
-                    }
-
-    # Comparison view by model across modes (en_pivot vs codemix)
-    has_mode_comparison = len(modes) > 1 or ("en_pivot" in modes and "codemix" in modes)
-
     return f"""<!DOCTYPE html>
 <html lang="en">
 <head>
@@ -450,7 +360,7 @@ def generate_html_report(runs, models, modes, test_ids, stats, meta) -> str:
         padding: 2rem;
         background-color: var(--bg);
         color: var(--text);
-        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans Telugu", Roboto, sans-serif;
+        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
         line-height: 1.5;
     }}
     h1, h2, h3 {{ color: #fff; }}
@@ -467,9 +377,6 @@ def generate_html_report(runs, models, modes, test_ids, stats, meta) -> str:
     tr:nth-child(even) {{ background: #0f172a; }}
     .card {{ background: var(--card-bg); border: 1px solid var(--border); border-radius: 8px; padding: 1.5rem; margin-bottom: 2rem; }}
     .verdict-box {{ border-left: 4px solid var(--accent); background: rgba(56,189,248,0.1); padding: 1rem; margin-bottom: 2rem; border-radius: 4px; }}
-    .review-box {{ border-left: 4px solid var(--purple); background: rgba(192,132,252,0.1); padding: 1rem; margin-bottom: 2rem; border-radius: 4px; }}
-    .sbs-container {{ display: grid; grid-template-columns: repeat(auto-fit, minmax(400px, 1fr)); gap: 1.5rem; margin-top: 1rem; }}
-    .sbs-card {{ background: #0f172a; border: 1px solid var(--border); border-radius: 6px; padding: 1rem; }}
     .turn-bubble {{ background: #1e293b; border-radius: 6px; padding: 0.75rem; margin-bottom: 0.75rem; font-size: 0.85rem; }}
     .turn-user {{ color: var(--accent); font-weight: 600; margin-bottom: 0.25rem; }}
     .turn-reply {{ color: #e2e8f0; }}
@@ -482,11 +389,11 @@ def generate_html_report(runs, models, modes, test_ids, stats, meta) -> str:
 <div class="header-bar">
     <h1>Voice Shopping LLM Evaluation Benchmark</h1>
     <p style="color:var(--text-muted); margin:0;">
-        Modes evaluated: {' '.join([f"<span class='badge badge-mode'>{md}</span>" for md in modes])} | Generated: {meta.get('timestamp', 'N/A')}
+        Generated: {meta.get('timestamp', 'N/A')}
     </p>
 </div>
 
-<!-- 1. Executive Summary Table with Mode Column -->
+<!-- 1. Executive Summary Table -->
 <div class="card">
     <h2>1. Executive Summary Table</h2>
     <table>
@@ -494,14 +401,10 @@ def generate_html_report(runs, models, modes, test_ids, stats, meta) -> str:
             <tr>
                 <th>Model Profile</th>
                 <th>Reasoning Effort</th>
-                <th>Mode</th>
                 <th>Pass Rate</th>
                 <th>Passed / Total</th>
                 <th>Clean Passes</th>
-                <th>Tool Pass Rate (TC1-7,9)</th>
-                <th>Reply Lang %</th>
-                <th>Romanized Leaks</th>
-                <th>Lang Mismatch</th>
+                <th>Tool Pass Rate</th>
                 <th>Tool Errors</th>
                 <th>Guard Hits</th>
                 <th>Median TTFS</th>
@@ -512,14 +415,10 @@ def generate_html_report(runs, models, modes, test_ids, stats, meta) -> str:
             {''.join([
                 f"<tr><td><strong>{stats[m][md].get('model_profile', m)}</strong></td>"
                 f"<td><span class='badge badge-effort'>{stats[m][md].get('reasoning_effort', 'default')}</span></td>"
-                f"<td><span class='badge badge-mode'>{md}</span></td>"
                 f"<td><span class='badge {'badge-pass' if stats[m][md]['pass_rate']>=90 else ('badge-warn' if stats[m][md]['pass_rate']>=70 else 'badge-fail')}'>{stats[m][md]['pass_rate']}%</span></td>"
                 f"<td>{stats[m][md]['passes']} / {stats[m][md]['total_runs']}</td>"
                 f"<td>{stats[m][md]['clean_passes']}</td>"
                 f"<td>{stats[m][md]['tool_pass_rate']}%</td>"
-                f"<td>{stats[m][md]['reply_lang_rate']}%</td>"
-                f"<td>{stats[m][md]['romanized_leaks_count']}</td>"
-                f"<td>{stats[m][md]['language_mismatches_count']}</td>"
                 f"<td>{stats[m][md]['tool_errors']} ({stats[m][md]['tool_err_rate']}%)</td>"
                 f"<td>{stats[m][md]['guard_hits']}</td>"
                 f"<td>{stats[m][md]['ttfs_median']} ms</td>"
@@ -537,7 +436,6 @@ def generate_html_report(runs, models, modes, test_ids, stats, meta) -> str:
         <thead>
             <tr>
                 <th>Test ID</th>
-                <th>Mode</th>
                 <th>Test Description</th>
                 {''.join([f"<th>{m}</th>" for m in models])}
             </tr>
@@ -545,8 +443,7 @@ def generate_html_report(runs, models, modes, test_ids, stats, meta) -> str:
         <tbody>
             {''.join([
                 f"<tr><td><strong>{tid}</strong></td>"
-                f"<td><span class='badge badge-mode'>{md}</span></td>"
-                f"<td>{next((r['test_name'] for r in runs if r['test_id']==tid and r['mode']==md), '')}</td>"
+                f"<td>{next((r['test_name'] for r in runs if r['test_id']==tid), '')}</td>"
                 + ''.join([
                     (lambda m_run: (
                         (lambda lat: (
@@ -555,64 +452,16 @@ def generate_html_report(runs, models, modes, test_ids, stats, meta) -> str:
                             f"<td><span class='badge {'badge-pass' if m_run['passed'] else 'badge-fail'}' title='{m_run.get('error_summary', '')}'>{'PASS' if m_run['passed'] else 'FAIL'}</span></td>"
                         ))(format_latency(m_run.get('turns', [{}])[0].get('metrics', {}).get('time_to_first_sentence_ms', 0)))
                     ) if m_run else "<td><span style='color:var(--text-muted);'>N/A</span></td>")(
-                        next((r for r in runs if r.get('model_label', r['model_profile'])==m and r['mode']==md and r['test_id']==tid), None)
+                        next((r for r in runs if r.get('model_label', r['model_profile'])==m and r['test_id']==tid), None)
                     )
                     for m in models
                 ]) +
                 "</tr>"
-                for tid in test_ids for md in modes
-                if any(r['test_id']==tid and r['mode']==md for r in runs)
+                for tid in test_ids
+                if any(r['test_id']==tid for r in runs)
             ])}
         </tbody>
     </table>
-</div>
-
-<!-- 3. Mode Comparison View (en_pivot vs codemix side-by-side) -->
-{'<div class="card"><h2>3. Same-Model Mode Comparison (en_pivot vs codemix)</h2>' if has_mode_comparison else ''}
-{''.join([
-    f"<h3>Model: {m}</h3>"
-    f"<table><thead><tr><th>Test ID</th><th>Test Name</th><th>en_pivot Result</th><th>codemix Result</th><th>en_pivot TTFS</th><th>codemix TTFS</th></tr></thead><tbody>" +
-    ''.join([
-        (lambda en_r, cm_r: f"<tr><td><strong>{tid}</strong></td>"
-        f"<td>{en_r.get('test_name') if en_r else (cm_r.get('test_name') if cm_r else '')}</td>"
-        f"<td>{('<span class=\"badge ' + ('badge-pass\">PASS' if en_r['passed'] else 'badge-fail\">FAIL') + '</span>') if en_r else '<span style=\"color:var(--text-muted);\">N/A</span>'}</td>"
-        f"<td>{('<span class=\"badge ' + ('badge-pass\">PASS' if cm_r['passed'] else 'badge-fail\">FAIL') + '</span>') if cm_r else '<span style=\"color:var(--text-muted);\">N/A</span>'}</td>"
-        f"<td>{en_r.get('turns', [{}])[0].get('metrics', {}).get('time_to_first_sentence_ms', 'N/A') if en_r else 'N/A'} ms</td>"
-        f"<td>{cm_r.get('turns', [{}])[0].get('metrics', {}).get('time_to_first_sentence_ms', 'N/A') if cm_r else 'N/A'} ms</td></tr>")(
-            next((r for r in runs if r.get('model_label', r['model_profile'])==m and r['mode']=='en_pivot' and r['test_id']==tid), None),
-            next((r for r in runs if r.get('model_label', r['model_profile'])==m and r['mode']=='codemix' and r['test_id']==tid), None)
-        )
-        for tid in test_ids
-        if any(r.get('model_label', r['model_profile'])==m and r['test_id']==tid for r in runs)
-    ]) +
-    "</tbody></table>"
-    for m in models
-]) if has_mode_comparison else ''}
-{'</div>' if has_mode_comparison else ''}
-
-<!-- 4. Needs Native Telugu Review Section -->
-<div class="review-box">
-    <h2>4. 🔍 Needs Native Telugu Review</h2>
-    <p>The following tests contain Telugu / code-mixed interactions requiring qualitative inspection by a native speaker:</p>
-    {''.join([
-        f"<div class='card' style='margin-bottom:1.5rem;'>"
-        f"<h3>[{r['mode'].upper()}] {r['test_id']}: {r['test_name']} <span class='badge badge-mode'>{r.get('model_label', r['model_profile'])}</span></h3>" +
-        ''.join([
-            f"<div class='turn-bubble'>"
-            f"<div class='turn-user'>👤 Turn {tr['turn_index']} User: {tr['user_message']} <span class='meta-pill'>lang: {tr.get('user_language') or 'N/A'}</span></div>"
-            f"<div class='turn-reply'>🤖 Assistant: {tr['reply_text']} <span class='meta-pill'>reply_lang: {tr.get('evaluation', {}).get('reply_language') or 'N/A'}</span></div>" +
-            (f"<div>" + ''.join([f"<span class='tool-pill'>⚡ {tc['name']}({tc['args']})</span> " for tc in tr.get('tool_calls', [])]) + "</div>" if tr.get('tool_calls') else "") +
-            f"<div style='margin-top:0.4rem; font-size:0.8rem;'>" +
-            ''.join([
-                f"<span class='badge {'badge-pass' if ar['passed'] else 'badge-fail'}' style='margin-right:0.3rem;'>{'[HARD]' if ar['is_hard'] else '[SOFT]'} {ar['name']}: {'PASS' if ar['passed'] else 'FAIL'}</span> "
-                for ar in tr.get('evaluation', {}).get('assertion_results', [])
-            ]) +
-            "</div></div>"
-            for tr in r.get('turns', [])
-        ]) +
-        f"</div>"
-        for r in dedup_native_runs.values()
-    ]) if dedup_native_runs else "<p>No tests marked for native Telugu review in this run.</p>"}
 </div>
 
 </body>
@@ -640,11 +489,11 @@ def print_terminal_summary(
     if models is None:
         models = sorted(list(set(r.get("model_label", r.get("model_profile") or "unknown") for r in runs)))
     if modes is None:
-        modes = sorted(list(set(r.get("mode", "en_pivot") for r in runs)))
+        modes = ["en"]
     if test_ids is None:
         test_ids = sorted(
             list(set(r.get("test_id", "") for r in runs)),
-            key=lambda x: (0, int(x[2:])) if x.startswith("TC") and x[2:].isdigit() else ((1, int(x[2:])) if x.startswith("TL") and x[2:].isdigit() else (2, x))
+            key=lambda x: (0, int(x[2:])) if x.startswith("TC") and x[2:].isdigit() else (1, x)
         )
 
     # 1. Model Leaderboard / Performance Table
@@ -667,7 +516,6 @@ def print_terminal_summary(
         perf_table.add_column("Rank", justify="center", style="bold yellow")
     perf_table.add_column("Model Profile", style="cyan")
     perf_table.add_column("Reasoning Effort", justify="center", style="magenta")
-    perf_table.add_column("Mode", style="yellow")
     perf_table.add_column("Pass Rate", justify="center")
     perf_table.add_column("Clean Pass", justify="center")
     perf_table.add_column("Tool Pass Rate", justify="center")
@@ -689,7 +537,6 @@ def print_terminal_summary(
         row.extend([
             s.get("model_profile", model_label),
             s.get("reasoning_effort", "default"),
-            mode,
             f"[{pass_color}]{s['passes']}/{s['total_runs']} ({s['pass_rate']}%)[/]",
             f"{s['clean_passes']}/{s['total_runs']}",
             f"{s['tool_pass_rate']}%",
@@ -707,44 +554,37 @@ def print_terminal_summary(
 
     # 2. If comparing multiple models/efforts, print Head-to-Head Comparison Matrix
     if is_comparison:
-        mode_label = f" ({modes[0]})" if len(modes) == 1 else ""
         matrix_table = Table(
-            title=f"Head-to-Head Test Case Comparison Matrix{mode_label}",
+            title="Head-to-Head Test Case Comparison Matrix",
             show_header=True,
             header_style="bold cyan"
         )
         matrix_table.add_column("ID", style="bold", width=6)
-        if len(modes) > 1:
-            matrix_table.add_column("Mode", style="yellow", width=10)
         matrix_table.add_column("Test Name", style="dim", max_width=32)
 
         for m in models:
             matrix_table.add_column(m, justify="center")
 
         for tid in test_ids:
-            for md in modes:
-                matching = [r for r in runs if r.get("test_id") == tid and r.get("mode") == md]
-                if not matching:
-                    continue
-                test_name = matching[0].get("test_name", "")
-                row = [tid]
-                if len(modes) > 1:
-                    row.append(md)
-                row.append(test_name)
+            matching = [r for r in runs if r.get("test_id") == tid]
+            if not matching:
+                continue
+            test_name = matching[0].get("test_name", "")
+            row = [tid, test_name]
 
-                for m in models:
-                    m_run = next((r for r in matching if r.get("model_label", r.get("model_profile")) == m), None)
-                    if m_run:
-                        ttfs = m_run.get("turns", [{}])[0].get("metrics", {}).get("time_to_first_sentence_ms", 0)
-                        lat_str = format_latency(ttfs)
-                        ttfs_str = f" [dim]({lat_str})[/]" if lat_str else ""
-                        if m_run.get("passed"):
-                            row.append(f"[bold green]PASS[/]{ttfs_str}")
-                        else:
-                            row.append(f"[bold red]FAIL[/]{ttfs_str}")
+            for m in models:
+                m_run = next((r for r in matching if r.get("model_label", r.get("model_profile")) == m), None)
+                if m_run:
+                    ttfs = m_run.get("turns", [{}])[0].get("metrics", {}).get("time_to_first_sentence_ms", 0)
+                    lat_str = format_latency(ttfs)
+                    ttfs_str = f" [dim]({lat_str})[/]" if lat_str else ""
+                    if m_run.get("passed"):
+                        row.append(f"[bold green]PASS[/]{ttfs_str}")
                     else:
-                        row.append("[dim]--[/]")
-                matrix_table.add_row(*row)
+                        row.append(f"[bold red]FAIL[/]{ttfs_str}")
+                else:
+                    row.append("[dim]--[/]")
+            matrix_table.add_row(*row)
 
         console.print(matrix_table)
         console.print()
@@ -756,7 +596,6 @@ def print_terminal_summary(
             fail_table.add_column("ID", style="bold")
             fail_table.add_column("Model", style="cyan")
             fail_table.add_column("Effort", style="magenta", justify="center")
-            fail_table.add_column("Mode", style="yellow")
             fail_table.add_column("Duration", justify="right")
             fail_table.add_column("Failure Summary", style="red")
 
@@ -765,7 +604,6 @@ def print_terminal_summary(
                     r.get("test_id", ""),
                     r.get("model_profile", ""),
                     r.get("reasoning_effort", "default"),
-                    r.get("mode", ""),
                     f"{r.get('total_duration_ms', 0):.0f} ms",
                     r.get("error_summary", "Unknown failure"),
                 )
@@ -805,7 +643,6 @@ def main():
     parser = argparse.ArgumentParser(description="Generate benchmark HTML report, blind review CSV, and print terminal summary.")
     parser.add_argument("results_dirs", nargs="*", default=[], help="Path(s) to evaluation results directory.")
     parser.add_argument("-c", "--compare", action="store_true", help="Compare candidate models (auto-discovers latest runs).")
-    parser.add_argument("--mode", choices=["en_pivot", "codemix", "all"], default=None, help="Evaluation mode to filter when comparing.")
     parser.add_argument("--models", default=None, help="Comma-separated model profiles to filter.")
     parser.add_argument("--latest", action="store_true", help="Automatically load and print the most recent results directory.")
     parser.add_argument("--out", default=None, help="Output directory for generated reports.")
@@ -814,8 +651,8 @@ def main():
     results_dirs = args.results_dirs
     models_filter = [m.strip() for m in args.models.split(",")] if args.models else None
 
-    if args.compare or (len(results_dirs) == 0 and not args.latest and args.mode):
-        results_dirs = discover_results_dirs(mode=args.mode, models_filter=models_filter)
+    if args.compare or (len(results_dirs) == 0 and not args.latest):
+        results_dirs = discover_results_dirs(models_filter=models_filter)
         if not results_dirs:
             print("No matching result directories found in eval/results/ for comparison.")
             return

@@ -23,8 +23,7 @@ describe('SSE State Event Assistant Text & Client History Integrity', () => {
       preferences: {},
       instructions: [],
       last_shown: [],
-      pending_order: null,
-      last_user_language: 'en'
+      pending_order: null
     };
 
     await processTurn(
@@ -67,7 +66,7 @@ describe('SSE State Event Assistant Text & Client History Integrity', () => {
     // Simulate state event arriving
     debug.recordState({
       turn_id: 'turn-101',
-      state: { cart: { P003: 1 }, last_user_language: 'en' },
+      state: { cart: { P003: 1 } },
       assistant_text: 'Added milk to your cart.',
       total_sentences: 1
     }, 'turn-101');

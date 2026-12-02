@@ -28,12 +28,12 @@ describe('Tool Loop unit tests', () => {
       { name: 'add_to_cart', args: { product_id: 'P020', quantity: 1 } }
     ]);
     // Step 2: Model speaks final confirmation
-    mock.scriptResponse('మీ కార్ట్ లో గోధుమ పిండి వేశాను. మొత్తం 260 రూపాయలు.');
+    mock.scriptResponse('Added whole wheat atta to your cart. Total is 260 rupees.');
 
     const toolsEmitted: any[] = [];
     const res = await runToolLoop(
       'System prompt',
-      [{ role: 'user', content: 'గోధుమ పిండి వేయండి' }],
+      [{ role: 'user', content: 'Add whole wheat atta' }],
       state,
       mock,
       {
@@ -43,7 +43,7 @@ describe('Tool Loop unit tests', () => {
       }
     );
 
-    expect(res.replyText).toBe('మీ కార్ట్ లో గోధుమ పిండి వేశాను. మొత్తం 260 రూపాయలు.');
+    expect(res.replyText).toBe('Added whole wheat atta to your cart. Total is 260 rupees.');
     expect(res.modelCallsCount).toBe(2);
     expect(toolsEmitted).toHaveLength(1);
     expect(toolsEmitted[0].name).toBe('add_to_cart');

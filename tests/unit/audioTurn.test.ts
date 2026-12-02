@@ -200,7 +200,7 @@ describe('Audio Turn & Concurrent TTS Integration unit tests', () => {
 
   it('concurrently synthesizes multi-sentence replies in sequential order', async () => {
     mockLlm.scriptResponse(
-      'మొదటి వాక్యం ఇక్కడ ఉంది. రెండవ వాక్యం కూడా వస్తుంది. మూడవ వాక్యం ఇది.'
+      'First sentence is here. Second sentence comes next. Third sentence is this.'
     );
 
     const req: any = new EventEmitter();
@@ -209,7 +209,7 @@ describe('Audio Turn & Concurrent TTS Integration unit tests', () => {
     req.headers = {};
     req.body = {
       turn_id: 'turn_multi_sentence',
-      text: 'చూపించండి',
+      text: 'Show me options',
       no_audio_reply: false
     };
 

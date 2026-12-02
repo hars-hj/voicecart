@@ -14,8 +14,6 @@ services:
         value: INFO
       - key: LLM_PROFILE
         value: sarvam_105b_conv
-      - key: STT_MODE
-        value: codemix
       - key: SARVAM_API_KEY
         sync: false
 

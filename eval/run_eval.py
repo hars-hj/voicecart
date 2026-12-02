@@ -27,17 +27,11 @@ from src.engine import ConversationEngine, TestRunResult
 
 console = Console()
 
-def get_default_paths(mode: str) -> tuple[Path, Path]:
-    if mode == "codemix":
-        return (
-            EVAL_DIR / "data" / "tests_codemix.yaml",
-            EVAL_DIR / "config" / "system_prompt_codemix.txt"
-        )
-    else:
-        return (
-            EVAL_DIR / "data" / "tests.yaml",
-            EVAL_DIR / "config" / "system_prompt.txt"
-        )
+def get_default_paths() -> tuple[Path, Path]:
+    return (
+        EVAL_DIR / "data" / "tests.yaml",
+        EVAL_DIR / "config" / "system_prompt.txt"
+    )
 
 def load_tests(tests_path: Path) -> List[Dict[str, Any]]:
     with open(tests_path, "r", encoding="utf-8") as f:
@@ -53,8 +47,6 @@ def serialize_result(res: TestRunResult) -> Dict[str, Any]:
         "test_id": res.test_id,
         "test_name": res.test_name,
         "model_name": res.model_name,
-        "mode": res.mode,
-        "needs_native_review": res.needs_native_review,
         "passed": res.passed,
         "clean_pass": res.clean_pass,
         "total_duration_ms": res.total_duration_ms,
@@ -71,7 +63,6 @@ def serialize_result(res: TestRunResult) -> Dict[str, Any]:
             {
                 "turn_index": tr.turn_index,
                 "user_message": tr.user_message,
-                "user_language": tr.user_language,
                 "reply_text": tr.reply_text,
                 "tool_calls": tr.tool_calls,
                 "state_snapshot": tr.state_snapshot,
@@ -121,7 +112,6 @@ async def run_evaluation(
     out_dir: Optional[str] = None,
     seed: Optional[int] = None,
     concurrency: int = 1,
-    mode: str = "en_pivot",
     tests_file: Optional[str] = None,
     prompt_file: Optional[str] = None,
     reasoning_effort: Optional[str] = None,
@@ -129,13 +119,13 @@ async def run_evaluation(
     if seed is not None:
         random.seed(seed)
 
-    default_tests_path, default_prompt_path = get_default_paths(mode)
+    default_tests_path, default_prompt_path = get_default_paths()
     actual_tests_path = Path(tests_file) if tests_file else default_tests_path
     actual_prompt_path = Path(prompt_file) if prompt_file else default_prompt_path
 
     timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
     effort_suffix = f"_{reasoning_effort.strip().lower()}" if reasoning_effort else ""
-    out_path = Path(out_dir) if out_dir else EVAL_DIR / "results" / f"{timestamp}_{mode}{effort_suffix}"
+    out_path = Path(out_dir) if out_dir else EVAL_DIR / "results" / f"{timestamp}_en{effort_suffix}"
     out_path.mkdir(parents=True, exist_ok=True)
 
     all_tests = load_tests(actual_tests_path)
@@ -151,7 +141,6 @@ async def run_evaluation(
     models_cfg = load_models_config()
 
     console.print(f"\n[bold green]=== Starting Evaluation Run ===[/]")
-    console.print(f"Mode: [bold magenta]{mode}[/]")
     console.print(f"Tests File: [dim]{actual_tests_path.name}[/] ({len(all_tests)} cases) | Prompt File: [dim]{actual_prompt_path.name}[/]")
     console.print(f"Models: [cyan]{models}[/]")
     if reasoning_effort:
@@ -174,7 +163,7 @@ async def run_evaluation(
 
         for model_key in models:
             adapter = get_adapter(model_key, reasoning_effort=reasoning_effort)
-            engine = ConversationEngine(base_system_prompt=base_prompt, adapter=adapter, mode=mode)
+            engine = ConversationEngine(base_system_prompt=base_prompt, adapter=adapter)
 
             for repeat_idx in range(1, repeats + 1):
                 for test_def in all_tests:
@@ -192,18 +181,12 @@ async def run_evaluation(
 
                     progress.advance(eval_bar)
 
-    # Save results to JSON (both eval_results.json and mode-specific name)
     raw_results_file = out_path / "eval_results.json"
     with open(raw_results_file, "w", encoding="utf-8") as f:
         json.dump(eval_runs_data, f, indent=2, ensure_ascii=False)
 
-    mode_results_file = out_path / f"eval_results_{mode}.json"
-    with open(mode_results_file, "w", encoding="utf-8") as f:
-        json.dump(eval_runs_data, f, indent=2, ensure_ascii=False)
-
     metadata = {
         "timestamp": timestamp,
-        "mode": mode,
         "reasoning_effort": reasoning_effort,
         "tests_file": str(actual_tests_path),
         "prompt_file": str(actual_prompt_path),
@@ -220,14 +203,14 @@ async def run_evaluation(
     console.print(f"\n[bold green]Evaluation complete![/] Raw data saved to [cyan]{raw_results_file}[/]")
 
     # Print summary console table
-    print_console_summary(eval_runs_data, models, all_tests, repeats, mode)
+    print_console_summary(eval_runs_data, models, all_tests, repeats)
 
     # Automatically generate HTML report and review CSV
     from report import generate_report_and_csv
     generate_report_and_csv(out_path)
 
-def print_console_summary(runs: List[Dict[str, Any]], models: List[str], tests: List[Dict[str, Any]], repeats: int, mode: str):
-    table = Table(title=f"Evaluation Pass/Fail Summary (Mode: {mode})", show_header=True, header_style="bold magenta")
+def print_console_summary(runs: List[Dict[str, Any]], models: List[str], tests: List[Dict[str, Any]], repeats: int):
+    table = Table(title="Evaluation Pass/Fail Summary", show_header=True, header_style="bold magenta")
     table.add_column("Test ID", style="cyan")
     table.add_column("Test Name", style="dim", max_width=40)
     for m in models:
@@ -256,11 +239,10 @@ def print_console_summary(runs: List[Dict[str, Any]], models: List[str], tests: 
 def main():
     default_gemini = os.getenv("GEMINI_MODEL") or "gemini"
     parser = argparse.ArgumentParser(description="Run text-only LLM evaluation harness.")
-    parser.add_argument("--mode", default="en_pivot", choices=["en_pivot", "codemix"], help="Evaluation mode (en_pivot or codemix).")
     parser.add_argument("--models", nargs="+", default=[default_gemini, "sarvam_105b_conv"], help="Candidate models to benchmark (profile names or direct model IDs).")
     parser.add_argument("--reasoning-effort", default=None, help="Reasoning effort level (e.g. low, medium, high, off).")
     parser.add_argument("--thinking-level", default=None, help="Optional thinking level override (LOW, HIGH, OFF). Alias for --reasoning-effort.")
-    parser.add_argument("--tests", default="all", help="Comma-separated test IDs (e.g. TC1,TC7) or 'all'.")
+    parser.add_argument("--tests", default="all", help="Comma-separated test IDs (e.g. TC2,TC7) or 'all'.")
     parser.add_argument("--tests-file", default=None, help="Explicit path to tests YAML file.")
     parser.add_argument("--prompt-file", default=None, help="Explicit path to system prompt text file.")
     parser.add_argument("--repeats", type=int, default=1, help="Number of repetitions per test case.")
@@ -285,7 +267,6 @@ def main():
         out_dir=args.out,
         seed=args.seed,
         concurrency=args.concurrency,
-        mode=args.mode,
         tests_file=args.tests_file,
         prompt_file=args.prompt_file,
         reasoning_effort=effort,

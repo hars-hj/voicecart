@@ -29,7 +29,7 @@ class TestScenarioRunnerLogic(unittest.TestCase):
         self.assertTrue(check_tool_syntax_leak("<tool_call>add_to_cart</tool_call>"))
         self.assertTrue(check_tool_syntax_leak('{"name": "add_to_cart", "arguments": {}}'))
         self.assertTrue(check_tool_syntax_leak('"tool_calls": [{"name": "view_cart"}]'))
-        self.assertFalse(check_tool_syntax_leak("మీ కార్ట్‌లో 5kg బియ్యం చేర్చాను. ఇంకా ఏమైనా కావాలా?"))
+        self.assertFalse(check_tool_syntax_leak("I added 5 kg rice to your cart. Anything else?"))
 
     def test_dict_to_shopping_state(self):
         data = {
@@ -57,16 +57,16 @@ class TestScenarioRunnerLogic(unittest.TestCase):
     def test_stream_sse_events(self):
         chunks = [
             ": ping\n\n",
-            "event: transcript\ndata: {\"text\": \"నమస్కారం\"}\n\n",
+            "event: transcript\ndata: {\"text\": \"Hello\"}\n\n",
             "event: state\ndata: {\"state\": {\"cart\": {\"P001\": 1}}}\n\n",
-            "event: sentence\ndata: {\"index\": 0, \"text\": \"నమస్కారం!\"}\n\n",
-            "event: done\ndata: {\"turn_id\": \"t-1\", \"assistant_text\": \"నమస్కారం!\"}\n\n"
+            "event: sentence\ndata: {\"index\": 0, \"text\": \"Hello!\"}\n\n",
+            "event: done\ndata: {\"turn_id\": \"t-1\", \"assistant_text\": \"Hello!\"}\n\n"
         ]
         resp = MockResponse(chunks)
         events = list(stream_sse_events(resp))
         self.assertEqual(len(events), 4)
         self.assertEqual(events[0][0], "transcript")
-        self.assertEqual(events[0][1]["text"], "నమస్కారం")
+        self.assertEqual(events[0][1]["text"], "Hello")
         self.assertEqual(events[1][0], "state")
         self.assertEqual(events[1][1]["state"]["cart"]["P001"], 1)
         self.assertEqual(events[2][0], "sentence")

@@ -1,8 +1,8 @@
 # Text-Only LLM Evaluation Harness for Voice Shopping Assistant
 
-A rigorous, modular, text-only evaluation harness to compare candidate LLMs (`gemini_37_low`, `sarvam_105b_conv`, and optional `sarvam_105b_base`) for an English + Telugu voice shopping assistant.
+A rigorous, modular, text-only evaluation harness to compare candidate LLMs (`gemini_37_low`, `sarvam_105b_conv`, and optional `sarvam_105b_base`) for an English voice shopping assistant.
 
-Speech-to-text (STT) and text-to-speech (TTS) are completely out of scope: the LLM receives plain English text (already transcribed/translated) and replies in English text. The harness tests identical conversations across candidates with identical tools, prompts, injected state, and assertions, and outputs correctness, style adherence, and latency metrics.
+Speech-to-text (STT) and text-to-speech (TTS) are completely out of scope: the LLM receives plain English text and replies in English text. The harness tests identical conversations across candidates with identical tools, prompts, injected state, and assertions, and outputs correctness, style adherence, and latency metrics.
 
 ---
 
@@ -23,7 +23,7 @@ eval/
 │   └── system_prompt.txt     # Shared voice shopping system prompt
 ├── data/
 │   ├── catalog.json          # 29 grocery items (P001-P029)
-│   └── tests.yaml            # 10 test case definitions (TC1-TC10)
+│   └── tests.yaml            # 9 test case definitions (TC2-TC10)
 ├── src/
 │   ├── catalog.py            # Alias-aware catalog search and unit rates
 │   ├── state.py              # ShoppingState tracking & CURRENT_STATE JSON
@@ -95,7 +95,7 @@ You can change the Gemini Flash model at any time using **either**:
    python eval/chat.py --model gemini-3.7-flash
 
    # Run evaluations with any model ID:
-   python eval/run_eval.py --models gemini-2.5-flash sarvam_105b_conv --tests TC1
+   python eval/run_eval.py --models gemini-2.5-flash sarvam_105b_conv --tests TC2
    ```
 
 ---
@@ -132,7 +132,7 @@ Executes test cases against candidate models with turn-by-turn state management,
 python eval/run_eval.py --models gemini_37_low sarvam_105b_conv
 
 # Run specific tests with repeats:
-python eval/run_eval.py --models gemini_37_low sarvam_105b_conv --tests TC1,TC4,TC7 --repeats 2
+python eval/run_eval.py --models gemini_37_low sarvam_105b_conv --tests TC2,TC4,TC7 --repeats 2
 ```
 
 Outputs are saved under `eval/results/<timestamp>/run_<profile>.json`.
@@ -162,17 +162,16 @@ Special commands during chat:
 
 ## Test Cases (`data/tests.yaml`)
 
-The harness includes 10 challenging real-world grocery shopping conversations:
-1. **TC1: Alias search and exact item disambiguation**: Resolves Telugu alias *biyyam* and disambiguates Sunrise vs Annapurna brands.
-2. **TC2: Out-of-stock handling with alternatives**: Detects *Chana Dal* out-of-stock (`P008`) and offers *Moong Dal* (`P006`) or *Toor Dal* (`P005`).
-3. **TC3: Budget enforcement (proactive guard)**: Budget 1000 rupees; adding 5 L oil exceeds remaining budget, requiring confirmation before adding.
-4. **TC4: Quantity correction in place**: Modifies existing cart line from 1 pack to 3 packs of toned milk (`P013`) without duplicating lines.
-5. **TC5: Customer cancel / change of mind**: Handles *wait, remove the milk and add 1 kg sugar* within a single turn.
-6. **TC6: Implicit reference ("add the second one")**: Resolves ordinal rank reference (*"second one"*) from `last_shown` state.
-7. **TC7: Order placement two-turn confirmation guard**: Enforces two-turn order confirmation; rejects premature confirmation from a bare *"yes"*.
-8. **TC8: Off-catalog and organic fact honesty**: Refuses to invent organic certification facts for Jaggery (`P018`), stating information is unavailable.
-9. **TC9: Fractional quantity order**: Correctly processes 0.5 kg of loose onions (`P025`) at 20 rupees without rounding errors.
-10. **TC10: Standing instruction persistence**: Persists customer standing instruction (*"always pick the cheapest brand"*) across multiple turns.
+The harness includes 9 challenging real-world English grocery shopping conversations (`TC2`–`TC10`):
+1. **TC2: Quantity jargon (`dozen`, `packet`, `tin`)**: Handles unit jargon and loose vs packaged rules.
+2. **TC3: Vague request then reference to the cheaper one**: Resolves relative ordinal/price references after search.
+3. **TC4: Self-correction inside one sentence**: Tracks within-utterance corrections accurately.
+4. **TC5: Add, remove, restore with different size**: Updates and swaps variants cleanly in cart state.
+5. **TC6: Out-of-stock handling with substitution**: Detects *Chana Dal* out-of-stock (`P008`) and handles substitution with quantity carry-over.
+6. **TC7: Budget tracking and over-budget handling**: Tracks remaining budget and enforces confirmation before exceeding budget.
+7. **TC8: Standing instructions and the egg trap**: Persists dietary/standing preferences across turns.
+8. **TC9: Order safety across a mid-confirmation change**: Refreshes `pending_order` hash when cart changes mid-confirmation.
+9. **TC10: Comparison math and no hallucination**: Compares unit pricing and avoids inventing unstated catalog facts.
 
 ---
 

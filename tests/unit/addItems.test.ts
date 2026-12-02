@@ -97,11 +97,11 @@ describe('Swap-Proof add_items Tool (tests/unit/addItems.test.ts)', () => {
     expect(res.warnings.some((w: any) => w.parsed.quantity === 0.5)).toBe(true);
   });
 
-  // Test 5: Mixed Telugu-English text where no number can be parsed: the model's values are kept.
-  it('Test 5: Preserves model values when no number can be parsed (e.g. Telugu text)', () => {
-    const transcript = 'add కొంచెం sugar and రెండు packets milk';
+  // Test 5: Text where no number can be parsed: the model's values are kept.
+  it('Test 5: Preserves model values when no number can be parsed', () => {
+    const transcript = 'add some sugar and packets milk';
     const items = [
-      { text: 'కొంచెం sugar', query: 'sugar', quantity: 1, unit: 'pack' }
+      { text: 'some sugar', query: 'sugar', quantity: 1, unit: 'pack' }
     ];
 
     const res = executeTool(state, 'add_items', { items, transcript }, catalog);

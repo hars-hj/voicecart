@@ -200,12 +200,12 @@ describe('Turn Endpoint & SSE Stream unit tests', () => {
     mockAdapter.scriptResponse(undefined, [
       { name: 'request_order_confirmation', args: {} }
     ]);
-    mockAdapter.scriptResponse('మీ ఆర్డర్ మొత్తం 22 రూపాయలు. ఆర్డర్ చేయమంటారా?');
+    mockAdapter.scriptResponse('Your order total is 22 rupees. Should I place the order?');
 
     const req1: any = new EventEmitter();
     req1.body = {
       turn_id: 'turn_conf_1',
-      text: 'Order confirm cheyyandi',
+      text: 'Please confirm my order',
       no_audio_reply: true,
       state: {
         cart: { P019: 1 },
@@ -224,12 +224,12 @@ describe('Turn Endpoint & SSE Stream unit tests', () => {
     mockAdapter.scriptResponse(undefined, [
       { name: 'place_order', args: {} }
     ]);
-    mockAdapter.scriptResponse('ఆర్డర్ విజయవంతంగా పూర్తయింది.');
+    mockAdapter.scriptResponse('Your order has been placed successfully.');
 
     const req2: any = new EventEmitter();
     req2.body = {
       turn_id: 'turn_conf_2',
-      text: 'అవును ఆర్డర్ చేయండి',
+      text: 'Yes, place the order',
       no_audio_reply: true,
       state: state1
     };

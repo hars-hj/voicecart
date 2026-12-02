@@ -43,7 +43,6 @@ class ShoppingState:
                 lines.append({
                     "product_id": pid,
                     "name": prod["name"],
-                    "name_te": prod.get("name_te"),
                     "qty": qty,
                     "unit_price": prod["price_inr"],
                     "line_total": line_total,
@@ -55,7 +54,7 @@ class ShoppingState:
             return None
         return round(self.budget - self.get_cart_total(), 2)
 
-    def to_current_state_dict(self, mode: str = "en_pivot", user_language: Optional[str] = None) -> Dict[str, Any]:
+    def to_current_state_dict(self) -> Dict[str, Any]:
         cart_total = self.get_cart_total()
         remaining = self.get_remaining_budget()
         state_dict: Dict[str, Any] = {
@@ -70,12 +69,10 @@ class ShoppingState:
             "order_placed": self.order_placed,
             "order_total": self.order_total,
         }
-        if mode == "codemix":
-            state_dict["user_language"] = user_language or "en"
         return state_dict
 
-    def to_current_state_json(self, mode: str = "en_pivot", user_language: Optional[str] = None) -> str:
-        return json.dumps(self.to_current_state_dict(mode=mode, user_language=user_language), separators=(",", ":"), ensure_ascii=False)
+    def to_current_state_json(self) -> str:
+        return json.dumps(self.to_current_state_dict(), separators=(",", ":"), ensure_ascii=False)
 
     def to_snapshot(self) -> Dict[str, Any]:
         return {

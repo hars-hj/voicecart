@@ -74,7 +74,7 @@ class MockElement {
   }
 }
 
-describe('Frontend Cart Lines & Product Card Language Display (static/js/ui.js)', () => {
+describe('Frontend Cart Lines & Product Card Display (static/js/ui.js)', () => {
   let elementsMap: Map<string, MockElement>;
   let UIControllerClass: any;
 
@@ -144,13 +144,11 @@ describe('Frontend Cart Lines & Product Card Language Display (static/js/ui.js)'
     expect(nameEl1).toBeDefined();
     expect(nameEl1!.textContent).toBe('Sona Masoori Rice 5 kg');
     expect(nameEl1!.children.length).toBe(0);
-    expect(/[\u0C00-\u0C7F]/.test(nameEl1!.textContent)).toBe(false);
 
     // Line 2: Sugar
     const line2 = cartContainer.children[1];
     const nameEl2 = line2.children.find((c: MockElement) => c.classList.contains('item-name'));
     expect(nameEl2!.textContent).toBe('Sugar 1 kg');
-    expect(/[\u0C00-\u0C7F]/.test(nameEl2!.textContent)).toBe(false);
   });
 
   it('renders product card with English name', () => {
@@ -163,6 +161,5 @@ describe('Frontend Cart Lines & Product Card Language Display (static/js/ui.js)'
 
     expect(card.innerHTML).toContain('Sona Masoori Rice 5 kg');
     expect(card.innerHTML).not.toContain('product-title-secondary');
-    expect(/[\u0C00-\u0C7F]/.test(card.innerHTML)).toBe(false);
   });
 });

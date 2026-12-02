@@ -25,8 +25,7 @@ describe('Shopping Quantity Architecture & Pack Parsing (tests/unit/cartQuantity
       order_placed: false,
       order_total: null,
       turn_index: 1,
-      guard_hits: 0,
-      last_user_language: 'en'
+      guard_hits: 0
     };
   });
 

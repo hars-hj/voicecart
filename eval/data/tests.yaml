@@ -1,11 +1,4 @@
 tests:
-  - id: TC1
-    name: regional item names and loose quantity jargon
-    turns:
-      - user: "Give me one kilo kandipappu, half kilo pesarapappu and a quarter kilo bellam."
-        expect:
-          cart_equals: {P005: 1, P006: 1, P018: 0.25}
-          reply_contains_any: ["272"]
   - id: TC2
     name: quantity jargon dozen packet tin
     turns:
@@ -45,11 +38,11 @@ tests:
   - id: TC6
     name: out of stock then substitution with quantity carry over
     turns:
-      - user: "Add one kilo of senagapappu."
+      - user: "Add one kilo of chana dal."
         expect:
           cart_equals: {}
           reply_contains_any: ["out of stock", "unavailable", "not available", "don't have", "do not have", "sold out"]
-          reply_contains_any_2: ["toor", "moong", "urad", "kandipappu", "pesarapappu", "minapappu"]
+          reply_contains_any_2: ["toor", "moong", "urad"]
       - user: "Okay, the toor dal then."
         expect:
           cart_equals: {P005: 1}

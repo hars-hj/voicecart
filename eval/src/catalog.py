@@ -1,24 +1,45 @@
 import re
 import json
+import unicodedata
 from pathlib import Path
-from typing import List, Dict, Any, Optional
-
-from src.telugu import (
-    normalize_text,
-    convert_telugu_digits,
-    compute_ngram_similarity,
-    strip_telugu_inflection,
-)
+from typing import List, Dict, Any, Optional, Set
 
 CATALOG_PATH = Path(__file__).resolve().parent.parent / "data" / "catalog.json"
 
 GENERIC_ALIASES = {
-    "పప్పు", "దాల్", "dal", "pappu",
-    "నూనె", "ఆయిల్", "oil", "nune",
-    "బియ్యం", "రైస్", "rice", "chawal",
-    "పాలు", "milk", "paalu",
-    "ప్యాకెట్", "packet", "టిన్", "tin", "పౌచ్", "pouch", "loose", "bag"
+    "dal",
+    "oil",
+    "rice", "chawal",
+    "milk",
+    "packet", "tin", "pouch", "loose", "bag"
 }
+
+
+def normalize_text(text: str) -> str:
+    s = unicodedata.normalize("NFC", str(text or "")).lower()
+    return " ".join(s.split()).strip()
+
+
+def _get_ngrams(text: str) -> Set[str]:
+    clean = re.sub(r"\s+", " ", text).strip()
+    if len(clean) < 2:
+        return {clean} if clean else set()
+    ngrams: Set[str] = set()
+    for i in range(len(clean) - 1):
+        ngrams.add(clean[i:i + 2])
+    for i in range(len(clean) - 2):
+        ngrams.add(clean[i:i + 3])
+    return ngrams
+
+
+def compute_ngram_similarity(a: str, b: str) -> float:
+    na = _get_ngrams(normalize_text(a))
+    nb = _get_ngrams(normalize_text(b))
+    if not na or not nb:
+        return 0.0
+    inter = len(na & nb)
+    return (2.0 * inter) / (len(na) + len(nb))
+
 
 class Catalog:
     def __init__(self, path: Optional[Path] = None):
@@ -38,20 +59,12 @@ class Catalog:
         diet: Optional[str] = None,
         limit: int = 5
     ) -> List[Dict[str, Any]]:
-        raw_q = convert_telugu_digits(query or "")
-        q = normalize_text(raw_q)
+        q = normalize_text(query or "")
         q_no_space = re.sub(r"\s+", "", q)
 
-        # Generate base/uninflected forms for Telugu words (e.g. కందిపప్పే -> కందిపప్పు)
         query_variants = [q]
         if q_no_space and q_no_space != q:
             query_variants.append(q_no_space)
-        for base in strip_telugu_inflection(q):
-            if base not in query_variants:
-                query_variants.append(base)
-            base_no_space = re.sub(r"\s+", "", base)
-            if base_no_space and base_no_space not in query_variants:
-                query_variants.append(base_no_space)
 
         tokens = [t for t in re.split(r"\s+", q) if t]
 
@@ -66,22 +79,18 @@ class Catalog:
                 continue
 
             name_en = normalize_text(p["name"])
-            name_te = normalize_text(p.get("name_te", ""))
             brand = normalize_text(p["brand"])
-            aliases_en = [normalize_text(a) for a in p.get("aliases", [])]
-            aliases_te = [normalize_text(a) for a in p.get("aliases_te", [])]
-            all_aliases = aliases_en + aliases_te
+            all_aliases = [normalize_text(a) for a in p.get("aliases", [])]
 
-            name_te_no_space = re.sub(r"\s+", "", name_te)
             name_en_no_space = re.sub(r"\s+", "", name_en)
 
             score = 0.0
 
             if q:
-                # 1. Exact match on product name (English or Telugu)
-                if q == name_en or q == name_te:
+                # 1. Exact match on product name
+                if q == name_en:
                     score += 1000.0
-                elif any(v == name_te or v == name_te_no_space or v == name_en or v == name_en_no_space for v in query_variants):
+                elif any(v == name_en or v == name_en_no_space for v in query_variants):
                     score += 900.0
 
                 # 2. Exact match on aliases
@@ -103,9 +112,8 @@ class Catalog:
                     score += 150.0
 
                 # 4. Substring matches
-                # If query is in name or alias
                 if len(q) >= 3:
-                    if q in name_en or q in name_te:
+                    if q in name_en:
                         score += 250.0
                     for a in all_aliases:
                         if len(a) >= 3 and (q in a or a in q):
@@ -116,7 +124,7 @@ class Catalog:
                 for t in tokens:
                     if len(t) < 2:
                         continue
-                    if t in name_en or t in name_te:
+                    if t in name_en:
                         score += 40.0
                     if any(t == a for a in all_aliases):
                         score += 30.0
@@ -126,8 +134,7 @@ class Catalog:
                         score += 25.0
 
                 # 5. Fuzzy character n-gram match (character 2-gram and 3-gram)
-                # Compute best similarity against name_te, name_en, and specific aliases
-                all_targets = [name_te, name_en] + [a for a in all_aliases if a not in GENERIC_ALIASES]
+                all_targets = [name_en] + [a for a in all_aliases if a not in GENERIC_ALIASES]
                 best_sim = 0.0
                 for tgt in all_targets:
                     if not tgt:
