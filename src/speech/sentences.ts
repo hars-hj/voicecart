@@ -9,7 +9,7 @@ const KNOWN_ABBREVIATIONS = [
 
 /**
  * Splits text into spoken sentences:
- * - Splits on '.', '?', '!', and '।'
+ * - Splits on '.', '?', and '!'
  * - Protects decimals (e.g. 2.5 kg)
  * - Protects common abbreviations (e.g. kg.)
  * - Merges fragments shorter than 3 words with neighboring sentence
@@ -30,8 +30,8 @@ export function splitSentences(text: string): string[] {
     s = s.replace(reg, '$1\u200B$2');
   }
 
-  // 3. Split on sentence boundaries: . ? ! ।
-  const parts = s.split(/([.?!।]+(?:\s+|$))/).filter(Boolean);
+  // 3. Split on sentence boundaries: . ? !
+  const parts = s.split(/([.?!]+(?:\s+|$))/).filter(Boolean);
 
   const rawSentences: string[] = [];
   let current = '';
@@ -39,7 +39,7 @@ export function splitSentences(text: string): string[] {
   for (let i = 0; i < parts.length; i++) {
     const part = parts[i];
     current += part;
-    if (/[.?!।]+/.test(part) || i === parts.length - 1) {
+    if (/[.?!]+/.test(part) || i === parts.length - 1) {
       const restored = current.replace(/\u200B/g, '.').trim();
       if (restored) {
         rawSentences.push(restored);

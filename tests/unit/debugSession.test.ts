@@ -6,7 +6,7 @@ describe('Debug Session Tracking & Export (static/js/debug.js)', () => {
     const debug = new DebugManager();
 
     debug.startTurn('turn-101', 'Add 1 kg rice');
-    debug.recordTranscript('Add 1 kg rice', 'en');
+    debug.recordTranscript('Add 1 kg rice', 'turn-101');
     debug.recordTool({ name: 'add_to_cart', args_summary: 'P001, qty 1', ok: true, ms: 12 });
     debug.recordState({ cart: { P001: 1 }, budget: 500 });
     debug.recordSentence({
@@ -34,7 +34,7 @@ describe('Debug Session Tracking & Export (static/js/debug.js)', () => {
   it('guarantees zero audio data and zero API keys in exported session JSON', () => {
     const debug = new DebugManager();
     debug.startTurn('turn-102', 'Test audio privacy');
-    debug.recordTranscript('Test audio privacy', 'en');
+    debug.recordTranscript('Test audio privacy', 'turn-102');
     debug.recordSentence({
       index: 0,
       text: 'Test reply.',

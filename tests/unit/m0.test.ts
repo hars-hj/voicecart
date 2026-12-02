@@ -94,8 +94,8 @@ describe('Milestone 0 acceptance tests', () => {
 
     expect(res.statusCode).toBe(200);
     expect(res.body).toHaveProperty('vad');
-    expect(res.body).toHaveProperty('languages');
-    expect(res.body.languages).toContain('te');
+    expect(res.body).toHaveProperty('voiceDefaults');
+    expect(res.body).not.toHaveProperty('languages');
   });
 
   it('Static frontend files exist and have valid structure', () => {

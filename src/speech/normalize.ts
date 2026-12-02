@@ -17,7 +17,7 @@ const TOOL_LEAK_REGEX = /<(?:tool_call|function_call)[^>]*>[\s\S]*?<\/(?:tool_ca
  * - Preserves decimals (2.5), numbers with commas (10,000), digits, and units (kg, litre)
  * - Normalizes Unicode (NFC) and collapses whitespace
  */
-export function normalizeForTTS(text: string, language: 'te' | 'en' = 'en'): string {
+export function normalizeForTTS(text: string): string {
   if (!text) return '';
 
   let s = text.normalize('NFC');
@@ -35,21 +35,12 @@ export function normalizeForTTS(text: string, language: 'te' | 'en' = 'en'): str
   s = s.replace(EMOJI_REGEX, '');
 
   // 5. Currency replacement
-  if (language === 'te') {
-    // Singular: ₹1 or ₹ 1 -> 1 రూపాయి
-    s = s.replace(/₹\s*1(?!\d|\.\d+)/g, '1 రూపాయి');
-    // General: ₹<amount> -> <amount> రూపాయలు
-    s = s.replace(/₹\s*(\d+(?:[.,]\d+)?)/g, '$1 రూపాయలు');
-    // Bare rupee symbol
-    s = s.replace(/₹/g, ' రూపాయలు ');
-  } else {
-    // Singular: ₹1 or ₹ 1 -> 1 rupee
-    s = s.replace(/₹\s*1(?!\d|\.\d+)/g, '1 rupee');
-    // General: ₹<amount> -> <amount> rupees
-    s = s.replace(/₹\s*(\d+(?:[.,]\d+)?)/g, '$1 rupees');
-    // Bare rupee symbol
-    s = s.replace(/₹/g, ' rupees ');
-  }
+  // Singular: ₹1 or ₹ 1 -> 1 rupee
+  s = s.replace(/₹\s*1(?!\d|\.\d+)/g, '1 rupee');
+  // General: ₹<amount> -> <amount> rupees
+  s = s.replace(/₹\s*(\d+(?:[.,]\d+)?)/g, '$1 rupees');
+  // Bare rupee symbol
+  s = s.replace(/₹/g, ' rupees ');
 
   // 6. Collapse whitespace and trim
   s = s.replace(/[ \t]+/g, ' ');

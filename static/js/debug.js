@@ -85,7 +85,6 @@ export class DebugManager {
         timestamp: new Date().toISOString(),
         user_text: userText,
         assistant_text: '',
-        user_language: 'en',
         tools: [],
         state_snapshot: null,
         metrics: {},
@@ -98,14 +97,13 @@ export class DebugManager {
     this.currentTurnLog = turnLog;
   }
 
-  recordTranscript(text, userLanguage, turnId) {
+  recordTranscript(text, turnId) {
     const tid = turnId || this.currentTurnLog?.turn_id;
     const turnLog = (tid ? this.turnsMap.get(tid) : null) || this.currentTurnLog;
     if (turnLog) {
       if (!turnLog.user_text && text) {
         turnLog.user_text = text;
       }
-      turnLog.user_language = userLanguage || 'en';
       if (this.isOpen) this.render();
     }
   }
@@ -133,7 +131,6 @@ export class DebugManager {
         timestamp: new Date().toISOString(),
         user_text: '',
         assistant_text: '',
-        user_language: 'en',
         tools: [],
         state_snapshot: null,
         metrics: {},
@@ -149,9 +146,6 @@ export class DebugManager {
       }
       if (stateEventOrState?.assistant_text) {
         turnLog.assistant_text = stateEventOrState.assistant_text;
-      }
-      if (stateObj?.last_user_language) {
-        turnLog.user_language = stateObj.last_user_language;
       }
 
       // Requirement 4: The session log entry for a turn must be written from the state event data
@@ -223,9 +217,7 @@ export class DebugManager {
 
     // 1. Language Viewer
     if (this.languageViewerEl) {
-      const lang = active?.user_language || 'en';
-      const langNames = { te: 'Telugu (తెలుగు)', en: 'English', mixed: 'Codemix (Telugu + English)' };
-      this.languageViewerEl.textContent = `${lang.toUpperCase()} - ${langNames[lang] || lang}`;
+      this.languageViewerEl.textContent = 'EN - English';
     }
 
     // 2. Latency Viewer
@@ -331,7 +323,6 @@ export class DebugManager {
         timestamp: t.timestamp,
         user_text: t.user_text,
         assistant_text: t.assistant_text,
-        user_language: t.user_language,
         tools: t.tools,
         metrics: t.metrics,
         state_snapshot: t.state_snapshot,

@@ -135,7 +135,7 @@ describe('Turn Endpoint & SSE Stream unit tests', () => {
     // Verify transcript data
     const transcriptEv = events.find((e) => e.event === 'transcript')!;
     expect(transcriptEv.data.turn_id).toBe('turn_test_1');
-    expect(transcriptEv.data.user_language).toBe('en');
+    expect(transcriptEv.data).not.toHaveProperty('user_language');
 
     // Verify state data
     const stateEv = events.find((e) => e.event === 'state')!;

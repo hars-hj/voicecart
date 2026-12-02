@@ -140,7 +140,7 @@ describe('Audio Turn & Concurrent TTS Integration unit tests', () => {
     // Transcript check
     const transcriptEv = events.find((e) => e.event === 'transcript')!;
     expect(transcriptEv.data.text).toBe('Add two kg sugar');
-    expect(transcriptEv.data.user_language).toBe('en');
+    expect(transcriptEv.data).not.toHaveProperty('user_language');
 
     // State check
     const stateEv = events.find((e) => e.event === 'state')!;

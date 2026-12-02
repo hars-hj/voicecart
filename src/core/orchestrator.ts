@@ -21,7 +21,7 @@ export interface TurnRequestPayload {
   audioBuffer?: Buffer;
   no_audio_reply?: boolean;
   state?: Partial<ShoppingState>;
-  messages?: Array<{ role: 'user' | 'assistant'; text: string; text_en?: string }>;
+  messages?: Array<{ role: 'user' | 'assistant'; text: string }>;
   profile?: any;
   interrupted?: { heard_sentences: number; total_sentences: number };
   settings?: {
@@ -38,8 +38,6 @@ export interface TurnCallbacks extends ToolLoopCallbacks {
   onTranscript?: (event: {
     turn_id: string;
     text: string;
-    user_language: 'te' | 'en' | 'mixed';
-    stt_language_code?: string;
   }) => void;
   onState?: (event: {
     turn_id?: string;
@@ -48,7 +46,6 @@ export interface TurnCallbacks extends ToolLoopCallbacks {
     cart_total: number;
     order_event?: any;
     assistant_text?: string;
-    assistant_text_en?: string;
     total_sentences?: number;
   }) => void;
   onSentence?: (event: {
@@ -104,7 +101,6 @@ export async function processTurn(
     state.turn_index += 1;
 
     let userText = (payload.text || '').trim();
-    let sttLanguageCode: string | undefined = undefined;
     let sttDurationMs = 0;
 
     // 2. STT Transcription if audioBuffer is provided
@@ -114,9 +110,8 @@ export async function processTurn(
       try {
         const sttRes = await sttAdapter.transcribe(payload.audioBuffer);
         userText = (sttRes.text || '').trim();
-        sttLanguageCode = sttRes.language_code;
         sttDurationMs = sttRes.duration_ms;
-        console.log(`[Pipeline:STT] ✓ Transcribed: "${userText}" (lang: ${sttLanguageCode || 'auto'}, duration: ${sttDurationMs}ms)`);
+        console.log(`[Pipeline:STT] ✓ Transcribed: "${userText}" (duration: ${sttDurationMs}ms)`);
       } catch (sttErr: any) {
         console.error(`[Pipeline:STT] ✗ Error: ${sttErr?.message}`);
         callbacks.onError?.({
@@ -145,9 +140,7 @@ export async function processTurn(
     // Emit transcript event
     callbacks.onTranscript?.({
       turn_id: turnId,
-      text: userText,
-      user_language: 'en',
-      stt_language_code: sttLanguageCode
+      text: userText
     });
 
     if (!userText) {
@@ -275,7 +268,7 @@ export async function processTurn(
 
     // 8. Sentence splitting for TTS
     const displayReplyText = loopResult.replyText;
-    const normalizedReply = normalizeForTTS(displayReplyText, 'en');
+    const normalizedReply = normalizeForTTS(displayReplyText);
     const sentences = splitSentences(normalizedReply);
     console.log(`[Pipeline:TTS] Split text into ${sentences.length} sentences for synthesis (en):`);
     sentences.forEach((s, i) => console.log(`   [${i + 1}] "${s}"`));
@@ -292,7 +285,6 @@ export async function processTurn(
       cart_total: cartTotal,
       order_event: orderEvent,
       assistant_text: displayReplyText,
-      assistant_text_en: displayReplyText,
       total_sentences: sentences.length
     });
 
@@ -328,7 +320,7 @@ export async function processTurn(
       const ttsAdapter = options.ttsAdapterOverride || createTTSAdapter(payload.settings?.tts_provider);
 
       const synthPromises = sentences.map(async (sentenceText, idx) => {
-        const normalizedSentence = normalizeForTTS(sentenceText, 'en');
+        const normalizedSentence = normalizeForTTS(sentenceText);
         const speaker = payload.settings?.tts_speaker_en || 'meera';
         const pace = payload.settings?.tts_pace;
         const t0 = Date.now();

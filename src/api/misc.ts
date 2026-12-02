@@ -11,7 +11,6 @@ miscRouter.get('/health', (_req: Request, res: Response) => {
 // GET /api/config - Non-secret configuration for the client
 miscRouter.get('/api/config', (_req: Request, res: Response) => {
   res.status(200).json({
-    languages: ['en', 'te'],
     slowTimerMs: 25000,
     vad: config.vad,
     voiceDefaults: {

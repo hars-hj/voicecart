@@ -386,9 +386,6 @@ document.addEventListener('DOMContentLoaded', async () => {
         console.log(`[Browser:SSE] ◀ ${eventName}:`, eventData);
         switch (eventName) {
           case 'transcript': {
-            if (eventData?.user_language) {
-              ui.setLanguage(eventData.user_language);
-            }
             const transcriptText = eventData?.text ? eventData.text.trim() : '';
             if (transcriptText.length > 0) {
               const thisSeq = turnSeqMap.get(tid) || 0;
@@ -407,7 +404,7 @@ document.addEventListener('DOMContentLoaded', async () => {
               saveConversation(conversation);
               console.log(`history length (${conversation.messages.length})`);
             }
-            debug.recordTranscript(eventData?.text, eventData?.user_language, tid);
+            debug.recordTranscript(eventData?.text, tid);
             break;
           }
 
@@ -433,16 +430,13 @@ document.addEventListener('DOMContentLoaded', async () => {
               turnTotalSentences.set(tid, eventData.total_sentences);
             }
             if (eventData?.state) {
-              if (eventData.state.last_user_language) {
-                ui.setLanguage(eventData.state.last_user_language);
-              }
               conversation.state = eventData.state;
               ui.updateCart(
                 eventData.cart_lines || [],
                 eventData.cart_total || 0,
                 eventData.state.budget,
                 eventData.state.budget !== null ? eventData.state.budget - (eventData.cart_total || 0) : null,
-                eventData.state.last_user_language
+                'en'
               );
               ui.setPendingOrder(eventData.state.pending_order);
 
@@ -458,7 +452,6 @@ document.addEventListener('DOMContentLoaded', async () => {
               conversation.messages.push({
                 role: 'assistant',
                 text: eventData.assistant_text,
-                text_en: eventData.assistant_text_en || eventData.assistant_text,
                 ts: new Date().toISOString(),
                 turn_id: tid
               });
@@ -507,7 +500,6 @@ document.addEventListener('DOMContentLoaded', async () => {
               conversation.messages.push({
                 role: 'assistant',
                 text: eventData.assistant_text,
-                text_en: eventData.assistant_text_en || eventData.assistant_text,
                 ts: new Date().toISOString(),
                 turn_id: tid
               });
