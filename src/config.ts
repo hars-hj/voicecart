@@ -1,5 +1,6 @@
 import fs from 'fs';
 import path from 'path';
+import { z } from 'zod';
 
 export interface LlmConfig {
   profile: string;
@@ -42,12 +43,25 @@ export interface LimitsConfig {
   outboundConcurrency: number;
 }
 
+export interface EmbeddingConfig {
+  provider: string;
+  model: string;
+  dtype: 'q4' | 'q8' | 'fp32';
+  dimensions: number;
+}
+
 export interface AppConfig {
   port: number;
   env: string;
   logLevel: string;
   staticDir: string;
   configDir: string;
+  databaseUrl: string;
+  sessionSecret: string;
+  sessionTtlDays: number;
+  allowedOrigins: string[];
+  rateLimitEnabled: boolean;
+  embedding: EmbeddingConfig;
   sarvamApiKey?: string;
   geminiApiKey?: string;
   scalemaxApiKey?: string;
@@ -62,43 +76,57 @@ export interface AppConfig {
   limits: LimitsConfig;
 }
 
-const DEFAULT_CONFIG_JSON = {
-  llm: {
-    profile: 'sarvam_105b_conv',
-    temperature: 0.3,
-    maxCallsPerTurn: 6,
-    timeoutS: 20
-  },
-  stt: {
-    provider: 'sarvam',
-    timeoutS: 10,
-    minUtteranceMs: 250,
-    maxUtteranceS: 25
-  },
-  tts: {
-    provider: 'sarvam',
-    model: 'bulbul:v3',
-    speakerEn: 'ishita',
-    pace: 1.0,
-    timeoutS: 8
-  },
-  vad: {
-    speechThreshold: 0.6,
-    bargeinThreshold: 0.8,
-    bargeinMinMs: 350,
-    endSilenceMs: 700,
-    prerollMs: 300,
-    duckVolume: 0.2
-  },
-  history: {
-    maxMessages: 20
-  },
-  limits: {
-    maxRequestMb: 3,
-    turnsPerMinutePerIp: 60,
-    outboundConcurrency: 6
-  }
-};
+const ConfigJsonSchema = z.object({
+  llm: z
+    .object({
+      profile: z.string().default('sarvam_105b_conv'),
+      temperature: z.number().min(0).max(2).default(0.3),
+      maxCallsPerTurn: z.number().int().positive().default(6),
+      timeoutS: z.number().positive().default(60)
+    })
+    .default({}),
+  stt: z
+    .object({
+      provider: z.string().default('sarvam'),
+      timeoutS: z.number().positive().default(10),
+      minUtteranceMs: z.number().nonnegative().default(250),
+      maxUtteranceS: z.number().positive().default(25)
+    })
+    .default({}),
+  tts: z
+    .object({
+      provider: z.string().default('sarvam'),
+      model: z.string().default('bulbul:v3'),
+      speakerEn: z.string().default('ishita'),
+      pace: z.number().positive().default(1.0),
+      timeoutS: z.number().positive().default(8)
+    })
+    .default({}),
+  vad: z
+    .object({
+      speechThreshold: z.number().default(0.6),
+      bargeinThreshold: z.number().default(0.8),
+      bargeinMinMs: z.number().default(350),
+      endSilenceMs: z.number().default(700),
+      prerollMs: z.number().default(300),
+      duckVolume: z.number().default(0.2)
+    })
+    .default({}),
+  history: z
+    .object({
+      maxMessages: z.number().int().positive().default(20)
+    })
+    .default({}),
+  limits: z
+    .object({
+      maxRequestMb: z.number().positive().default(3),
+      turnsPerMinutePerIp: z.number().int().positive().default(60),
+      outboundConcurrency: z.number().int().positive().default(6)
+    })
+    .default({})
+});
+
+const DEFAULT_CONFIG_JSON = ConfigJsonSchema.parse({});
 
 export function loadConfig(): AppConfig {
   const envPath = path.resolve(process.cwd(), '.env');
@@ -131,18 +159,42 @@ export function loadConfig(): AppConfig {
   let fileConfig = DEFAULT_CONFIG_JSON;
   if (fs.existsSync(configPath)) {
     try {
-      fileConfig = JSON.parse(fs.readFileSync(configPath, 'utf-8'));
-    } catch (e) {
-      // fallback to default
+      const parsed = JSON.parse(fs.readFileSync(configPath, 'utf-8'));
+      fileConfig = ConfigJsonSchema.parse(parsed);
+    } catch {
+      fileConfig = DEFAULT_CONFIG_JSON;
     }
   }
 
+  const databaseUrl = (process.env.DATABASE_URL || '').trim();
+  const sessionSecret = (
+    process.env.SESSION_SECRET ||
+    'dev-only-insecure-session-secret-change-in-prod-32chars'
+  ).trim();
+  const sessionTtlDays = parseInt(process.env.SESSION_TTL_DAYS || '30', 10) || 30;
+  const allowedOrigins = (process.env.ALLOWED_ORIGINS || '')
+    .split(',')
+    .map((s) => s.trim())
+    .filter(Boolean);
+  const rateLimitEnabled = process.env.RATE_LIMIT_ENABLED !== 'false';
+
+  const rawDtype = (process.env.EMBEDDING_DTYPE || 'q4').toLowerCase();
+  const embeddingDtype: 'q4' | 'q8' | 'fp32' =
+    rawDtype === 'q8' || rawDtype === 'fp32' ? rawDtype : 'q4';
+
   const sarvamApiKey = process.env.SARVAM_API_KEY || '';
   const geminiApiKey = process.env.GEMINI_API_KEY || '';
-  const scalemaxGptApiKey = process.env.SCALEMAX_APIKEY_gptmodels || process.env.SCALEMAX_APIKEY_GPT || process.env.SCALEMAX_APIKEY || process.env.SCALEMAX_API_KEY || '';
-  const scalemaxApiKey = process.env.SCALEMAX_APIKEY || process.env.SCALEMAX_API_KEY || scalemaxGptApiKey || '';
+  const scalemaxGptApiKey =
+    process.env.SCALEMAX_APIKEY_gptmodels ||
+    process.env.SCALEMAX_APIKEY_GPT ||
+    process.env.SCALEMAX_APIKEY ||
+    process.env.SCALEMAX_API_KEY ||
+    '';
+  const scalemaxApiKey =
+    process.env.SCALEMAX_APIKEY || process.env.SCALEMAX_API_KEY || scalemaxGptApiKey || '';
   const scalemaxBaseUrl = process.env.SCALEMAX_BASE_URL || 'https://api.scalemax.pro/v1';
-  const geminiReasoningEffort = process.env.GEMINI_REASONING_EFFORT || process.env.SCALEMAX_THINKING_LEVEL || 'low';
+  const geminiReasoningEffort =
+    process.env.GEMINI_REASONING_EFFORT || process.env.SCALEMAX_THINKING_LEVEL || 'low';
 
   return {
     port,
@@ -150,6 +202,17 @@ export function loadConfig(): AppConfig {
     logLevel,
     staticDir,
     configDir,
+    databaseUrl,
+    sessionSecret,
+    sessionTtlDays,
+    allowedOrigins,
+    rateLimitEnabled,
+    embedding: {
+      provider: process.env.EMBEDDING_PROVIDER || 'onnx_gemma2',
+      model: process.env.EMBEDDING_MODEL || 'onnx-community/embeddinggemma-2-ONNX',
+      dtype: embeddingDtype,
+      dimensions: parseInt(process.env.EMBEDDING_DIM || '256', 10) || 256
+    },
     sarvamApiKey,
     geminiApiKey,
     scalemaxApiKey,
@@ -157,48 +220,46 @@ export function loadConfig(): AppConfig {
     scalemaxBaseUrl,
     geminiReasoningEffort,
     llm: {
-      profile: process.env.LLM_PROFILE || fileConfig.llm?.profile || 'sarvam_105b_conv',
+      profile: process.env.LLM_PROFILE || fileConfig.llm.profile,
       temperature: process.env.LLM_TEMPERATURE
         ? parseFloat(process.env.LLM_TEMPERATURE)
-        : fileConfig.llm?.temperature ?? 0.3,
+        : fileConfig.llm.temperature,
       maxCallsPerTurn: process.env.LLM_MAX_CALLS_PER_TURN
         ? parseInt(process.env.LLM_MAX_CALLS_PER_TURN, 10)
-        : fileConfig.llm?.maxCallsPerTurn ?? 6,
+        : fileConfig.llm.maxCallsPerTurn,
       timeoutS: process.env.LLM_TIMEOUT_S
         ? parseInt(process.env.LLM_TIMEOUT_S, 10)
-        : fileConfig.llm?.timeoutS ?? 60
+        : fileConfig.llm.timeoutS
     },
     stt: {
-      provider: process.env.STT_PROVIDER || fileConfig.stt?.provider || 'sarvam',
+      provider: process.env.STT_PROVIDER || fileConfig.stt.provider,
       timeoutS: process.env.STT_TIMEOUT_S
         ? parseInt(process.env.STT_TIMEOUT_S, 10)
-        : fileConfig.stt?.timeoutS ?? 10,
-      minUtteranceMs: fileConfig.stt?.minUtteranceMs ?? 250,
-      maxUtteranceS: fileConfig.stt?.maxUtteranceS ?? 25
+        : fileConfig.stt.timeoutS,
+      minUtteranceMs: fileConfig.stt.minUtteranceMs,
+      maxUtteranceS: fileConfig.stt.maxUtteranceS
     },
     tts: {
-      provider: process.env.TTS_PROVIDER || fileConfig.tts?.provider || 'sarvam',
-      model: process.env.TTS_MODEL || fileConfig.tts?.model || 'bulbul:v3',
-      speakerEn: process.env.TTS_SPEAKER_EN || fileConfig.tts?.speakerEn || 'ishita',
+      provider: process.env.TTS_PROVIDER || fileConfig.tts.provider,
+      model: process.env.TTS_MODEL || fileConfig.tts.model,
+      speakerEn: process.env.TTS_SPEAKER_EN || fileConfig.tts.speakerEn,
       pace: process.env.TTS_PACE
         ? parseFloat(process.env.TTS_PACE)
-        : fileConfig.tts?.pace ?? 1.0,
+        : fileConfig.tts.pace,
       timeoutS: process.env.TTS_TIMEOUT_S
         ? parseInt(process.env.TTS_TIMEOUT_S, 10)
-        : fileConfig.tts?.timeoutS ?? 8
+        : fileConfig.tts.timeoutS
     },
-    vad: fileConfig.vad || DEFAULT_CONFIG_JSON.vad,
-    history: {
-      maxMessages: fileConfig.history?.maxMessages ?? 20
-    },
+    vad: fileConfig.vad,
+    history: fileConfig.history,
     limits: {
-      maxRequestMb: fileConfig.limits?.maxRequestMb ?? 3,
+      maxRequestMb: fileConfig.limits.maxRequestMb,
       turnsPerMinutePerIp: process.env.TURNS_PER_MINUTE_PER_IP
         ? parseInt(process.env.TURNS_PER_MINUTE_PER_IP, 10)
-        : fileConfig.limits?.turnsPerMinutePerIp ?? 60,
+        : fileConfig.limits.turnsPerMinutePerIp,
       outboundConcurrency: process.env.OUTBOUND_CONCURRENCY
         ? parseInt(process.env.OUTBOUND_CONCURRENCY, 10)
-        : fileConfig.limits?.outboundConcurrency ?? 6
+        : fileConfig.limits.outboundConcurrency
     }
   };
 }

@@ -15,7 +15,16 @@ import {
   clearAllData
 } from './store.js';
 
-import { fetchConfig, sendTurn } from './api.js';
+import {
+  fetchConfig,
+  fetchSession,
+  resetServerSession,
+  fetchOrders,
+  loginUser,
+  registerUser,
+  logoutUser,
+  sendTurn
+} from './api.js';
 import { SentencePlaybackQueue } from './playback.js';
 import { AudioController, VAD_CONFIG } from './audio.js';
 import { UIController } from './ui.js';
@@ -175,8 +184,57 @@ document.addEventListener('DOMContentLoaded', async () => {
     return false;
   }
 
-  // 4. Restore or create conversation
-  function initSession() {
+  // 4. Restore or create conversation (hydrate from server Postgres session when available)
+  let currentUser = null;
+  const authBtnLabel = document.getElementById('auth-btn-label');
+
+  function updateAuthButton(user) {
+    currentUser = user || null;
+    if (authBtnLabel) {
+      authBtnLabel.textContent = currentUser ? currentUser.name : 'Sign In';
+    }
+  }
+
+  function applySessionToUI(sess) {
+    ui.clearTranscript();
+    recordedAssistantTurns.clear();
+
+    const state = sess?.state || getInitialState();
+    const msgs = Array.isArray(sess?.messages) ? sess.messages : [];
+    conversation = {
+      id: sess?.session_id || (crypto.randomUUID ? crypto.randomUUID() : `conv-${Date.now()}`),
+      startedAt: new Date().toISOString(),
+      messages: msgs.map((m) => ({ role: m.role, text: m.text, turn_id: m.turn_id })),
+      state
+    };
+    saveConversation(conversation);
+
+    for (const msg of conversation.messages) {
+      ui.addTranscriptMessage(msg.role, msg.text, false);
+      if (msg.role === 'assistant' && msg.turn_id) {
+        recordedAssistantTurns.add(msg.turn_id);
+      }
+    }
+
+    const lines = Array.isArray(sess?.cart_lines) ? sess.cart_lines : [];
+    const total = typeof sess?.cart_total === 'number' ? sess.cart_total : (state.order_total || 0);
+    const rem = state.budget !== null && state.budget !== undefined ? state.budget - total : null;
+    ui.updateCart(lines, total, state.budget, rem);
+    ui.setPendingOrder(state.pending_order);
+    updateAuthButton(sess?.user || null);
+  }
+
+  async function initSession() {
+    try {
+      const serverSess = await fetchSession();
+      if (serverSess && serverSess.mode === 'postgres') {
+        applySessionToUI(serverSess);
+        return;
+      }
+    } catch (err) {
+      console.warn('[Browser:Session] Falling back to local session:', err.message);
+    }
+
     conversation = getConversation();
     if (!conversation) {
       conversation = {
@@ -187,7 +245,6 @@ document.addEventListener('DOMContentLoaded', async () => {
       };
       saveConversation(conversation);
     } else {
-      // Restore transcript in UI
       if (Array.isArray(conversation.messages)) {
         for (const msg of conversation.messages) {
           ui.addTranscriptMessage(msg.role, msg.text, false);
@@ -196,7 +253,6 @@ document.addEventListener('DOMContentLoaded', async () => {
           }
         }
       }
-      // Restore cart & budget in UI
       if (conversation.state) {
         const lines = [];
         if (conversation.state.cart) {
@@ -597,7 +653,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     handleUtterance({ text: 'yes, confirm' });
   };
 
-  ui.onNewConversation = () => {
+  ui.onNewConversation = async () => {
     clearSlowTimer();
     clearSafetyTimer();
     if (activeTurnController) {
@@ -614,15 +670,18 @@ document.addEventListener('DOMContentLoaded', async () => {
     turnTotalSentences.clear();
     playbackQueue.stop();
     clearConversation();
+    try {
+      await resetServerSession();
+    } catch (_) {}
     ui.clearTranscript();
     ui.updateCart([], 0, null, null);
     ui.renderProductCards([]);
     ui.setPendingOrder(null);
-    initSession();
+    await initSession();
     playbackQueue.playFixed('greeting', config?.fixedPhrases);
   };
 
-  ui.onClearData = () => {
+  ui.onClearData = async () => {
     clearSlowTimer();
     clearSafetyTimer();
     if (activeTurnController) {
@@ -638,16 +697,128 @@ document.addEventListener('DOMContentLoaded', async () => {
     turnTotalSentences.clear();
     playbackQueue.stop();
     audioController.destroy();
+    try {
+      await resetServerSession();
+    } catch (_) {}
     clearAllData();
     window.location.reload();
   };
+
+  // Account & Order History modals
+  const authModal = document.getElementById('auth-modal');
+  const btnOpenAuth = document.getElementById('btn-open-auth');
+  const btnCloseAuth = document.getElementById('btn-close-auth');
+  const authForm = document.getElementById('auth-form');
+  const authNameGroup = document.getElementById('auth-name-group');
+  const authNameInput = document.getElementById('auth-name');
+  const authEmailInput = document.getElementById('auth-email');
+  const authPasswordInput = document.getElementById('auth-password');
+  const authErrorEl = document.getElementById('auth-error');
+  const btnAuthSubmit = document.getElementById('btn-auth-submit');
+  const btnAuthToggleMode = document.getElementById('btn-auth-toggle-mode');
+  const authSignedInView = document.getElementById('auth-signed-in-view');
+  const authSignedInFooter = document.getElementById('auth-signed-in-footer');
+  const authUserDisplay = document.getElementById('auth-user-display');
+  const btnAuthLogout = document.getElementById('btn-auth-logout');
+  let isRegisterMode = false;
+
+  const syncAuthModal = () => {
+    if (authErrorEl) authErrorEl.classList.add('hidden');
+    if (currentUser) {
+      authForm?.classList.add('hidden');
+      authSignedInView?.classList.remove('hidden');
+      if (authSignedInFooter) authSignedInFooter.style.display = 'flex';
+      if (authUserDisplay) authUserDisplay.textContent = `${currentUser.name} (${currentUser.email})`;
+    } else {
+      authForm?.classList.remove('hidden');
+      authSignedInView?.classList.add('hidden');
+      if (authSignedInFooter) authSignedInFooter.style.display = 'none';
+      if (authNameGroup) authNameGroup.style.display = isRegisterMode ? 'flex' : 'none';
+      if (btnAuthSubmit) btnAuthSubmit.textContent = isRegisterMode ? 'Create Account' : 'Sign In';
+      if (btnAuthToggleMode) btnAuthToggleMode.textContent = isRegisterMode ? 'Have an account? Sign In' : 'Need an account? Register';
+    }
+  };
+
+  btnOpenAuth?.addEventListener('click', () => {
+    syncAuthModal();
+    authModal?.classList.remove('hidden');
+  });
+  btnCloseAuth?.addEventListener('click', () => authModal?.classList.add('hidden'));
+  btnAuthToggleMode?.addEventListener('click', () => {
+    isRegisterMode = !isRegisterMode;
+    syncAuthModal();
+  });
+  authForm?.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    if (authErrorEl) authErrorEl.classList.add('hidden');
+    try {
+      if (isRegisterMode) {
+        await registerUser(authEmailInput.value, authNameInput.value, authPasswordInput.value);
+      } else {
+        await loginUser(authEmailInput.value, authPasswordInput.value);
+      }
+      await initSession();
+      authModal?.classList.add('hidden');
+    } catch (err) {
+      if (authErrorEl) {
+        authErrorEl.textContent = err.message || 'Authentication failed.';
+        authErrorEl.classList.remove('hidden');
+      }
+    }
+  });
+  btnAuthLogout?.addEventListener('click', async () => {
+    await logoutUser();
+    await initSession();
+    authModal?.classList.add('hidden');
+  });
+
+  const ordersModal = document.getElementById('orders-modal');
+  const btnOpenOrders = document.getElementById('btn-open-orders');
+  const btnCloseOrders = document.getElementById('btn-close-orders');
+  const ordersListEl = document.getElementById('orders-list');
+
+  btnOpenOrders?.addEventListener('click', async () => {
+    if (ordersListEl) ordersListEl.innerHTML = '<p class="hint-text">Loading orders...</p>';
+    ordersModal?.classList.remove('hidden');
+    try {
+      const data = await fetchOrders();
+      const orders = Array.isArray(data.orders) ? data.orders : [];
+      if (!ordersListEl) return;
+      if (orders.length === 0) {
+        ordersListEl.innerHTML = '<p class="hint-text">No placed orders yet in this session.</p>';
+        return;
+      }
+      ordersListEl.innerHTML = '';
+      for (const ord of orders) {
+        const card = document.createElement('div');
+        card.className = 'order-history-card';
+        const header = document.createElement('div');
+        header.className = 'order-history-header';
+        const idSpan = document.createElement('span');
+        idSpan.textContent = String(ord.id || '');
+        const totalSpan = document.createElement('span');
+        totalSpan.textContent = `₹${Number(ord.total_inr).toFixed(2)}`;
+        header.appendChild(idSpan);
+        header.appendChild(totalSpan);
+        const itemsEl = document.createElement('div');
+        itemsEl.className = 'order-history-items';
+        itemsEl.textContent = (ord.items || []).map((i) => `${i.product_name} × ${i.quantity}`).join(', ');
+        card.appendChild(header);
+        card.appendChild(itemsEl);
+        ordersListEl.appendChild(card);
+      }
+    } catch (err) {
+      if (ordersListEl) ordersListEl.innerHTML = `<p class="auth-error">${err.message}</p>`;
+    }
+  });
+  btnCloseOrders?.addEventListener('click', () => ordersModal?.classList.add('hidden'));
 
   // 9. Bootstrap sequence
   const isHealthy = await pollHealth();
   if (isHealthy) {
     config = await fetchConfig();
     settings = getSettings({ ...VAD_CONFIG, ...(config?.vad || {}) });
-    initSession();
+    await initSession();
 
     // Initialize Settings Controller
     settingsController = new SettingsController({

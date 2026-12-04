@@ -3,7 +3,7 @@
 
 export async function fetchConfig() {
   try {
-    const res = await fetch('/api/config');
+    const res = await fetch('/api/config', { credentials: 'include' });
     if (!res.ok) {
       throw new Error(`Failed to fetch config: HTTP ${res.status}`);
     }
@@ -32,6 +32,60 @@ export async function fetchConfig() {
       }
     };
   }
+}
+
+export async function fetchSession() {
+  const res = await fetch('/api/session', { credentials: 'include' });
+  if (!res.ok) throw new Error(`Session fetch failed: HTTP ${res.status}`);
+  return await res.json();
+}
+
+export async function resetServerSession() {
+  const res = await fetch('/api/session/reset', {
+    method: 'POST',
+    credentials: 'include'
+  });
+  if (!res.ok) throw new Error(`Session reset failed: HTTP ${res.status}`);
+  return await res.json();
+}
+
+export async function fetchOrders() {
+  const res = await fetch('/api/orders', { credentials: 'include' });
+  if (!res.ok) throw new Error(`Orders fetch failed: HTTP ${res.status}`);
+  return await res.json();
+}
+
+export async function loginUser(email, password) {
+  const res = await fetch('/api/auth/login', {
+    method: 'POST',
+    credentials: 'include',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ email, password })
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(data.error || `Login failed: HTTP ${res.status}`);
+  return data;
+}
+
+export async function registerUser(email, name, password) {
+  const res = await fetch('/api/auth/register', {
+    method: 'POST',
+    credentials: 'include',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ email, name, password })
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(data.error || `Register failed: HTTP ${res.status}`);
+  return data;
+}
+
+export async function logoutUser() {
+  const res = await fetch('/api/auth/logout', {
+    method: 'POST',
+    credentials: 'include'
+  });
+  if (!res.ok) throw new Error(`Logout failed: HTTP ${res.status}`);
+  return await res.json();
 }
 
 /**
@@ -118,7 +172,7 @@ export async function sendTurn(options, onEvent) {
     state: state || {},
     messages: (messages || []).slice(-20),
     ...(profile ? { profile } : {}),
-    ...(interrupted ? { interrupted } : {}),
+    ...(interrupted ? { interrupted, ...(interrupted.heard_text ? { heard_text: interrupted.heard_text } : {}) } : {}),
     ...(settings ? { settings } : {})
   };
 
@@ -133,6 +187,7 @@ export async function sendTurn(options, onEvent) {
   try {
     const response = await fetch('/api/turn', {
       method: 'POST',
+      credentials: 'include',
       body: formData,
       signal: abortController.signal,
       headers: {

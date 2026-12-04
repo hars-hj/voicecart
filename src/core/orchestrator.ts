@@ -83,6 +83,16 @@ export async function processTurn(
   options: {
     catalog?: Catalog;
     signal?: AbortSignal;
+    sessionId?: string;
+    userId?: string | null;
+    overrideState?: ShoppingState;
+    overrideMessages?: Array<{ role: 'user' | 'assistant'; text: string }>;
+    onPersistTurn?: (data: {
+      state: ShoppingState;
+      userText: string;
+      assistantText: string;
+      turnId: string;
+    }) => Promise<void>;
     adapterOverride?: LLMAdapter;
     llmAdapterOverride?: LLMAdapter;
     sttAdapterOverride?: STTAdapter;
@@ -100,8 +110,10 @@ export async function processTurn(
   try {
     throwIfAborted(options.signal, 'Turn aborted before start');
 
-    // 1. Sanitize & recompute client state
-    const state = recomputeState(payload.state, catalog);
+    // 1. Load server-owned state if provided, else sanitize & recompute client state
+    const state = options.overrideState
+      ? recomputeState(options.overrideState, catalog)
+      : recomputeState(payload.state, catalog);
     state.turn_index += 1;
 
     let userText = (payload.text || '').trim();
@@ -168,10 +180,11 @@ export async function processTurn(
       interrupted: payload.interrupted
     });
 
-    // 4. Build message history window (max last 20 messages)
+    // 4. Build message history window (max last 20 messages; server-owned if overrideMessages passed)
+    const sourceMessages = options.overrideMessages ?? payload.messages;
     const historyMessages: ChatMessage[] = [];
-    if (Array.isArray(payload.messages)) {
-      const last20 = payload.messages.slice(-20);
+    if (Array.isArray(sourceMessages)) {
+      const last20 = sourceMessages.slice(-20);
       for (const m of last20) {
         if (m.role === 'user' || m.role === 'assistant') {
           const content = (m.text || '').slice(0, 2000).trim();
@@ -204,6 +217,9 @@ export async function processTurn(
       {
         catalog,
         userText,
+        sessionId: options.sessionId,
+        userId: options.userId,
+        turnId,
         signal: options.signal,
         callbacks: {
           onTool: (t) => {
@@ -237,7 +253,7 @@ export async function processTurn(
 
     if (loopResult.toolCallsExecuted.length === 0 && userText) {
       if (!isNonDiscoveryIntent(userText)) {
-        const autoSearch = catalog.search(userText, { limit: 5 });
+        const autoSearch = await catalog.searchAsync(userText, { limit: 5 });
         if (autoSearch.matches_count > 0 && autoSearch.products.length > 0) {
           state.last_shown = autoSearch.products.map((p, idx) => ({
             rank: idx + 1,
@@ -283,7 +299,16 @@ export async function processTurn(
 
     throwIfAborted(options.signal, 'Turn aborted before TTS');
 
-    // 9. Emit complete state event BEFORE any sentence events (Section 4 & 6.2)
+    // 9. Persist server-owned state & emit complete state event BEFORE any sentence events
+    if (options.onPersistTurn) {
+      await options.onPersistTurn({
+        state,
+        userText,
+        assistantText: displayReplyText,
+        turnId
+      });
+    }
+
     const cartLines = getCartLines(state.cart, catalog);
     const cartTotal = getCartTotal(state.cart, catalog);
     console.log(`[Pipeline:State] Emitting state (Cart items: ${Object.keys(state.cart).length}, total: ₹${cartTotal}, budget: ₹${state.budget})`);

@@ -1,11 +1,32 @@
 import { Request, Response, Router } from 'express';
 import { config } from '../config';
+import { checkDbHealth } from '../db/client';
 
 export const miscRouter = Router();
 
-// GET /health - Fast health check
+// GET /health - Fast health check (backwards compatible)
 miscRouter.get('/health', (_req: Request, res: Response) => {
   res.status(200).json({ ok: true });
+});
+
+// GET /health/live - Liveness probe
+miscRouter.get('/health/live', (_req: Request, res: Response) => {
+  res.status(200).json({ ok: true });
+});
+
+// GET /health/ready - Readiness probe (checks Postgres when DATABASE_URL is configured)
+miscRouter.get('/health/ready', async (_req: Request, res: Response) => {
+  if (!config.databaseUrl) {
+    res.status(200).json({ ok: true, mode: 'inmemory' });
+    return;
+  }
+
+  const dbStatus = await checkDbHealth();
+  if (!dbStatus.ok) {
+    res.status(503).json({ ok: false, mode: 'postgres', db: dbStatus });
+    return;
+  }
+  res.status(200).json({ ok: true, mode: 'postgres', db: dbStatus });
 });
 
 // GET /api/config - Non-secret configuration for the client

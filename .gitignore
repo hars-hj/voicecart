@@ -2,7 +2,13 @@ AGENTS.md
 PRODUCTION_FEATURES.md
 PROBLEMS_FACED.md
 docs
+# Local
 
+
+ ONNX / Hugging Face model cache & test outputs
+.cache/
+*.onnx
+turn_output.wav
 # Virtual environment
 .venv/
 venv/

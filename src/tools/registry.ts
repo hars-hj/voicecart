@@ -287,6 +287,93 @@ export const TOOL_DEFINITIONS = [
 
 export interface ToolExecutionContext {
   userText?: string;
+  sessionId?: string;
+  userId?: string | null;
+  turnId?: string;
+}
+
+export async function executeToolAsync(
+  state: ShoppingState,
+  name: string,
+  rawArgs: Record<string, any> = {},
+  catalog: Catalog = defaultCatalog,
+  context?: ToolExecutionContext
+): Promise<ToolResult> {
+  const args = rawArgs || {};
+
+  try {
+    if (name === 'search_products') {
+      const query = String(args.query || '');
+      let maxPrice: number | undefined = undefined;
+      if (args.max_price !== undefined && args.max_price !== null) {
+        const num = parseFloat(String(args.max_price));
+        if (!isNaN(num)) maxPrice = num;
+      }
+
+      const dept = args.department || args.dept;
+      const prodType = args.product_type || args.type;
+      const use = args.intended_use || args.use;
+      const brandPref = args.brand_preference || args.brand;
+
+      const res = await catalog.searchAsync(query, {
+        max_price: maxPrice,
+        in_stock_only: args.in_stock_only === true,
+        diet: args.diet,
+        category: args.category,
+        department: dept,
+        product_type: prodType,
+        intended_use: use,
+        brand_preference: brandPref,
+        limit: 5
+      });
+
+      state.last_shown = res.products.map((p, idx) => ({
+        rank: idx + 1,
+        product_id: p.id,
+        name: p.name,
+        price: p.price_inr
+      }));
+
+      const resultPayload: ToolResult = {
+        status: 'success',
+        matches_count: res.matches_count,
+        products: res.products
+      };
+      if (res.requested_item_unavailable) {
+        resultPayload.requested_item_unavailable = res.requested_item_unavailable;
+      }
+      if (res.suggested_alternatives) {
+        resultPayload.suggested_alternatives = res.suggested_alternatives;
+      }
+      if (res.filtered_out_of_stock) {
+        resultPayload.filtered_out_of_stock = res.filtered_out_of_stock;
+      }
+      return resultPayload;
+    }
+
+    if (
+      name === 'place_order' &&
+      context?.sessionId &&
+      typeof (catalog as any).placeOrderTransaction === 'function'
+    ) {
+      const cartHash = computeCartHash(state.cart);
+      const idempotencyKey = `${context.sessionId}:${context.turnId || state.turn_index}:${cartHash}`;
+      const txRes = await (catalog as any).placeOrderTransaction({
+        sessionId: context.sessionId,
+        userId: context.userId ?? null,
+        state,
+        idempotencyKey
+      });
+      return txRes.toolResult;
+    }
+
+    return executeTool(state, name, rawArgs, catalog, context);
+  } catch (err: any) {
+    return {
+      status: 'error',
+      message: err?.message || 'An unexpected error occurred during tool execution.'
+    };
+  }
 }
 
 export function executeTool(

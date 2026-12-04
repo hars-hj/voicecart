@@ -535,6 +535,10 @@ export class Catalog {
     return result;
   }
 
+  public async searchAsync(query: string, options: SearchOptions = {}): Promise<SearchResult> {
+    return this.search(query, options);
+  }
+
   public getComplementary(productId: string, limit: number = 3): CatalogProduct[] {
     const p = this.getById(productId);
     if (!p) return [];

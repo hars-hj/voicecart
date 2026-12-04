@@ -21,6 +21,14 @@
         </div>
       </div>
       <div class="header-actions">
+        <button id="btn-open-orders" class="btn btn-outline" title="Order History">
+          <span>📦</span>
+          <span class="action-label">Orders</span>
+        </button>
+        <button id="btn-open-auth" class="btn btn-outline" title="Account">
+          <span>👤</span>
+          <span id="auth-btn-label" class="action-label">Sign In</span>
+        </button>
         <button id="btn-open-settings" class="btn btn-outline" title="Settings">
           <span>⚙️</span>
           <span class="action-label">Settings</span>
@@ -246,6 +254,57 @@
             <span>💾</span>
             <span>Save Settings</span>
           </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Account Auth Modal -->
+    <div id="auth-modal" class="modal-overlay hidden">
+      <div class="modal-card">
+        <div class="modal-header">
+          <h3 id="auth-modal-title">👤 Account</h3>
+          <button id="btn-close-auth" class="modal-close-btn">✕</button>
+        </div>
+        <div class="modal-body">
+          <div id="auth-signed-in-view" class="hidden">
+            <p class="auth-status-text">Signed in as <strong id="auth-user-display"></strong></p>
+            <p class="hint-text">Your cart, conversation, and orders sync with your account.</p>
+          </div>
+          <form id="auth-form" class="auth-form">
+            <div class="setting-group" id="auth-name-group" style="display: none;">
+              <label for="auth-name">Full Name</label>
+              <input type="text" id="auth-name" placeholder="Your name" autocomplete="name">
+            </div>
+            <div class="setting-group">
+              <label for="auth-email">Email</label>
+              <input type="email" id="auth-email" placeholder="you@example.com" required autocomplete="email">
+            </div>
+            <div class="setting-group">
+              <label for="auth-password">Password (min 8 chars)</label>
+              <input type="password" id="auth-password" placeholder="••••••••" required minlength="8" autocomplete="current-password">
+            </div>
+            <p id="auth-error" class="auth-error hidden"></p>
+            <div class="auth-actions-row">
+              <button type="submit" id="btn-auth-submit" class="btn primary-btn btn-sm">Sign In</button>
+              <button type="button" id="btn-auth-toggle-mode" class="btn btn-outline btn-sm">Need an account? Register</button>
+            </div>
+          </form>
+        </div>
+        <div class="modal-footer" id="auth-signed-in-footer" style="display: none;">
+          <button id="btn-auth-logout" class="btn btn-outline btn-danger btn-sm">Sign Out</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Orders Modal -->
+    <div id="orders-modal" class="modal-overlay hidden">
+      <div class="modal-card">
+        <div class="modal-header">
+          <h3>📦 Order History</h3>
+          <button id="btn-close-orders" class="modal-close-btn">✕</button>
+        </div>
+        <div class="modal-body">
+          <div id="orders-list" class="orders-list"></div>
         </div>
       </div>
     </div>

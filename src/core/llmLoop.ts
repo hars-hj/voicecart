@@ -1,6 +1,6 @@
 import { ShoppingState, ToolResult } from '../types';
 import { Catalog, defaultCatalog } from '../tools/catalog';
-import { TOOL_DEFINITIONS, executeTool } from '../tools/registry';
+import { TOOL_DEFINITIONS, executeToolAsync } from '../tools/registry';
 import { LLMAdapter, ChatMessage, LLMStreamEvent } from '../adapters/llm/types';
 import { throwIfAborted } from '../util/abort';
 
@@ -42,6 +42,9 @@ export async function runToolLoop(
     maxCalls?: number;
     callbacks?: ToolLoopCallbacks;
     userText?: string;
+    sessionId?: string;
+    userId?: string | null;
+    turnId?: string;
     signal?: AbortSignal;
   } = {}
 ): Promise<ToolLoopResult> {
@@ -172,7 +175,12 @@ export async function runToolLoop(
         throwIfAborted(options.signal, 'Turn aborted before tool execution');
         const t0 = Date.now();
         console.log(`[LLMLoop] ⚙ Executing tool '${tc.name}' with args:`, JSON.stringify(tc.args));
-        const res = executeTool(state, tc.name, tc.args, catalog, { userText: options.userText });
+        const res = await executeToolAsync(state, tc.name, tc.args, catalog, {
+          userText: options.userText,
+          sessionId: options.sessionId,
+          userId: options.userId,
+          turnId: options.turnId
+        });
         const tElapsed = Date.now() - t0;
         console.log(`[LLMLoop] ✓ Tool '${tc.name}' result status: '${res.status}' (${tElapsed}ms):`, res.message || (res.status === 'success' ? 'OK' : 'Error'));
 
