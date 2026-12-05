@@ -410,285 +410,78 @@ export function compareProducts(
   };
 }
 
-export interface AddItemInput {
-  text: string;
-  query: string;
-  quantity: number;
-  unit?: string;
-}
-
-export interface QuantityCorrectionWarning {
-  type: 'quantity_corrected';
-  model: { quantity: number; unit?: string };
-  parsed: { quantity: number; unit?: string };
+export interface BatchAddItemInput {
+  product_id: string;
+  quantity: number | string;
 }
 
 /**
- * Normalises text for substring matching:
- * NFC, lowercase, decimal comma conversion ("1,5" -> "1.5"),
- * punctuation stripped while preserving decimal points between digits, spaces collapsed.
+ * Adds 1 to 6 verified product_ids to the cart in a single turn.
+ * Only accepts verified catalog product_ids (never raw text queries or rank pointers)
+ * and enforces the same deterministic stock, packaging/fractional, and budget checks as add_to_cart.
  */
-export function normalizeForMatch(str: string): string {
-  if (!str) return '';
-  return str
-    .normalize('NFC')
-    .toLowerCase()
-    .replace(/(?<=\d)[,](?=\d)/g, '.') // Convert decimal comma "1,5" to "1.5"
-    .replace(/[^\p{L}\p{N}\s.]/gu, ' ') // Strip punctuation except decimals
-    .replace(/(?<!\d)\.|\.(?!\d)/g, ' ') // Strip standalone dots or sentence-ending periods
-    .replace(/\s+/g, ' ')
-    .trim();
-}
-
-export function canonicalizeUnit(u?: string | null): string | null {
-  if (!u) return null;
-  const s = u.toLowerCase().trim();
-  if (['kg', 'kgs', 'kilo', 'kilos', 'kilogram', 'kilograms'].includes(s)) return 'kg';
-  if (['g', 'gm', 'gms', 'gram', 'grams'].includes(s)) return 'g';
-  if (['l', 'lt', 'ltr', 'litre', 'litres', 'liter', 'liters'].includes(s)) return 'l';
-  if (['ml', 'mls', 'milliliter', 'milliliters', 'millilitre', 'millilitres'].includes(s)) return 'ml';
-  if (['pack', 'packet', 'packs', 'packets', 'pkt', 'pkts', 'bag', 'bags', 'bottle', 'bottles', 'box', 'boxes', 'tin', 'tins', 'pouch', 'pouches'].includes(s)) return 'pack';
-  if (['piece', 'pieces', 'pc', 'pcs'].includes(s)) return 'piece';
-  return s;
-}
-
-/**
- * Parses a number and measurement unit from natural language item text.
- * Supports digits, decimals, English number words, and compound expressions.
- */
-export function parseQuantityAndUnit(text: string): { quantity: number | null; unit: string | null } {
-  if (!text) return { quantity: null, unit: null };
-
-  const norm = text
-    .normalize('NFC')
-    .toLowerCase()
-    .replace(/(?<=\d)[,](?=\d)/g, '.')
-    .trim();
-
-  // 1. Identify unit
-  let parsedUnit: string | null = null;
-  if (/\b(kg|kgs|kilo|kilos|kilogram|kilograms)\b/i.test(norm)) {
-    parsedUnit = 'kg';
-  } else if (/\b(g|gm|gms|gram|grams)\b/i.test(norm)) {
-    parsedUnit = 'g';
-  } else if (/\b(ml|mls|milliliter|milliliters|millilitre|millilitres)\b/i.test(norm)) {
-    parsedUnit = 'ml';
-  } else if (/\b(l|lt|ltr|ltrs|liter|liters|litre|litres)\b/i.test(norm)) {
-    parsedUnit = 'l';
-  } else if (/\b(packet|packets|pack|packs|pkt|pkts|bag|bags|bottle|bottles|tin|tins|pouch|pouches|box|boxes)\b/i.test(norm)) {
-    parsedUnit = 'pack';
-  } else if (/\b(piece|pieces|pc|pcs)\b/i.test(norm)) {
-    parsedUnit = 'piece';
-  }
-
-  // 2. Identify compound number words first
-  let parsedQty: number | null = null;
-
-  if (/\b(one|1)\s+and\s+(a\s+)?half\b/i.test(norm)) {
-    parsedQty = 1.5;
-  } else if (/\b(two|2)\s+and\s+(a\s+)?half\b/i.test(norm)) {
-    parsedQty = 2.5;
-  } else if (/\b(three|3)\s+and\s+(a\s+)?half\b/i.test(norm)) {
-    parsedQty = 3.5;
-  } else if (/\b(half\s+a\s+dozen)\b/i.test(norm)) {
-    parsedQty = 6;
-  } else if (/\b(a\s+dozen|one\s+dozen|dozen)\b/i.test(norm)) {
-    parsedQty = 12;
-  } else if (/\b(half\s+a|half\s+an|a\s+half|half)\b/i.test(norm)) {
-    parsedQty = 0.5;
-  } else if (/\b(a\s+quarter|quarter)\b/i.test(norm)) {
-    parsedQty = 0.25;
-  } else if (/\b(three\s+quarters?)\b/i.test(norm)) {
-    parsedQty = 0.75;
-  }
-
-  // 3. Digits / Decimals check if not already parsed
-  if (parsedQty === null) {
-    const digitMatch = norm.match(/\b(\d+(?:\.\d+)?)\b/);
-    if (digitMatch) {
-      const val = parseFloat(digitMatch[1]);
-      if (!isNaN(val)) parsedQty = val;
-    }
-  }
-
-  // 4. Single English number words
-  if (parsedQty === null) {
-    const WORD_NUMS: Record<string, number> = {
-      zero: 0,
-      one: 1,
-      two: 2,
-      three: 3,
-      four: 4,
-      five: 5,
-      six: 6,
-      seven: 7,
-      eight: 8,
-      nine: 9,
-      ten: 10,
-      eleven: 11,
-      twelve: 12
-    };
-
-    for (const [word, num] of Object.entries(WORD_NUMS)) {
-      const regex = new RegExp(`\\b${word}\\b`, 'i');
-      if (regex.test(norm)) {
-        parsedQty = num;
-        break;
-      }
-    }
-  }
-
-  // 5. If "a" / "an" preceded a unit (e.g. "a kilo", "a packet", "a pack")
-  if (parsedQty === null && parsedUnit !== null) {
-    if (/\b(a|an)\s+(kilo|kg|packet|pack|bag|bottle|piece|litre|liter|gram)\b/i.test(norm)) {
-      parsedQty = 1;
-    }
-  }
-
-  return { quantity: parsedQty, unit: parsedUnit };
-}
-
-/**
- * Processes multiple items in a single turn with transcript verification and quantity correction.
- */
-export function addItems(
+export function batchAddToCart(
   state: ShoppingState,
   catalog: Catalog,
-  items: AddItemInput[],
-  transcript: string
+  items: BatchAddItemInput[],
+  confirmOverBudget = false
 ): ToolResult {
   if (!Array.isArray(items) || items.length === 0) {
     return {
       status: 'error',
-      message: 'add_items requires a non-empty array of items.'
+      message: 'batch_add_to_cart requires a non-empty array of items.'
     };
   }
 
-  const normTranscript = normalizeForMatch(transcript);
   const itemResults: any[] = [];
-  const allWarnings: QuantityCorrectionWarning[] = [];
 
   for (const item of items) {
-    // A. Transcript verification
-    const normItemText = normalizeForMatch(item.text);
-    if (!normItemText || !normTranscript.includes(normItemText)) {
+    const pid = String(item?.product_id || '').trim();
+    const prod = pid ? catalog.getById(pid) : undefined;
+    if (!prod) {
       itemResults.push({
         status: 'error',
-        error: 'text_not_in_transcript',
-        text: item.text,
-        message: `Text '${item.text}' is not a substring of the transcript.`
+        error: 'unknown_product_id',
+        product_id: pid,
+        message: `Unknown product ID '${pid}'. Only verified product_ids from search results are allowed.`
       });
       continue;
     }
 
-    // B. Parse number and unit from item.text
-    let effectiveQty = item.quantity;
-    let effectiveUnit = item.unit;
-    let itemWarning: QuantityCorrectionWarning | null = null;
-
-    const parsed = parseQuantityAndUnit(item.text);
-
-    const qtyDiffers = parsed.quantity !== null && Math.abs(parsed.quantity - item.quantity) > 1e-4;
-    const canonParsedUnit = canonicalizeUnit(parsed.unit);
-    const canonModelUnit = canonicalizeUnit(item.unit);
-    const unitDiffers = canonParsedUnit !== null && canonModelUnit !== null && canonParsedUnit !== canonModelUnit;
-
-    if (qtyDiffers || unitDiffers) {
-      if (parsed.quantity !== null) {
-        effectiveQty = parsed.quantity;
-      }
-      if (parsed.unit !== null) {
-        effectiveUnit = parsed.unit;
-      }
-      itemWarning = {
-        type: 'quantity_corrected',
-        model: {
-          quantity: item.quantity,
-          ...(item.unit ? { unit: item.unit } : {})
-        },
-        parsed: {
-          quantity: effectiveQty,
-          ...(effectiveUnit ? { unit: effectiveUnit } : {})
-        }
-      };
-      allWarnings.push(itemWarning);
-      console.log(`[Tool:add_items] Warning quantity_corrected for item '${item.text}':`, itemWarning);
-    }
-
-    // C. Query verification: item.query must appear inside item.text (normalised)
-    const normQuery = normalizeForMatch(item.query);
-    if (!normQuery || !normItemText.includes(normQuery)) {
-      itemResults.push({
-        status: 'error',
-        error: 'query_not_in_text',
-        text: item.text,
-        query: item.query,
-        message: `Query '${item.query}' was not found in item text '${item.text}'.`
-      });
-      continue;
-    }
-
-    // Catalog search
-    const searchRes = catalog.search(item.query, { in_stock_only: true, limit: 5 });
-    if (!searchRes || searchRes.products.length === 0) {
-      const allRes = catalog.search(item.query, { limit: 1 });
-      if (allRes && allRes.products.length > 0 && !allRes.products[0].in_stock) {
-        itemResults.push({
-          status: 'error',
-          error: 'out_of_stock',
-          product_id: allRes.products[0].id,
-          product_name: allRes.products[0].name,
-          message: `Product '${allRes.products[0].name}' is out of stock.`
-        });
-      } else {
-        itemResults.push({
-          status: 'error',
-          error: 'product_not_found',
-          query: item.query,
-          message: `No matching product found for query '${item.query}'.`
-        });
-      }
-      continue;
-    }
-
-    const prod = searchRes.products[0];
-
-    // Allow fractional for loose produce or weight/volume unit requests (e.g. 1.5 kg sugar)
-    const isWeightOrVolumeUnit = effectiveUnit === 'kg' || effectiveUnit === 'g' || effectiveUnit === 'l' || effectiveUnit === 'ml';
-    const allowFractional = prod.fractional || isWeightOrVolumeUnit;
-
-    const addRes = addToCart(state, catalog, prod.id, effectiveQty, false, allowFractional);
+    const addRes = addToCart(state, catalog, prod.id, item.quantity, confirmOverBudget, false);
     if (addRes.status === 'success') {
       itemResults.push({
         status: 'success',
         product_id: prod.id,
-        product_name: prod.name,
-        quantity: effectiveQty,
-        unit: effectiveUnit,
+        name: prod.name,
+        added_quantity: addRes.added_quantity,
+        total_line_quantity: addRes.total_line_quantity,
         price_inr: prod.price_inr,
-        line_total: Math.round(prod.price_inr * effectiveQty * 100) / 100,
-        ...(itemWarning ? { warning: itemWarning } : {})
+        line_total_inr: addRes.line_total_inr
       });
     } else {
       itemResults.push({
         status: 'error',
-        error: 'add_to_cart_failed',
+        error: addRes.in_stock === false ? 'out_of_stock' : 'add_to_cart_failed',
         product_id: prod.id,
-        product_name: prod.name,
-        message: addRes.message
+        name: prod.name,
+        message: addRes.message,
+        ...(addRes.in_stock === false ? { in_stock: false } : {}),
+        ...(addRes.budget_violation ? { budget_violation: addRes.budget_violation } : {})
       });
     }
   }
 
   const successCount = itemResults.filter((r) => r.status === 'success').length;
+  const total = getCartTotal(state.cart, catalog);
 
   return {
     status: successCount > 0 ? 'success' : 'error',
     items_processed: itemResults,
-    warnings: allWarnings,
     cart: state.cart,
     cart_lines: getCartLines(state.cart, catalog),
-    total: getCartTotal(state.cart, catalog),
+    cart_total_inr: total,
+    remaining_budget_inr: getRemainingBudget(state.budget, total),
     message: `Processed ${itemResults.length} items (${successCount} added).`
   };
 }

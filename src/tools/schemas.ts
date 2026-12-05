@@ -56,20 +56,47 @@ const AddToCartSchema = z
   })
   .passthrough();
 
-const AddItemsSchema = z
+const BatchSearchItemSchema = z
+  .object({
+    query: z.string().trim().min(1, 'query must be a non-empty search string'),
+    max_price: coerceNumber.optional(),
+    in_stock_only: z.boolean().optional(),
+    diet: z.enum(['veg', 'non_veg']).optional(),
+    category: z.string().trim().optional(),
+    department: z.enum(['grocery', 'personal_care', 'household', 'electronics', 'gifts']).optional(),
+    dept: z.enum(['grocery', 'personal_care', 'household', 'electronics', 'gifts']).optional(),
+    product_type: z.string().trim().optional(),
+    type: z.string().trim().optional(),
+    intended_use: z.string().trim().optional(),
+    use: z.string().trim().optional(),
+    brand_preference: z.string().trim().optional(),
+    brand: z.string().trim().optional()
+  })
+  .passthrough();
+
+const BatchSearchProductsSchema = z
   .object({
     items: z
-      .array(
-        z.object({
-          text: nonEmptyStr,
-          query: nonEmptyStr,
-          quantity: coerceNumber.refine((n) => n > 0, { message: 'quantity must be greater than 0' }),
-          unit: z.string().trim().optional()
-        })
-      )
+      .array(BatchSearchItemSchema)
+      .min(1, 'items must contain at least 1 search query')
+      .max(6, 'items can contain at most 6 search queries')
+  })
+  .passthrough();
+
+const BatchAddToCartItemSchema = z
+  .object({
+    product_id: nonEmptyStr,
+    quantity: coerceNumber.refine((n) => n > 0, { message: 'quantity must be greater than 0' })
+  })
+  .passthrough();
+
+const BatchAddToCartSchema = z
+  .object({
+    items: z
+      .array(BatchAddToCartItemSchema)
       .min(1, 'items must contain at least 1 item')
       .max(6, 'items can contain at most 6 items'),
-    transcript: z.string().optional()
+    confirm_over_budget: z.boolean().optional().default(false)
   })
   .passthrough();
 
@@ -137,10 +164,11 @@ const SaveInstructionSchema = z
 
 export const TOOL_ARG_SCHEMAS: Record<string, z.ZodTypeAny> = {
   search_products: SearchProductsSchema,
+  batch_search_products: BatchSearchProductsSchema,
   recommend_complementary: RecommendComplementarySchema,
   compare_products: CompareProductsSchema,
   add_to_cart: AddToCartSchema,
-  add_items: AddItemsSchema,
+  batch_add_to_cart: BatchAddToCartSchema,
   update_quantity: UpdateQuantitySchema,
   remove_from_cart: RemoveFromCartSchema,
   replace_cart_item: ReplaceCartItemSchema,

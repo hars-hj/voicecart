@@ -7,7 +7,7 @@ import {
   replaceCartItem,
   viewCart,
   compareProducts,
-  addItems
+  batchAddToCart
 } from './cart';
 import {
   getCartTotal,
@@ -118,38 +118,90 @@ export const TOOL_DEFINITIONS = [
     }
   },
   {
-    name: 'add_items',
-    description: 'Add 1 to 6 items to the cart in a single batch turn. Each item requires the customer exact words (text) copied from the transcript, a product query, quantity, and optional unit. Validates text against the transcript, parses quantities to prevent model hallucinations or swapped numbers, and adds valid items independently.',
+    name: 'batch_search_products',
+    description: 'Search the product catalog for 1 to 6 items in a single batch call. Returns top matching verified products (product_id, name, pack size, price, stock status) for each query.',
     parameters: {
       type: 'object',
       properties: {
         items: {
           type: 'array',
-          description: 'List of 1 to 6 items to add to the cart',
+          description: 'List of 1 to 6 product search queries to resolve in parallel',
           minItems: 1,
           maxItems: 6,
           items: {
             type: 'object',
             properties: {
-              text: {
-                type: 'string',
-                description: "The customer's exact words for that one item, including its quantity, copied from the user message"
-              },
               query: {
                 type: 'string',
-                description: 'Product name or search keyword for this item'
+                description: 'Product name, alias, keyword, or tag to search for'
+              },
+              max_price: {
+                type: 'number',
+                description: 'Optional upper price limit in rupees'
+              },
+              in_stock_only: {
+                type: 'boolean',
+                description: 'If true, only returns currently in-stock products, except exact matches'
+              },
+              diet: {
+                type: 'string',
+                enum: ['veg', 'non_veg'],
+                description: 'Optional dietary preference filter'
+              },
+              category: {
+                type: 'string',
+                description: 'Optional category filter'
+              },
+              department: {
+                type: 'string',
+                enum: ['grocery', 'personal_care', 'household', 'electronics', 'gifts'],
+                description: 'Optional department filter'
+              },
+              product_type: {
+                type: 'string',
+                description: 'Optional product type filter'
+              },
+              intended_use: {
+                type: 'string',
+                description: 'Optional intended use filter'
+              }
+            },
+            required: ['query']
+          }
+        }
+      },
+      required: ['items']
+    }
+  },
+  {
+    name: 'batch_add_to_cart',
+    description: 'Add 1 to 6 verified products to the shopping cart in a single batch call. Only accepts verified product_id values from search results; enforces stock, packaging/fractional rules, and budget limits per item.',
+    parameters: {
+      type: 'object',
+      properties: {
+        items: {
+          type: 'array',
+          description: 'List of 1 to 6 verified items to add to the cart',
+          minItems: 1,
+          maxItems: 6,
+          items: {
+            type: 'object',
+            properties: {
+              product_id: {
+                type: 'string',
+                description: 'Verified catalog product ID (e.g. "P005")'
               },
               quantity: {
                 type: 'number',
-                description: 'Quantity requested'
-              },
-              unit: {
-                type: 'string',
-                description: 'Optional unit of measurement (e.g. kg, g, l, ml, pack, piece)'
+                description: 'Number of packs, or kg for loose items (e.g. 1, 2, or 0.5 for loose items)'
               }
             },
-            required: ['text', 'query', 'quantity']
+            required: ['product_id', 'quantity']
           }
+        },
+        confirm_over_budget: {
+          type: 'boolean',
+          description: 'Set to true only if customer explicitly authorized exceeding their stated budget'
         }
       },
       required: ['items']
@@ -292,6 +344,77 @@ export interface ToolExecutionContext {
   turnId?: string;
 }
 
+function extractSearchOptions(item: Record<string, any>) {
+  let maxPrice: number | undefined = undefined;
+  if (item?.max_price !== undefined && item?.max_price !== null) {
+    const num = parseFloat(String(item.max_price));
+    if (!isNaN(num)) maxPrice = num;
+  }
+
+  return {
+    max_price: maxPrice,
+    in_stock_only: item?.in_stock_only === true,
+    diet: item?.diet,
+    category: item?.category,
+    department: item?.department || item?.dept,
+    product_type: item?.product_type || item?.type,
+    intended_use: item?.intended_use || item?.use,
+    brand_preference: item?.brand_preference || item?.brand,
+    limit: 5
+  };
+}
+
+function buildBatchSearchResult(
+  state: ShoppingState,
+  catalog: Catalog,
+  searchResults: Array<{ query: string; res: ReturnType<Catalog['search']> }>
+): ToolResult {
+  const seenIds = new Set<string>();
+  const lastShown: NonNullable<ShoppingState['last_shown']> = [];
+
+  const results = searchResults.map(({ query, res }) => {
+    for (const p of res.products) {
+      if (!seenIds.has(p.id)) {
+        seenIds.add(p.id);
+        lastShown.push({
+          rank: lastShown.length + 1,
+          product_id: p.id,
+          name: p.name,
+          price: p.price_inr,
+          pack: p.pack,
+          unit_rate: catalog.deriveUnitRate(p)
+        });
+      }
+    }
+
+    const entry: Record<string, any> = {
+      query,
+      matches_count: res.matches_count,
+      products: res.products.map((p) => ({
+        ...p,
+        product_id: p.id
+      }))
+    };
+    if (res.requested_item_unavailable) {
+      entry.requested_item_unavailable = res.requested_item_unavailable;
+    }
+    if (res.suggested_alternatives) {
+      entry.suggested_alternatives = res.suggested_alternatives;
+    }
+    if (res.filtered_out_of_stock) {
+      entry.filtered_out_of_stock = res.filtered_out_of_stock;
+    }
+    return entry;
+  });
+
+  state.last_shown = lastShown;
+
+  return {
+    status: 'success',
+    results
+  };
+}
+
 export async function executeToolAsync(
   state: ShoppingState,
   name: string,
@@ -351,6 +474,19 @@ export async function executeToolAsync(
         resultPayload.filtered_out_of_stock = res.filtered_out_of_stock;
       }
       return resultPayload;
+    }
+
+    if (name === 'batch_search_products') {
+      const items = Array.isArray(args.items) ? args.items : [];
+      const searchResults = await Promise.all(
+        items.map(async (item: any) => {
+          const query = String(item?.query || '');
+          const res = await catalog.searchAsync(query, extractSearchOptions(item));
+          return { query, res };
+        })
+      );
+
+      return buildBatchSearchResult(state, catalog, searchResults);
     }
 
     if (
@@ -473,10 +609,25 @@ export function executeTool(
         };
       }
 
-      case 'add_items': {
+      case 'batch_search_products': {
         const items = Array.isArray(args.items) ? args.items : [];
-        const transcript = String(context?.userText || args.transcript || '');
-        return addItems(state, catalog, items, transcript);
+        const searchResults = items.map((item: any) => {
+          const query = String(item?.query || '');
+          const res = catalog.search(query, extractSearchOptions(item));
+          return { query, res };
+        });
+
+        return buildBatchSearchResult(state, catalog, searchResults);
+      }
+
+      case 'batch_add_to_cart': {
+        const items = Array.isArray(args.items) ? args.items : [];
+        return batchAddToCart(
+          state,
+          catalog,
+          items,
+          args.confirm_over_budget === true
+        );
       }
 
       case 'add_to_cart': {

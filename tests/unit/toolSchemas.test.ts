@@ -30,6 +30,28 @@ describe('Tool Schemas, Self-Correction & Rank Resolution', () => {
     if (!badJson.ok) {
       expect(badJson.error_code).toBe('invalid_tool_json');
     }
+
+    const legacyAddItems = validateToolArgs('add_items', {
+      items: [{ text: '1 kg potato', query: 'potato', quantity: 1 }]
+    });
+    expect(legacyAddItems.ok).toBe(false);
+    if (!legacyAddItems.ok) {
+      expect(legacyAddItems.error_code).toBe('unknown_tool');
+    }
+
+    const batchSearchOk = validateToolArgs('batch_search_products', {
+      items: [{ query: 'milk', max_price: '100' }, { query: 'bread' }]
+    });
+    expect(batchSearchOk.ok).toBe(true);
+
+    const batchAddOk = validateToolArgs('batch_add_to_cart', {
+      items: [{ product_id: 'P001', quantity: '2' }]
+    });
+    expect(batchAddOk.ok).toBe(true);
+    if (batchAddOk.ok) {
+      expect(batchAddOk.args.items[0].quantity).toBe(2);
+      expect(batchAddOk.args.confirm_over_budget).toBe(false);
+    }
   });
 
   it('feeds Zod validation errors back into runToolLoop so the LLM can self-correct', async () => {
