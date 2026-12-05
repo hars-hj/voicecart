@@ -664,3 +664,75 @@ export function batchAddToCart(
     message: `Processed ${itemResults.length} items (${successCount} added).`
   };
 }
+
+/**
+ * Looks up full product details, unit rate, stock status, and available pack-size variants.
+ */
+export function getProductDetails(catalog: Catalog, productId: string): ToolResult {
+  const pid = String(productId || '').trim();
+  const prod = pid ? catalog.getById(pid) : undefined;
+  if (!prod) {
+    return {
+      status: 'error',
+      error_code: 'PRODUCT_NOT_FOUND',
+      message: `Product '${pid}' was not found in the catalog.`
+    };
+  }
+
+  return {
+    status: 'success',
+    product: {
+      ...prod,
+      product_id: prod.id,
+      unit_rate: catalog.deriveUnitRate(prod)
+    },
+    available_variants: findAvailablePackVariants(catalog, prod)
+  };
+}
+
+/**
+ * Clears all items from the cart after explicit confirmation (when non-empty).
+ */
+export function clearCart(
+  state: ShoppingState,
+  catalog: Catalog,
+  confirm = false
+): ToolResult {
+  const activeItems = Object.keys(state.cart).filter((k) => state.cart[k] > 0);
+  if (activeItems.length === 0) {
+    return {
+      status: 'success',
+      already_empty: true,
+      message: 'Cart is already empty.',
+      confirmed_cart_state: buildConfirmedCartState(state, catalog)
+    };
+  }
+
+  if (!confirm) {
+    const confirmedState = buildConfirmedCartState(state, catalog);
+    return {
+      status: 'CONFIRMATION_REQUIRED',
+      message: `Cart has ${activeItems.length} item(s) totaling ₹${confirmedState.cart_total_inr}. Ask the customer to confirm before clearing the cart.`,
+      items_count: activeItems.length,
+      cart_total_inr: confirmedState.cart_total_inr,
+      confirmed_cart_state: confirmedState
+    };
+  }
+
+  state.cart = {};
+  state.pending_order = null;
+  state.confirmation_turn_index = null;
+  state.last_cart_action = {
+    action: 'remove',
+    product_id: '*',
+    quantity: 0,
+    timestamp: Date.now()
+  };
+
+  return {
+    status: 'success',
+    cleared: true,
+    message: 'Cart cleared.',
+    confirmed_cart_state: buildConfirmedCartState(state, catalog)
+  };
+}

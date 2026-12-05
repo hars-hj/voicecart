@@ -75,6 +75,18 @@ describe('Tool Schemas, Self-Correction & Rank Resolution', () => {
     if (!badUnit.ok) {
       expect(badUnit.error_code).toBe('invalid_tool_args');
     }
+
+    const detailsOk = validateToolArgs('get_product_details', { product_id: 'P013' });
+    expect(detailsOk.ok).toBe(true);
+
+    const detailsMissing = validateToolArgs('get_product_details', {});
+    expect(detailsMissing.ok).toBe(false);
+
+    const clearDefault = validateToolArgs('clear_cart', {});
+    expect(clearDefault.ok).toBe(true);
+    if (clearDefault.ok) {
+      expect(clearDefault.args.confirm).toBe(false);
+    }
   });
 
   it('feeds Zod validation errors back into runToolLoop so the LLM can self-correct', async () => {

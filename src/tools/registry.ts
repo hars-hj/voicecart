@@ -7,7 +7,9 @@ import {
   replaceCartItem,
   viewCart,
   compareProducts,
-  batchAddToCart
+  batchAddToCart,
+  getProductDetails,
+  clearCart
 } from './cart';
 import {
   getCartTotal,
@@ -64,6 +66,20 @@ export const TOOL_DEFINITIONS = [
         }
       },
       required: ['query']
+    }
+  },
+  {
+    name: 'get_product_details',
+    description: 'Get full product specifications, packaging options/available variants, price, unit rate, and real-time stock status for a known product_id.',
+    parameters: {
+      type: 'object',
+      properties: {
+        product_id: {
+          type: 'string',
+          description: 'Catalog product ID (e.g. "P013")'
+        }
+      },
+      required: ['product_id']
     }
   },
   {
@@ -260,6 +276,19 @@ export const TOOL_DEFINITIONS = [
         }
       },
       required: ['product_id']
+    }
+  },
+  {
+    name: 'clear_cart',
+    description: 'Remove all items from the shopping cart. Requires confirm=true when the cart is non-empty; otherwise returns CONFIRMATION_REQUIRED.',
+    parameters: {
+      type: 'object',
+      properties: {
+        confirm: {
+          type: 'boolean',
+          description: 'Set to true only after the customer explicitly confirms clearing the cart (default: false)'
+        }
+      }
     }
   },
   {
@@ -565,6 +594,10 @@ export function executeTool(
         return resultPayload;
       }
 
+      case 'get_product_details': {
+        return getProductDetails(catalog, args.product_id);
+      }
+
       case 'compare_products': {
         return compareProducts(state, catalog, args.product_ids);
       }
@@ -633,6 +666,10 @@ export function executeTool(
 
       case 'remove_from_cart': {
         return removeFromCart(state, catalog, args.product_id);
+      }
+
+      case 'clear_cart': {
+        return clearCart(state, catalog, args.confirm === true);
       }
 
       case 'replace_cart_item': {

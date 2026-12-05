@@ -176,4 +176,45 @@ describe('Cart operations & arithmetic', () => {
     expect(resInst.status).toBe('success');
     expect(state.instructions).toContain('Keep spoken answers under ten words');
   });
+
+  it('returns product specs, unit rate, and available variants via get_product_details', () => {
+    const res = executeTool(state, 'get_product_details', { product_id: 'P013' });
+    expect(res.status).toBe('success');
+    expect(res.product.id).toBe('P013');
+    expect(res.product.unit_rate).toBeDefined();
+    expect(Array.isArray(res.available_variants)).toBe(true);
+    expect(res.available_variants.some((v: any) => v.product_id === 'P014')).toBe(true);
+
+    const missing = executeTool(state, 'get_product_details', { product_id: 'P999' });
+    expect(missing.status).toBe('error');
+    expect(missing.error_code).toBe('PRODUCT_NOT_FOUND');
+  });
+
+  it('handles clear_cart across empty, unconfirmed, and confirmed states and clears pending_order', () => {
+    // 1. Empty cart -> no-op success
+    const emptyRes = executeTool(state, 'clear_cart', {});
+    expect(emptyRes.status).toBe('success');
+    expect(emptyRes.already_empty).toBe(true);
+    expect(emptyRes.confirmed_cart_state.cart_total_inr).toBe(0);
+
+    // Populate cart and create pending_order
+    executeTool(state, 'add_to_cart', { product_id: 'P001', quantity: 1 });
+    executeTool(state, 'request_order_confirmation', {});
+    expect(state.pending_order).not.toBeNull();
+
+    // 2. Non-empty without confirm=true -> CONFIRMATION_REQUIRED, cart & pending_order preserved
+    const unconfirmed = executeTool(state, 'clear_cart', { confirm: false });
+    expect(unconfirmed.status).toBe('CONFIRMATION_REQUIRED');
+    expect(unconfirmed.items_count).toBe(1);
+    expect(state.cart['P001']).toBe(1);
+    expect(state.pending_order).not.toBeNull();
+
+    // 3. Confirmed clear_cart -> empties cart, clears pending_order, total = 0
+    const confirmed = executeTool(state, 'clear_cart', { confirm: true });
+    expect(confirmed.status).toBe('success');
+    expect(confirmed.cleared).toBe(true);
+    expect(state.cart).toEqual({});
+    expect(state.pending_order).toBeNull();
+    expect(confirmed.confirmed_cart_state.cart_total_inr).toBe(0);
+  });
 });

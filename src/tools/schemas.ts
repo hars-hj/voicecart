@@ -113,6 +113,18 @@ const ReplaceCartItemSchema = z
   })
   .passthrough();
 
+const GetProductDetailsSchema = z
+  .object({
+    product_id: nonEmptyStr
+  })
+  .passthrough();
+
+const ClearCartSchema = z
+  .object({
+    confirm: z.boolean().optional().default(false)
+  })
+  .passthrough();
+
 const EmptyArgsSchema = z.object({}).passthrough();
 
 const SetBudgetSchema = z
@@ -139,12 +151,14 @@ const SaveInstructionSchema = z
 export const TOOL_ARG_SCHEMAS: Record<string, z.ZodTypeAny> = {
   search_products: SearchProductsSchema,
   batch_search_products: BatchSearchProductsSchema,
+  get_product_details: GetProductDetailsSchema,
   recommend_complementary: RecommendComplementarySchema,
   compare_products: CompareProductsSchema,
   add_to_cart: AddToCartSchema,
   batch_add_to_cart: BatchAddToCartSchema,
   update_quantity: UpdateQuantitySchema,
   remove_from_cart: RemoveFromCartSchema,
+  clear_cart: ClearCartSchema,
   replace_cart_item: ReplaceCartItemSchema,
   view_cart: EmptyArgsSchema,
   set_budget: SetBudgetSchema,

@@ -107,7 +107,7 @@ export interface ShoppingState {
 export type CartUnit = 'pack' | 'piece' | 'kg' | 'g' | 'l' | 'ml';
 
 export interface ToolResult {
-  status: 'success' | 'error' | 'REJECTED';
+  status: 'success' | 'error' | 'REJECTED' | 'CONFIRMATION_REQUIRED';
   message?: string;
   error_code?: string;
   guard_violation?: string;
