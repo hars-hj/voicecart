@@ -331,7 +331,9 @@ export async function executeToolAsync(
         rank: idx + 1,
         product_id: p.id,
         name: p.name,
-        price: p.price_inr
+        price: p.price_inr,
+        pack: p.pack,
+        unit_rate: catalog.deriveUnitRate(p)
       }));
 
       const resultPayload: ToolResult = {
@@ -417,7 +419,9 @@ export function executeTool(
           rank: idx + 1,
           product_id: p.id,
           name: p.name,
-          price: p.price_inr
+          price: p.price_inr,
+          pack: p.pack,
+          unit_rate: catalog.deriveUnitRate(p)
         }));
 
         const resultPayload: ToolResult = {

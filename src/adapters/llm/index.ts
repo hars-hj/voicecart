@@ -3,6 +3,7 @@ import { MockLLMAdapter } from './mock';
 import { SarvamLLMAdapter } from './sarvam';
 import { GeminiLLMAdapter } from './gemini';
 import { ScaleMaxLLMAdapter } from './scalemax';
+import { ResilientLLMAdapter } from './resilience';
 import { config } from '../../config';
 
 export * from './types';
@@ -10,6 +11,7 @@ export * from './mock';
 export * from './sarvam';
 export * from './gemini';
 export * from './scalemax';
+export * from './resilience';
 
 export function createLLMAdapter(profileOverride?: string): LLMAdapter {
   const profile = profileOverride || config.llm.profile || 'sarvam_105b_conv';

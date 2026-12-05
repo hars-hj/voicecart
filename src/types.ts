@@ -77,6 +77,8 @@ export interface LastShownItem {
   product_id: string;
   name?: string;
   price?: number;
+  pack?: string;
+  unit_rate?: UnitRate | null;
 }
 
 export interface CartActionPointer {

@@ -8,6 +8,42 @@ import {
   handlePendingOrderRefresh
 } from './guards';
 
+export function resolveProductFromStateOrCatalog(
+  state: ShoppingState,
+  catalog: Catalog,
+  rawIdOrRank: string
+) {
+  const pid = String(rawIdOrRank || '').trim();
+  if (!pid) return undefined;
+
+  const direct = catalog.getById(pid);
+  if (direct) return direct;
+
+  // Check if model passed a last_shown rank (e.g. "1", "#2", "rank 1", "first")
+  const ordinalMap: Record<string, number> = {
+    first: 1,
+    second: 2,
+    third: 3,
+    fourth: 4,
+    fifth: 5
+  };
+  let rankNum: number | undefined = ordinalMap[pid.toLowerCase()];
+  if (!rankNum) {
+    const m = pid.match(/^(?:#|rank\s*)?(\d+)$/i);
+    if (m) rankNum = parseInt(m[1], 10);
+  }
+  if (rankNum && Array.isArray(state.last_shown)) {
+    const shown = state.last_shown.find((item) => item.rank === rankNum);
+    if (shown) {
+      const byShown = catalog.getById(shown.product_id);
+      if (byShown) return byShown;
+    }
+  }
+
+  const searchRes = catalog.search(pid, { limit: 1 });
+  return searchRes.products[0];
+}
+
 export function addToCart(
   state: ShoppingState,
   catalog: Catalog,
@@ -26,18 +62,12 @@ export function addToCart(
     };
   }
 
-  let prod = catalog.getById(pid);
+  const prod = resolveProductFromStateOrCatalog(state, catalog, pid);
   if (!prod) {
-    // Fallback: if model passed product name or alias instead of ID
-    const searchRes = catalog.search(pid, { limit: 1 });
-    if (searchRes.products.length > 0) {
-      prod = searchRes.products[0];
-    } else {
-      return {
-        status: 'error',
-        message: `Unknown product ID '${pid}'.`
-      };
-    }
+    return {
+      status: 'error',
+      message: `Unknown product ID '${pid}'.`
+    };
   }
 
   if (!prod.in_stock) {
@@ -111,17 +141,12 @@ export function updateQuantity(
     };
   }
 
-  let prod = catalog.getById(pid);
+  const prod = resolveProductFromStateOrCatalog(state, catalog, pid);
   if (!prod) {
-    const searchRes = catalog.search(pid, { limit: 1 });
-    if (searchRes.products.length > 0) {
-      prod = searchRes.products[0];
-    } else {
-      return {
-        status: 'error',
-        message: `Unknown product ID '${pid}'.`
-      };
-    }
+    return {
+      status: 'error',
+      message: `Unknown product ID '${pid}'.`
+    };
   }
 
   // Fractional check if qty > 0
@@ -232,13 +257,7 @@ export function replaceCartItem(
   }
 
   // Find old product
-  let oldProd = catalog.getById(oldPid);
-  if (!oldProd) {
-    const searchRes = catalog.search(oldPid, { limit: 1 });
-    if (searchRes.products.length > 0) {
-      oldProd = searchRes.products[0];
-    }
-  }
+  let oldProd = resolveProductFromStateOrCatalog(state, catalog, oldPid);
 
   // Check if old product is in cart; if oldPid wasn't found or isn't in cart, try state.last_cart_action as fallback
   let actualOldId = oldProd ? oldProd.id : oldPid;
@@ -255,17 +274,12 @@ export function replaceCartItem(
   }
 
   // Find new product
-  let newProd = catalog.getById(newPid);
+  const newProd = resolveProductFromStateOrCatalog(state, catalog, newPid);
   if (!newProd) {
-    const searchRes = catalog.search(newPid, { limit: 1 });
-    if (searchRes.products.length > 0) {
-      newProd = searchRes.products[0];
-    } else {
-      return {
-        status: 'error',
-        message: `Unknown product ID '${newPid}'.`
-      };
-    }
+    return {
+      status: 'error',
+      message: `Unknown product ID '${newPid}'.`
+    };
   }
 
   if (!newProd.in_stock) {

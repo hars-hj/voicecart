@@ -1,6 +1,7 @@
 import { ShoppingState, ToolResult } from '../types';
 import { Catalog, defaultCatalog } from '../tools/catalog';
 import { TOOL_DEFINITIONS, executeToolAsync } from '../tools/registry';
+import { validateToolArgs } from '../tools/schemas';
 import { LLMAdapter, ChatMessage, LLMStreamEvent } from '../adapters/llm/types';
 import { throwIfAborted } from '../util/abort';
 
@@ -174,13 +175,26 @@ export async function runToolLoop(
       for (const tc of turnToolCalls) {
         throwIfAborted(options.signal, 'Turn aborted before tool execution');
         const t0 = Date.now();
-        console.log(`[LLMLoop] ⚙ Executing tool '${tc.name}' with args:`, JSON.stringify(tc.args));
-        const res = await executeToolAsync(state, tc.name, tc.args, catalog, {
-          userText: options.userText,
-          sessionId: options.sessionId,
-          userId: options.userId,
-          turnId: options.turnId
-        });
+        const validation = validateToolArgs(tc.name, tc.args);
+        let res: ToolResult;
+
+        if (!validation.ok) {
+          console.warn(`[LLMLoop] ⚠ Invalid args for '${tc.name}': ${validation.message}`);
+          res = {
+            status: 'error',
+            error_code: validation.error_code,
+            message: validation.message,
+            ...(validation.issues ? { issues: validation.issues } : {})
+          };
+        } else {
+          console.log(`[LLMLoop] ⚙ Executing tool '${tc.name}' with args:`, JSON.stringify(validation.args));
+          res = await executeToolAsync(state, tc.name, validation.args, catalog, {
+            userText: options.userText,
+            sessionId: options.sessionId,
+            userId: options.userId,
+            turnId: options.turnId
+          });
+        }
         const tElapsed = Date.now() - t0;
         console.log(`[LLMLoop] ✓ Tool '${tc.name}' result status: '${res.status}' (${tElapsed}ms):`, res.message || (res.status === 'success' ? 'OK' : 'Error'));
 

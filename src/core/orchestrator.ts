@@ -4,7 +4,7 @@ import { recomputeState } from './state';
 import { buildStaticSystemPrompt, formatUserTurnWithState } from './prompt';
 import { runToolLoop, ToolLoopCallbacks } from './llmLoop';
 import { LLMAdapter, ChatMessage } from '../adapters/llm/types';
-import { createLLMAdapter } from '../adapters/llm';
+import { createLLMAdapter, ResilientLLMAdapter } from '../adapters/llm';
 import { STTAdapter } from '../adapters/stt/types';
 import { createSTTAdapter } from '../adapters/stt';
 import { TTSAdapter } from '../adapters/tts/types';
@@ -204,7 +204,8 @@ export async function processTurn(
     });
 
     // 5. Run LLM tool loop
-    const adapter = options.adapterOverride || options.llmAdapterOverride || createLLMAdapter(payload.settings?.llm_profile || config.llm.profile);
+    const rawAdapter = options.adapterOverride || options.llmAdapterOverride || createLLMAdapter(payload.settings?.llm_profile || config.llm.profile);
+    const adapter = rawAdapter.name === 'mock' ? rawAdapter : new ResilientLLMAdapter(rawAdapter);
     console.log(`[Pipeline:LLM] Running LLM tool loop with profile: '${adapter.name}'...`);
 
     let productsEmittedThisTurn = false;
@@ -259,7 +260,9 @@ export async function processTurn(
             rank: idx + 1,
             product_id: p.id,
             name: p.name,
-            price: p.price_inr
+            price: p.price_inr,
+            pack: p.pack,
+            unit_rate: catalog.deriveUnitRate(p)
           }));
           callbacks.onProducts?.({
             kind: 'search',

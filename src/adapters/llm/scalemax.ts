@@ -260,8 +260,11 @@ export class ScaleMaxLLMAdapter implements LLMAdapter {
         let parsedArgs: Record<string, any> = {};
         try {
           parsedArgs = JSON.parse(item.arguments || '{}');
-        } catch (e) {
-          parsedArgs = {};
+        } catch (e: any) {
+          parsedArgs = {
+            __parse_error: e?.message || 'Invalid JSON',
+            __raw_arguments: item.arguments || ''
+          };
         }
         yield {
           type: 'tool_call',
