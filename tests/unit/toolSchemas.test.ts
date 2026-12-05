@@ -52,7 +52,28 @@ describe('Tool Schemas, Self-Correction & Rank Resolution', () => {
     expect(batchAddOk.ok).toBe(true);
     if (batchAddOk.ok) {
       expect(batchAddOk.args.items[0].quantity).toBe(2);
+      expect(batchAddOk.args.items[0].unit).toBe('pack');
       expect(batchAddOk.args.confirm_over_budget).toBe(false);
+    }
+
+    const addWithUnit = validateToolArgs('add_to_cart', {
+      product_id: 'P014',
+      quantity: 1.5,
+      unit: 'l'
+    });
+    expect(addWithUnit.ok).toBe(true);
+    if (addWithUnit.ok) {
+      expect(addWithUnit.args.unit).toBe('l');
+    }
+
+    const badUnit = validateToolArgs('add_to_cart', {
+      product_id: 'P014',
+      quantity: 1,
+      unit: 'gallon'
+    });
+    expect(badUnit.ok).toBe(false);
+    if (!badUnit.ok) {
+      expect(badUnit.error_code).toBe('invalid_tool_args');
     }
   });
 

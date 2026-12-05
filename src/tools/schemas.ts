@@ -44,10 +44,13 @@ const CompareProductsSchema = z
   })
   .passthrough();
 
+const CartUnitSchema = z.enum(['pack', 'piece', 'kg', 'g', 'l', 'ml']).optional().default('pack');
+
 const AddToCartSchema = z
   .object({
     product_id: nonEmptyStr,
     quantity: coerceNumber.refine((n) => n > 0, { message: 'quantity must be greater than 0' }),
+    unit: CartUnitSchema,
     confirm_over_budget: z.boolean().optional()
   })
   .passthrough();
@@ -71,7 +74,8 @@ const BatchSearchProductsSchema = z
 const BatchAddToCartItemSchema = z
   .object({
     product_id: nonEmptyStr,
-    quantity: coerceNumber.refine((n) => n > 0, { message: 'quantity must be greater than 0' })
+    quantity: coerceNumber.refine((n) => n > 0, { message: 'quantity must be greater than 0' }),
+    unit: CartUnitSchema
   })
   .passthrough();
 
@@ -88,7 +92,8 @@ const BatchAddToCartSchema = z
 const UpdateQuantitySchema = z
   .object({
     product_id: nonEmptyStr,
-    quantity: coerceNumber.refine((n) => n >= 0, { message: 'quantity cannot be negative' })
+    quantity: coerceNumber.refine((n) => n >= 0, { message: 'quantity cannot be negative' }),
+    unit: CartUnitSchema
   })
   .passthrough();
 
@@ -103,6 +108,7 @@ const ReplaceCartItemSchema = z
     old_product_id: nonEmptyStr,
     new_product_id: nonEmptyStr,
     quantity: coerceNumber.refine((n) => n > 0, { message: 'quantity must be greater than 0' }),
+    unit: CartUnitSchema,
     confirm_over_budget: z.boolean().optional()
   })
   .passthrough();

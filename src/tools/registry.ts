@@ -111,7 +111,12 @@ export const TOOL_DEFINITIONS = [
         },
         quantity: {
           type: 'number',
-          description: 'Number of packs, or kg for loose items (e.g. 1, 2, or 0.5 for loose items)'
+          description: 'Requested quantity in the specified unit (e.g. 2 for packs, 1.5 for litres). Never convert units yourself.'
+        },
+        unit: {
+          type: 'string',
+          enum: ['pack', 'piece', 'kg', 'g', 'l', 'ml'],
+          description: 'Unit of the requested quantity (default: "pack")'
         },
         confirm_over_budget: {
           type: 'boolean',
@@ -201,7 +206,12 @@ export const TOOL_DEFINITIONS = [
               },
               quantity: {
                 type: 'number',
-                description: 'Number of packs, or kg for loose items (e.g. 1, 2, or 0.5 for loose items)'
+                description: 'Requested quantity in the specified unit. Never convert units yourself.'
+              },
+              unit: {
+                type: 'string',
+                enum: ['pack', 'piece', 'kg', 'g', 'l', 'ml'],
+                description: 'Unit of the requested quantity (default: "pack")'
               }
             },
             required: ['product_id', 'quantity']
@@ -227,7 +237,12 @@ export const TOOL_DEFINITIONS = [
         },
         quantity: {
           type: 'number',
-          description: 'New quantity (0 to remove)'
+          description: 'New quantity in the specified unit (0 to remove)'
+        },
+        unit: {
+          type: 'string',
+          enum: ['pack', 'piece', 'kg', 'g', 'l', 'ml'],
+          description: 'Unit of the requested quantity (default: "pack")'
         }
       },
       required: ['product_id', 'quantity']
@@ -263,7 +278,12 @@ export const TOOL_DEFINITIONS = [
         },
         quantity: {
           type: 'number',
-          description: 'Quantity of the new replacement item (e.g. 1 or 2)'
+          description: 'Requested quantity of the new replacement item in the specified unit'
+        },
+        unit: {
+          type: 'string',
+          enum: ['pack', 'piece', 'kg', 'g', 'l', 'ml'],
+          description: 'Unit of the requested quantity (default: "pack")'
         },
         confirm_over_budget: {
           type: 'boolean',
@@ -602,12 +622,13 @@ export function executeTool(
           catalog,
           args.product_id,
           args.quantity,
-          args.confirm_over_budget === true
+          args.confirm_over_budget === true,
+          args.unit || 'pack'
         );
       }
 
       case 'update_quantity': {
-        return updateQuantity(state, catalog, args.product_id, args.quantity);
+        return updateQuantity(state, catalog, args.product_id, args.quantity, args.unit || 'pack');
       }
 
       case 'remove_from_cart': {
@@ -621,7 +642,8 @@ export function executeTool(
           args.old_product_id,
           args.new_product_id,
           args.quantity,
-          args.confirm_over_budget === true
+          args.confirm_over_budget === true,
+          args.unit || 'pack'
         );
       }
 

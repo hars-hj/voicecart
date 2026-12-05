@@ -1,4 +1,4 @@
-import { ShoppingState, ToolResult } from '../types';
+import { CatalogProduct, CartUnit, ShoppingState, ToolResult } from '../types';
 import { Catalog } from './catalog';
 import {
   getCartTotal,
@@ -7,6 +7,173 @@ import {
   checkBudgetGuard,
   handlePendingOrderRefresh
 } from './guards';
+
+interface ParsedPackMeasure {
+  kind: 'mass' | 'volume';
+  baseAmount: number; // grams for mass, ml for volume
+}
+
+function parsePackMeasure(packStr: string): ParsedPackMeasure | null {
+  const pack = (packStr || '').toLowerCase();
+
+  const mKg = pack.match(/(\d+(?:\.\d+)?)\s*kg/);
+  if (mKg) {
+    const val = parseFloat(mKg[1]);
+    if (val > 0) return { kind: 'mass', baseAmount: val * 1000 };
+  }
+
+  const mG = pack.match(/(\d+(?:\.\d+)?)\s*g\b/);
+  if (mG) {
+    const val = parseFloat(mG[1]);
+    if (val > 0) return { kind: 'mass', baseAmount: val };
+  }
+
+  const mL = pack.match(/(\d+(?:\.\d+)?)\s*l\b/);
+  if (mL) {
+    const val = parseFloat(mL[1]);
+    if (val > 0) return { kind: 'volume', baseAmount: val * 1000 };
+  }
+
+  const mMl = pack.match(/(\d+(?:\.\d+)?)\s*ml\b/);
+  if (mMl) {
+    const val = parseFloat(mMl[1]);
+    if (val > 0) return { kind: 'volume', baseAmount: val };
+  }
+
+  if (pack.includes('per kg') || pack.includes('loose')) {
+    return { kind: 'mass', baseAmount: 1000 };
+  }
+
+  return null;
+}
+
+function findAvailablePackVariants(catalog: Catalog, prod: CatalogProduct) {
+  const targetType = prod.taxonomy?.product_type;
+  const variants = catalog
+    .getAll()
+    .filter((p) => {
+      if (p.id === prod.id || !p.in_stock) return false;
+      if (targetType && p.taxonomy?.product_type) {
+        return p.taxonomy.product_type === targetType;
+      }
+      return p.subcategory === prod.subcategory;
+    })
+    .sort((a, b) => {
+      const aSameBrand = a.brand.toLowerCase() === prod.brand.toLowerCase() ? 0 : 1;
+      const bSameBrand = b.brand.toLowerCase() === prod.brand.toLowerCase() ? 0 : 1;
+      if (aSameBrand !== bSameBrand) return aSameBrand - bSameBrand;
+      return a.price_inr - b.price_inr;
+    })
+    .slice(0, 5)
+    .map((p) => ({
+      product_id: p.id,
+      name: p.name,
+      brand: p.brand,
+      pack: p.pack,
+      price_inr: p.price_inr
+    }));
+
+  return variants;
+}
+
+function buildConfirmedCartState(state: ShoppingState, catalog: Catalog) {
+  const total = getCartTotal(state.cart, catalog);
+  return {
+    cart: { ...state.cart },
+    cart_lines: getCartLines(state.cart, catalog),
+    cart_total_inr: total,
+    remaining_budget_inr: getRemainingBudget(state.budget, total)
+  };
+}
+
+function buildPackagingMismatchError(
+  state: ShoppingState,
+  catalog: Catalog,
+  prod: CatalogProduct,
+  requestedQuantity: number,
+  requestedUnit: CartUnit
+): ToolResult {
+  const variants = findAvailablePackVariants(catalog, prod);
+  return {
+    status: 'REJECTED',
+    error_code: 'PACKAGING_MISMATCH',
+    message: `Cannot fulfill ${requestedQuantity} ${requestedUnit} of '${prod.name}' (pack size: ${prod.pack}).`,
+    details: {
+      product_id: prod.id,
+      requested_quantity: requestedQuantity,
+      requested_unit: requestedUnit,
+      sku_pack_size: prod.pack,
+      available_variants: variants
+    },
+    confirmed_cart_state: buildConfirmedCartState(state, catalog)
+  };
+}
+
+type ResolvePackResult =
+  | { ok: true; packQty: number }
+  | { ok: false; error: ToolResult };
+
+function resolvePackQuantity(
+  state: ShoppingState,
+  catalog: Catalog,
+  prod: CatalogProduct,
+  qty: number,
+  unit: CartUnit = 'pack'
+): ResolvePackResult {
+  if (unit === 'pack' || unit === 'piece') {
+    if (!prod.fractional && !Number.isInteger(qty)) {
+      return {
+        ok: false,
+        error: {
+          status: 'error',
+          error_code: 'FRACTIONAL_PACK_NOT_ALLOWED',
+          message: `Product '${prod.name}' is sold by pack only; fractional quantities like ${qty} are not permitted.`,
+          details: {
+            product_id: prod.id,
+            requested_quantity: qty,
+            requested_unit: unit,
+            sku_pack_size: prod.pack
+          },
+          confirmed_cart_state: buildConfirmedCartState(state, catalog)
+        }
+      };
+    }
+    return { ok: true, packQty: qty };
+  }
+
+  const reqMeasure: { kind: 'mass' | 'volume'; baseAmount: number } =
+    unit === 'kg'
+      ? { kind: 'mass', baseAmount: qty * 1000 }
+      : unit === 'g'
+        ? { kind: 'mass', baseAmount: qty }
+        : unit === 'l'
+          ? { kind: 'volume', baseAmount: qty * 1000 }
+          : { kind: 'volume', baseAmount: qty };
+
+  const skuMeasure = parsePackMeasure(prod.pack);
+  if (!skuMeasure || skuMeasure.kind !== reqMeasure.kind) {
+    return {
+      ok: false,
+      error: buildPackagingMismatchError(state, catalog, prod, qty, unit)
+    };
+  }
+
+  if (prod.fractional) {
+    const loosePacks = reqMeasure.baseAmount / skuMeasure.baseAmount;
+    return { ok: true, packQty: Math.round(loosePacks * 1e6) / 1e6 };
+  }
+
+  const packs = reqMeasure.baseAmount / skuMeasure.baseAmount;
+  const rounded = Math.round(packs);
+  if (rounded < 1 || Math.abs(packs - rounded) > 1e-6) {
+    return {
+      ok: false,
+      error: buildPackagingMismatchError(state, catalog, prod, qty, unit)
+    };
+  }
+
+  return { ok: true, packQty: rounded };
+}
 
 export function resolveProductFromStateOrCatalog(
   state: ShoppingState,
@@ -50,12 +217,12 @@ export function addToCart(
   productId: string,
   rawQuantity: number | string,
   confirmOverBudget = false,
-  allowFractional = false
+  unit: CartUnit = 'pack'
 ): ToolResult {
   const pid = String(productId || '').trim();
-  const qty = parseFloat(String(rawQuantity));
+  const rawQty = parseFloat(String(rawQuantity));
 
-  if (isNaN(qty) || qty <= 0) {
+  if (isNaN(rawQty) || rawQty <= 0) {
     return {
       status: 'error',
       message: `Invalid quantity '${rawQuantity}'. Quantity must be greater than 0.`
@@ -78,13 +245,11 @@ export function addToCart(
     };
   }
 
-  // Fractional rule enforcement
-  if (!allowFractional && !prod.fractional && !Number.isInteger(qty)) {
-    return {
-      status: 'error',
-      message: `Product '${prod.name}' is sold by pack only; fractional quantities like ${qty} are not permitted.`
-    };
+  const resolved = resolvePackQuantity(state, catalog, prod, rawQty, unit);
+  if (!resolved.ok) {
+    return resolved.error;
   }
+  const qty = resolved.packQty;
 
   const itemCost = Math.round(prod.price_inr * qty * 100) / 100;
   const budgetCheck = checkBudgetGuard(state, itemCost, catalog, confirmOverBudget);
@@ -129,12 +294,13 @@ export function updateQuantity(
   state: ShoppingState,
   catalog: Catalog,
   productId: string,
-  rawQuantity: number | string
+  rawQuantity: number | string,
+  unit: CartUnit = 'pack'
 ): ToolResult {
   const pid = String(productId || '').trim();
-  const qty = parseFloat(String(rawQuantity));
+  const rawQty = parseFloat(String(rawQuantity));
 
-  if (isNaN(qty) || qty < 0) {
+  if (isNaN(rawQty) || rawQty < 0) {
     return {
       status: 'error',
       message: `Invalid quantity '${rawQuantity}'. Quantity cannot be negative.`
@@ -149,12 +315,13 @@ export function updateQuantity(
     };
   }
 
-  // Fractional check if qty > 0
-  if (qty > 0 && !prod.fractional && !Number.isInteger(qty)) {
-    return {
-      status: 'error',
-      message: `Product '${prod.name}' is sold by pack only; fractional quantities like ${qty} are not permitted.`
-    };
+  let qty = rawQty;
+  if (rawQty > 0) {
+    const resolved = resolvePackQuantity(state, catalog, prod, rawQty, unit);
+    if (!resolved.ok) {
+      return resolved.error;
+    }
+    qty = resolved.packQty;
   }
 
   if (qty === 0) {
@@ -243,13 +410,14 @@ export function replaceCartItem(
   oldProductId: string,
   newProductId: string,
   rawQuantity: number | string,
-  confirmOverBudget = false
+  confirmOverBudget = false,
+  unit: CartUnit = 'pack'
 ): ToolResult {
   const oldPid = String(oldProductId || '').trim();
   const newPid = String(newProductId || '').trim();
-  const newQty = parseFloat(String(rawQuantity));
+  const rawNewQty = parseFloat(String(rawQuantity));
 
-  if (isNaN(newQty) || newQty <= 0) {
+  if (isNaN(rawNewQty) || rawNewQty <= 0) {
     return {
       status: 'error',
       message: `Invalid quantity '${rawQuantity}'. Quantity must be greater than 0.`
@@ -290,13 +458,11 @@ export function replaceCartItem(
     };
   }
 
-  // Fractional check on new product
-  if (!newProd.fractional && !Number.isInteger(newQty)) {
-    return {
-      status: 'error',
-      message: `Product '${newProd.name}' is sold by pack only; fractional quantities like ${newQty} are not permitted.`
-    };
+  const resolved = resolvePackQuantity(state, catalog, newProd, rawNewQty, unit);
+  if (!resolved.ok) {
+    return resolved.error;
   }
+  const newQty = resolved.packQty;
 
   const oldQty = state.cart[actualOldId] || 0;
   const oldPrice = oldProd ? oldProd.price_inr : 0;
@@ -413,6 +579,7 @@ export function compareProducts(
 export interface BatchAddItemInput {
   product_id: string;
   quantity: number | string;
+  unit?: CartUnit;
 }
 
 /**
@@ -448,7 +615,7 @@ export function batchAddToCart(
       continue;
     }
 
-    const addRes = addToCart(state, catalog, prod.id, item.quantity, confirmOverBudget, false);
+    const addRes = addToCart(state, catalog, prod.id, item.quantity, confirmOverBudget, item.unit || 'pack');
     if (addRes.status === 'success') {
       itemResults.push({
         status: 'success',
@@ -459,6 +626,15 @@ export function batchAddToCart(
         price_inr: prod.price_inr,
         line_total_inr: addRes.line_total_inr
       });
+    } else if (addRes.status === 'REJECTED') {
+      itemResults.push({
+        status: 'REJECTED',
+        error_code: addRes.error_code,
+        product_id: prod.id,
+        name: prod.name,
+        message: addRes.message,
+        details: addRes.details
+      });
     } else {
       itemResults.push({
         status: 'error',
@@ -467,21 +643,24 @@ export function batchAddToCart(
         name: prod.name,
         message: addRes.message,
         ...(addRes.in_stock === false ? { in_stock: false } : {}),
-        ...(addRes.budget_violation ? { budget_violation: addRes.budget_violation } : {})
+        ...(addRes.budget_violation ? { budget_violation: addRes.budget_violation } : {}),
+        ...(addRes.error_code ? { error_code: addRes.error_code } : {})
       });
     }
   }
 
   const successCount = itemResults.filter((r) => r.status === 'success').length;
-  const total = getCartTotal(state.cart, catalog);
+  const rejectedCount = itemResults.filter((r) => r.status === 'REJECTED').length;
+  const confirmedState = buildConfirmedCartState(state, catalog);
 
   return {
-    status: successCount > 0 ? 'success' : 'error',
+    status: successCount > 0 ? 'success' : rejectedCount === itemResults.length ? 'REJECTED' : 'error',
     items_processed: itemResults,
     cart: state.cart,
-    cart_lines: getCartLines(state.cart, catalog),
-    cart_total_inr: total,
-    remaining_budget_inr: getRemainingBudget(state.budget, total),
+    cart_lines: confirmedState.cart_lines,
+    cart_total_inr: confirmedState.cart_total_inr,
+    remaining_budget_inr: confirmedState.remaining_budget_inr,
+    confirmed_cart_state: confirmedState,
     message: `Processed ${itemResults.length} items (${successCount} added).`
   };
 }

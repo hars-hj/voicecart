@@ -230,4 +230,109 @@ describe('Shopping Quantity Architecture & Pack Parsing (tests/unit/cartQuantity
       expect(state.cart['P014']).toBe(1);
     });
   });
+
+  describe('Deterministic Unit Conversion & PACKAGING_MISMATCH Enforcement', () => {
+    it('adds integer packs when unit is "pack"', () => {
+      const res = executeTool(
+        state,
+        'add_to_cart',
+        { product_id: 'P014', quantity: 2, unit: 'pack' },
+        catalog
+      );
+      expect(res.status).toBe('success');
+      expect(state.cart['P014']).toBe(2);
+    });
+
+    it('converts clean weight/volume requests into whole packs (2L on 1L SKU -> 2 packs)', () => {
+      // P014 is Heritage Full Cream Milk 1 L
+      const res = executeTool(
+        state,
+        'add_to_cart',
+        { product_id: 'P014', quantity: 2, unit: 'l' },
+        catalog
+      );
+      expect(res.status).toBe('success');
+      expect(state.cart['P014']).toBe(2);
+      expect(res.added_quantity).toBe(2);
+
+      // 1000 ml on 500 ml SKU (P013) -> 2 packs
+      const resMl = executeTool(
+        state,
+        'add_to_cart',
+        { product_id: 'P013', quantity: 1000, unit: 'ml' },
+        catalog
+      );
+      expect(resMl.status).toBe('success');
+      expect(state.cart['P013']).toBe(2);
+    });
+
+    it('rejects fractional pack counts (1.5 packs on a discrete SKU) without modifying cart', () => {
+      const res = executeTool(
+        state,
+        'add_to_cart',
+        { product_id: 'P014', quantity: 1.5, unit: 'pack' },
+        catalog
+      );
+      expect(res.status).toBe('error');
+      expect(res.error_code).toBe('FRACTIONAL_PACK_NOT_ALLOWED');
+      expect(res.message).toContain('fractional quantities like 1.5 are not permitted');
+      expect(state.cart['P014']).toBeUndefined();
+    });
+
+    it('returns PACKAGING_MISMATCH with available_variants and unchanged cart when weight/volume does not divide cleanly', () => {
+      // Seed cart with 1 pack of P001 so we verify confirmed_cart_state preserves existing cart
+      executeTool(state, 'add_to_cart', { product_id: 'P001', quantity: 1, unit: 'pack' }, catalog);
+
+      // Request 1.5L of P014 (1 L pack) -> cannot divide cleanly
+      const res = executeTool(
+        state,
+        'add_to_cart',
+        { product_id: 'P014', quantity: 1.5, unit: 'l' },
+        catalog
+      );
+
+      expect(res.status).toBe('REJECTED');
+      expect(res.error_code).toBe('PACKAGING_MISMATCH');
+      expect(res.details).toMatchObject({
+        product_id: 'P014',
+        requested_quantity: 1.5,
+        requested_unit: 'l',
+        sku_pack_size: '1 L packet'
+      });
+      expect(Array.isArray(res.details.available_variants)).toBe(true);
+      expect(res.details.available_variants.some((v: any) => v.product_id === 'P013')).toBe(true);
+      expect(res.confirmed_cart_state.cart).toEqual({ P001: 1 });
+      expect(state.cart['P014']).toBeUndefined();
+      expect(state.cart['P001']).toBe(1);
+    });
+
+    it('enforces PACKAGING_MISMATCH inside batch_add_to_cart per item while adding valid items', () => {
+      const res = executeTool(
+        state,
+        'batch_add_to_cart',
+        {
+          items: [
+            { product_id: 'P014', quantity: 1.5, unit: 'l' },
+            { product_id: 'P013', quantity: 1, unit: 'l' } // 1L on 500ml SKU -> 2 packs
+          ]
+        },
+        catalog
+      );
+
+      expect(res.status).toBe('success');
+      expect(res.items_processed[0]).toMatchObject({
+        status: 'REJECTED',
+        error_code: 'PACKAGING_MISMATCH',
+        product_id: 'P014'
+      });
+      expect(res.items_processed[1]).toMatchObject({
+        status: 'success',
+        product_id: 'P013',
+        added_quantity: 2
+      });
+      expect(state.cart['P014']).toBeUndefined();
+      expect(state.cart['P013']).toBe(2);
+      expect(res.confirmed_cart_state.cart).toEqual({ P013: 2 });
+    });
+  });
 });

@@ -104,8 +104,10 @@ export interface ShoppingState {
   last_cart_action?: CartActionPointer;
 }
 
+export type CartUnit = 'pack' | 'piece' | 'kg' | 'g' | 'l' | 'ml';
+
 export interface ToolResult {
-  status: 'success' | 'error';
+  status: 'success' | 'error' | 'REJECTED';
   message?: string;
   error_code?: string;
   guard_violation?: string;
