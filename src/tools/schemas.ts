@@ -10,34 +10,30 @@ const coerceNumber = z.union([z.number(), z.string().trim().min(1)]).transform((
   return n;
 });
 
+const SearchFilterFields = {
+  max_price: coerceNumber.optional(),
+  in_stock_only: z.boolean().optional(),
+  diet: z.enum(['veg', 'non_veg']).optional(),
+  category: z.string().trim().optional(),
+  department: z.enum(['grocery', 'personal_care', 'household', 'electronics', 'gifts']).optional(),
+  product_type: z.string().trim().optional(),
+  intended_use: z.string().trim().optional(),
+  brand: z.string().trim().optional()
+};
+
 const SearchProductsSchema = z
   .object({
     query: z.string().trim().min(1, 'query must be a non-empty search string'),
-    max_price: coerceNumber.optional(),
-    in_stock_only: z.boolean().optional(),
-    diet: z.enum(['veg', 'non_veg']).optional(),
-    category: z.string().trim().optional(),
-    department: z.enum(['grocery', 'personal_care', 'household', 'electronics', 'gifts']).optional(),
-    dept: z.enum(['grocery', 'personal_care', 'household', 'electronics', 'gifts']).optional(),
-    product_type: z.string().trim().optional(),
-    type: z.string().trim().optional(),
-    intended_use: z.string().trim().optional(),
-    use: z.string().trim().optional(),
-    brand_preference: z.string().trim().optional(),
-    brand: z.string().trim().optional()
+    ...SearchFilterFields
   })
   .passthrough();
 
 const RecommendComplementarySchema = z
   .object({
-    product_id: nonEmptyStr.optional(),
-    id: nonEmptyStr.optional(),
+    product_id: nonEmptyStr,
     limit: coerceNumber.optional()
   })
-  .passthrough()
-  .refine((d) => Boolean(d.product_id || d.id), {
-    message: 'product_id is required'
-  });
+  .passthrough();
 
 const CompareProductsSchema = z
   .object({
@@ -59,18 +55,7 @@ const AddToCartSchema = z
 const BatchSearchItemSchema = z
   .object({
     query: z.string().trim().min(1, 'query must be a non-empty search string'),
-    max_price: coerceNumber.optional(),
-    in_stock_only: z.boolean().optional(),
-    diet: z.enum(['veg', 'non_veg']).optional(),
-    category: z.string().trim().optional(),
-    department: z.enum(['grocery', 'personal_care', 'household', 'electronics', 'gifts']).optional(),
-    dept: z.enum(['grocery', 'personal_care', 'household', 'electronics', 'gifts']).optional(),
-    product_type: z.string().trim().optional(),
-    type: z.string().trim().optional(),
-    intended_use: z.string().trim().optional(),
-    use: z.string().trim().optional(),
-    brand_preference: z.string().trim().optional(),
-    brand: z.string().trim().optional()
+    ...SearchFilterFields
   })
   .passthrough();
 
@@ -115,44 +100,27 @@ const RemoveFromCartSchema = z
 
 const ReplaceCartItemSchema = z
   .object({
-    old_product_id: nonEmptyStr.optional(),
-    replace_product_id: nonEmptyStr.optional(),
-    old_id: nonEmptyStr.optional(),
-    new_product_id: nonEmptyStr.optional(),
-    product_id: nonEmptyStr.optional(),
-    new_id: nonEmptyStr.optional(),
+    old_product_id: nonEmptyStr,
+    new_product_id: nonEmptyStr,
     quantity: coerceNumber.refine((n) => n > 0, { message: 'quantity must be greater than 0' }),
     confirm_over_budget: z.boolean().optional()
   })
-  .passthrough()
-  .refine((d) => Boolean(d.old_product_id || d.replace_product_id || d.old_id), {
-    message: 'old_product_id is required'
-  })
-  .refine((d) => Boolean(d.new_product_id || d.product_id || d.new_id), {
-    message: 'new_product_id is required'
-  });
+  .passthrough();
 
 const EmptyArgsSchema = z.object({}).passthrough();
 
 const SetBudgetSchema = z
   .object({
-    amount_inr: coerceNumber.optional(),
-    budget_inr: coerceNumber.optional(),
-    budget: coerceNumber.optional()
+    amount_inr: coerceNumber.refine((n) => n > 0, {
+      message: 'amount_inr must be a number greater than 0'
+    })
   })
-  .passthrough()
-  .refine(
-    (d) => {
-      const val = d.amount_inr ?? d.budget_inr ?? d.budget;
-      return val !== undefined && val > 0;
-    },
-    { message: 'amount_inr must be a number greater than 0' }
-  );
+  .passthrough();
 
 const SavePreferenceSchema = z
   .object({
     key: nonEmptyStr,
-    value: z.union([z.string(), z.number(), z.boolean(), z.array(z.string())])
+    value: z.string()
   })
   .passthrough();
 
@@ -189,6 +157,77 @@ export type ToolValidationResult =
       issues?: string[];
     };
 
+const SEARCH_ALIAS_MAP: Record<string, string> = {
+  dept: 'department',
+  type: 'product_type',
+  use: 'intended_use',
+  brand_preference: 'brand'
+};
+
+const TOOL_ALIAS_MAPS: Record<string, Record<string, string>> = {
+  search_products: SEARCH_ALIAS_MAP,
+  recommend_complementary: {
+    id: 'product_id'
+  },
+  replace_cart_item: {
+    replace_product_id: 'old_product_id',
+    old_id: 'old_product_id',
+    product_id: 'new_product_id',
+    new_id: 'new_product_id'
+  },
+  set_budget: {
+    budget_inr: 'amount_inr',
+    budget: 'amount_inr'
+  }
+};
+
+function remapObjectAliases(
+  toolName: string,
+  obj: Record<string, any>,
+  aliasMap: Record<string, string>
+): Record<string, any> {
+  const out: Record<string, any> = { ...obj };
+  for (const [alias, canonical] of Object.entries(aliasMap)) {
+    if (out[alias] !== undefined) {
+      console.warn(`[ToolSchema] Normalized alias '${alias}' -> '${canonical}' for tool '${toolName}'.`);
+      if (out[canonical] === undefined) {
+        out[canonical] = out[alias];
+      }
+      delete out[alias];
+    }
+  }
+  return out;
+}
+
+/**
+ * Pre-validation middleware normalization: remaps legacy parameter aliases
+ * to canonical names and logs a warning before strict schema validation.
+ */
+export function normalizeToolAliases(
+  toolName: string,
+  rawArgs: Record<string, any> | undefined
+): Record<string, any> {
+  if (!rawArgs || typeof rawArgs !== 'object') {
+    return {};
+  }
+
+  if (toolName === 'batch_search_products' && Array.isArray(rawArgs.items)) {
+    return {
+      ...rawArgs,
+      items: rawArgs.items.map((item) =>
+        item && typeof item === 'object' ? remapObjectAliases(toolName, item, SEARCH_ALIAS_MAP) : item
+      )
+    };
+  }
+
+  const aliasMap = TOOL_ALIAS_MAPS[toolName];
+  if (!aliasMap) {
+    return rawArgs;
+  }
+
+  return remapObjectAliases(toolName, rawArgs, aliasMap);
+}
+
 export function validateToolArgs(
   toolName: string,
   rawArgs: Record<string, any> | undefined
@@ -210,7 +249,8 @@ export function validateToolArgs(
     };
   }
 
-  const parsed = schema.safeParse(rawArgs ?? {});
+  const normalizedArgs = normalizeToolAliases(toolName, rawArgs);
+  const parsed = schema.safeParse(normalizedArgs);
   if (!parsed.success) {
     const issues = parsed.error.issues.map((iss) => {
       const pathStr = iss.path.length > 0 ? `${iss.path.join('.')}: ` : '';

@@ -57,6 +57,10 @@ export const TOOL_DEFINITIONS = [
         intended_use: {
           type: 'string',
           description: 'Optional intended use filter (e.g. food_consumption, hair_cleaning, body_cleansing)'
+        },
+        brand: {
+          type: 'string',
+          description: 'Optional brand filter (e.g. Amul, Heritage, Aashirvaad)'
         }
       },
       required: ['query']
@@ -164,6 +168,10 @@ export const TOOL_DEFINITIONS = [
               intended_use: {
                 type: 'string',
                 description: 'Optional intended use filter'
+              },
+              brand: {
+                type: 'string',
+                description: 'Optional brand filter'
               }
             },
             required: ['query']
@@ -356,10 +364,10 @@ function extractSearchOptions(item: Record<string, any>) {
     in_stock_only: item?.in_stock_only === true,
     diet: item?.diet,
     category: item?.category,
-    department: item?.department || item?.dept,
-    product_type: item?.product_type || item?.type,
-    intended_use: item?.intended_use || item?.use,
-    brand_preference: item?.brand_preference || item?.brand,
+    department: item?.department,
+    product_type: item?.product_type,
+    intended_use: item?.intended_use,
+    brand_preference: item?.brand,
     limit: 5
   };
 }
@@ -427,28 +435,7 @@ export async function executeToolAsync(
   try {
     if (name === 'search_products') {
       const query = String(args.query || '');
-      let maxPrice: number | undefined = undefined;
-      if (args.max_price !== undefined && args.max_price !== null) {
-        const num = parseFloat(String(args.max_price));
-        if (!isNaN(num)) maxPrice = num;
-      }
-
-      const dept = args.department || args.dept;
-      const prodType = args.product_type || args.type;
-      const use = args.intended_use || args.use;
-      const brandPref = args.brand_preference || args.brand;
-
-      const res = await catalog.searchAsync(query, {
-        max_price: maxPrice,
-        in_stock_only: args.in_stock_only === true,
-        diet: args.diet,
-        category: args.category,
-        department: dept,
-        product_type: prodType,
-        intended_use: use,
-        brand_preference: brandPref,
-        limit: 5
-      });
+      const res = await catalog.searchAsync(query, extractSearchOptions(args));
 
       state.last_shown = res.products.map((p, idx) => ({
         rank: idx + 1,
@@ -527,28 +514,7 @@ export function executeTool(
     switch (name) {
       case 'search_products': {
         const query = String(args.query || '');
-        let maxPrice: number | undefined = undefined;
-        if (args.max_price !== undefined && args.max_price !== null) {
-          const num = parseFloat(String(args.max_price));
-          if (!isNaN(num)) maxPrice = num;
-        }
-
-        const dept = args.department || args.dept;
-        const prodType = args.product_type || args.type;
-        const use = args.intended_use || args.use;
-        const brandPref = args.brand_preference || args.brand;
-
-        const res = catalog.search(query, {
-          max_price: maxPrice,
-          in_stock_only: args.in_stock_only === true,
-          diet: args.diet,
-          category: args.category,
-          department: dept,
-          product_type: prodType,
-          intended_use: use,
-          brand_preference: brandPref,
-          limit: 5
-        });
+        const res = catalog.search(query, extractSearchOptions(args));
 
         // Record results in state.last_shown (rank 1..n)
         state.last_shown = res.products.map((p, idx) => ({
@@ -584,7 +550,7 @@ export function executeTool(
       }
 
       case 'recommend_complementary': {
-        const pid = String(args.product_id || args.id || '').trim();
+        const pid = String(args.product_id || '').trim();
         let limit = 3;
         if (args.limit) {
           const parsed = parseInt(String(args.limit), 10);
@@ -649,13 +615,11 @@ export function executeTool(
       }
 
       case 'replace_cart_item': {
-        const oldPid = args.old_product_id || args.replace_product_id || args.old_id;
-        const newPid = args.new_product_id || args.product_id || args.new_id;
         return replaceCartItem(
           state,
           catalog,
-          oldPid,
-          newPid,
+          args.old_product_id,
+          args.new_product_id,
           args.quantity,
           args.confirm_over_budget === true
         );
@@ -666,7 +630,7 @@ export function executeTool(
       }
 
       case 'set_budget': {
-        const rawAmount = args.amount_inr !== undefined ? args.amount_inr : (args.budget_inr !== undefined ? args.budget_inr : args.budget);
+        const rawAmount = args.amount_inr;
         const amount = parseFloat(String(rawAmount ?? ''));
         if (isNaN(amount) || amount <= 0) {
           return {

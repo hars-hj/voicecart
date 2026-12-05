@@ -1,5 +1,7 @@
-import { describe, it, expect } from 'vitest';
-import { validateToolArgs } from '../../src/tools/schemas';
+import { describe, it, expect, vi } from 'vitest';
+import { z } from 'zod';
+import { validateToolArgs, TOOL_ARG_SCHEMAS } from '../../src/tools/schemas';
+import { TOOL_DEFINITIONS } from '../../src/tools/registry';
 import { runToolLoop } from '../../src/core/llmLoop';
 import { MockLLMAdapter } from '../../src/adapters/llm/mock';
 import { ResilientLLMAdapter } from '../../src/adapters/llm/resilience';
@@ -126,5 +128,118 @@ describe('Tool Schemas, Self-Correction & Rank Resolution', () => {
 
     expect(calls).toBe(2);
     expect(events.join('')).toBe('Recovered cleanly.');
+  });
+
+  it('exposes no alias keys in LLM-facing TOOL_DEFINITIONS', () => {
+    const forbiddenAliasesByTool: Record<string, string[]> = {
+      search_products: ['dept', 'type', 'use', 'brand_preference'],
+      batch_search_products: ['dept', 'type', 'use', 'brand_preference'],
+      recommend_complementary: ['id'],
+      replace_cart_item: ['replace_product_id', 'old_id', 'product_id', 'new_id'],
+      set_budget: ['budget_inr', 'budget']
+    };
+
+    for (const def of TOOL_DEFINITIONS) {
+      const props = (def.parameters as any)?.properties || {};
+      const itemProps = props.items?.items?.properties || {};
+      const forbidden = forbiddenAliasesByTool[def.name] || [];
+
+      for (const alias of forbidden) {
+        expect(props[alias]).toBeUndefined();
+        expect(itemProps[alias]).toBeUndefined();
+      }
+    }
+  });
+
+  it('maintains 1:1 parity between TOOL_DEFINITIONS and TOOL_ARG_SCHEMAS, including save_preference.value as string', () => {
+    const defNames = TOOL_DEFINITIONS.map((t) => t.name).sort();
+    const schemaNames = Object.keys(TOOL_ARG_SCHEMAS).sort();
+    expect(defNames).toEqual(schemaNames);
+
+    for (const def of TOOL_DEFINITIONS) {
+      const zodSchema = TOOL_ARG_SCHEMAS[def.name] as z.ZodObject<any>;
+      const defProps = Object.keys((def.parameters as any)?.properties || {}).sort();
+      const zodProps = Object.keys(zodSchema.shape).sort();
+      expect(zodProps).toEqual(defProps);
+
+      if (def.name === 'batch_search_products' || def.name === 'batch_add_to_cart') {
+        const defItemProps = Object.keys((def.parameters as any).properties.items.items.properties).sort();
+        const zodArray = zodSchema.shape.items as z.ZodArray<z.ZodObject<any>>;
+        const zodItemProps = Object.keys(zodArray.element.shape).sort();
+        expect(zodItemProps).toEqual(defItemProps);
+      }
+    }
+
+    const savePrefDef = TOOL_DEFINITIONS.find((t) => t.name === 'save_preference')!;
+    expect((savePrefDef.parameters as any).properties.value.type).toBe('string');
+
+    expect(validateToolArgs('save_preference', { key: 'diet', value: 'veg' }).ok).toBe(true);
+    expect(validateToolArgs('save_preference', { key: 'diet', value: 123 as any }).ok).toBe(false);
+    expect(validateToolArgs('save_preference', { key: 'diet', value: true as any }).ok).toBe(false);
+    expect(validateToolArgs('save_preference', { key: 'diet', value: ['veg'] as any }).ok).toBe(false);
+  });
+
+  it('normalizes legacy aliases in pre-validation middleware with a warning log', () => {
+    const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
+
+    try {
+      const searchRes = validateToolArgs('search_products', {
+        query: 'milk',
+        dept: 'grocery',
+        type: 'dairy_milk',
+        use: 'food_consumption',
+        brand_preference: 'Amul'
+      });
+      expect(searchRes.ok).toBe(true);
+      if (searchRes.ok) {
+        expect(searchRes.args.department).toBe('grocery');
+        expect(searchRes.args.product_type).toBe('dairy_milk');
+        expect(searchRes.args.intended_use).toBe('food_consumption');
+        expect(searchRes.args.brand).toBe('Amul');
+        expect(searchRes.args.dept).toBeUndefined();
+        expect(searchRes.args.brand_preference).toBeUndefined();
+      }
+
+      const batchSearchRes = validateToolArgs('batch_search_products', {
+        items: [{ query: 'milk', dept: 'grocery', brand_preference: 'Heritage' }]
+      });
+      expect(batchSearchRes.ok).toBe(true);
+      if (batchSearchRes.ok) {
+        expect(batchSearchRes.args.items[0].department).toBe('grocery');
+        expect(batchSearchRes.args.items[0].brand).toBe('Heritage');
+        expect(batchSearchRes.args.items[0].dept).toBeUndefined();
+      }
+
+      const recRes = validateToolArgs('recommend_complementary', { id: 'P013' });
+      expect(recRes.ok).toBe(true);
+      if (recRes.ok) {
+        expect(recRes.args.product_id).toBe('P013');
+        expect(recRes.args.id).toBeUndefined();
+      }
+
+      const replaceRes = validateToolArgs('replace_cart_item', {
+        old_id: 'P001',
+        new_id: 'P002',
+        quantity: 1
+      });
+      expect(replaceRes.ok).toBe(true);
+      if (replaceRes.ok) {
+        expect(replaceRes.args.old_product_id).toBe('P001');
+        expect(replaceRes.args.new_product_id).toBe('P002');
+        expect(replaceRes.args.old_id).toBeUndefined();
+        expect(replaceRes.args.new_id).toBeUndefined();
+      }
+
+      const budgetRes = validateToolArgs('set_budget', { budget_inr: 500 });
+      expect(budgetRes.ok).toBe(true);
+      if (budgetRes.ok) {
+        expect(budgetRes.args.amount_inr).toBe(500);
+        expect(budgetRes.args.budget_inr).toBeUndefined();
+      }
+
+      expect(warnSpy).toHaveBeenCalled();
+    } finally {
+      warnSpy.mockRestore();
+    }
   });
 });
