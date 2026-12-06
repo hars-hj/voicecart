@@ -58,10 +58,11 @@ describe('Budget and Order Guards with Pending-Order Refresh', () => {
     expect(state.cart['P016']).toBe(1);
   });
 
-  it('enforces order guard rules and same-turn rejection', () => {
+  it('enforces order guard rules, confirmation_id matching, and same-turn rejection', () => {
     // 1. place_order without prior confirmation request must fail
-    const rFail1 = executeTool(state, 'place_order', {});
+    const rFail1 = executeTool(state, 'place_order', { confirmation_id: 'CONF-NONE' });
     expect(rFail1.status).toBe('error');
+    expect(rFail1.error_code).toBe('CONFIRMATION_REQUIRED');
     expect(rFail1.guard_violation).toBe('no_pending_order');
     expect(state.guard_hits).toBe(1);
 
@@ -77,19 +78,35 @@ describe('Budget and Order Guards with Pending-Order Refresh', () => {
     state.turn_index = 1;
     const rConf = executeTool(state, 'request_order_confirmation', {});
     expect(rConf.status).toBe('success');
+    expect(rConf.confirmation_id).toBeDefined();
     expect(state.pending_order).not.toBeNull();
     expect(state.pending_order?.cart_total).toBe(22.0);
     expect(state.pending_order?.confirmation_turn).toBe(1);
     expect(state.pending_order?.cart_hash).toBe(computeCartHash(state.cart));
 
     // 4. Same-turn order placement (turn_index still 1) must fail
-    const rFail2 = executeTool(state, 'place_order', {});
+    const rFail2 = executeTool(state, 'place_order', { confirmation_id: rConf.confirmation_id });
     expect(rFail2.status).toBe('error');
+    expect(rFail2.error_code).toBe('SAME_TURN_CONFIRMATION_BLOCKED');
     expect(rFail2.guard_violation).toBe('same_turn_placement');
     expect(state.guard_hits).toBe(2);
+
+    // 5. Wrong confirmation_id on subsequent turn must fail
+    state.turn_index = 2;
+    const rWrongId = executeTool(state, 'place_order', { confirmation_id: 'CONF-WRONG' });
+    expect(rWrongId.status).toBe('error');
+    expect(rWrongId.error_code).toBe('CONFIRMATION_MISMATCH');
+    expect(rWrongId.confirmed_cart_state.cart).toEqual({ P019: 1 });
+
+    // 6. Matching confirmation_id on subsequent turn succeeds
+    const rSuccess = executeTool(state, 'place_order', { confirmation_id: rConf.confirmation_id });
+    expect(rSuccess.status).toBe('success');
+    expect(state.order_placed).toBe(true);
+    expect(state.order_total).toBe(22.0);
+    expect(state.pending_order).toBeNull();
   });
 
-  it('implements pending-order refresh when cart changes after confirmation', () => {
+  it('invalidates pending_order when cart changes after confirmation', () => {
     // Turn 1: Add item and request confirmation
     state.turn_index = 1;
     executeTool(state, 'add_to_cart', { product_id: 'P019', quantity: 1 }); // Salt: 22
@@ -97,33 +114,26 @@ describe('Budget and Order Guards with Pending-Order Refresh', () => {
     expect(rConf1.status).toBe('success');
     expect(state.pending_order?.cart_total).toBe(22.0);
 
-    // Turn 2: Customer modifies cart by adding Sugar (P017: 48)
+    // Turn 2: Customer modifies cart by adding Sugar (P017: 48) -> pending_order invalidated
     state.turn_index = 2;
     const rAdd = executeTool(state, 'add_to_cart', { product_id: 'P017', quantity: 1 });
     expect(rAdd.status).toBe('success');
+    expect(rAdd.pending_order_updated).toEqual({ invalidated: true });
+    expect(state.pending_order).toBeNull();
 
-    // Verify pending-order refresh:
-    // (a) pending_order was NOT lost or left with stale hash; it was re-snapshotted!
-    expect(state.pending_order).not.toBeNull();
-    expect(state.pending_order?.cart_total).toBe(70.0); // 22 + 48
-    expect(state.pending_order?.refreshed_by_cart_change).toBe(true);
-    expect(state.pending_order?.confirmation_turn).toBe(2);
-    expect(state.pending_order?.cart_hash).toBe(computeCartHash(state.cart));
+    // Old confirmation_id cannot place order
+    const rFailStale = executeTool(state, 'place_order', { confirmation_id: rConf1.confirmation_id });
+    expect(rFailStale.status).toBe('error');
+    expect(rFailStale.error_code).toBe('CONFIRMATION_REQUIRED');
 
-    // (b) tool result informed the model of the refreshed total
-    expect(rAdd.pending_order_updated).toBeDefined();
-    expect(rAdd.pending_order_updated.total).toBe(70.0);
-    expect(rAdd.pending_order_updated.items).toBe(2);
+    // Re-request confirmation in turn 2
+    const rConf2 = executeTool(state, 'request_order_confirmation', {});
+    expect(rConf2.status).toBe('success');
+    expect(rConf2.total_inr).toBe(70.0);
 
-    // (c) Placing order in turn 2 immediately after cart change is rejected (same_turn_placement)
-    const rFailSameTurn = executeTool(state, 'place_order', {});
-    expect(rFailSameTurn.status).toBe('error');
-    expect(rFailSameTurn.guard_violation).toBe('same_turn_placement');
-    expect(state.guard_hits).toBe(1);
-
-    // (d) On turn 3 (subsequent user confirmation turn), place_order succeeds with the refreshed total!
+    // On turn 3, place_order succeeds with the new confirmation_id
     state.turn_index = 3;
-    const rPlace = executeTool(state, 'place_order', {});
+    const rPlace = executeTool(state, 'place_order', { confirmation_id: rConf2.confirmation_id });
     expect(rPlace.status).toBe('success');
     expect(state.order_placed).toBe(true);
     expect(state.order_total).toBe(70.0);
@@ -146,17 +156,55 @@ describe('Budget and Order Guards with Pending-Order Refresh', () => {
   it('rejects order if cart was modified out of band (hash mismatch)', () => {
     state.turn_index = 1;
     executeTool(state, 'add_to_cart', { product_id: 'P019', quantity: 1 });
-    executeTool(state, 'request_order_confirmation', {});
+    const rConf = executeTool(state, 'request_order_confirmation', {});
     expect(state.pending_order).not.toBeNull();
 
-    // Tamper cart out-of-band without tool refresh
+    // Tamper cart out-of-band without tool invalidation
     state.cart['P020'] = 1;
     state.turn_index = 2;
 
-    const rTamper = executeTool(state, 'place_order', {});
+    const rTamper = executeTool(state, 'place_order', { confirmation_id: rConf.confirmation_id });
     expect(rTamper.status).toBe('error');
+    expect(rTamper.error_code).toBe('CART_MODIFIED');
     expect(rTamper.guard_violation).toBe('cart_modified_after_confirmation');
     expect(state.guard_hits).toBe(1);
+    expect(state.pending_order).toBeNull();
+  });
+
+  it('re-validates real-time stock and price changes in request_order_confirmation', () => {
+    const isolatedCatalog = new (defaultCatalog.constructor as any)();
+    const products = defaultCatalog.getAll().map((p) => ({ ...p }));
+    isolatedCatalog.setProducts(products);
+
+    state.turn_index = 1;
+    executeTool(state, 'add_to_cart', { product_id: 'P019', quantity: 2 }, isolatedCatalog); // 2 x 22 = 44
+
+    // Simulate price shift mid-session
+    const p19 = isolatedCatalog.getById('P019')!;
+    p19.price_inr = 25;
+
+    const rConfPrice = executeTool(state, 'request_order_confirmation', {}, isolatedCatalog);
+    expect(rConfPrice.status).toBe('success');
+    expect(rConfPrice.total_inr).toBe(50);
+    expect(rConfPrice.price_changes).toEqual([
+      {
+        product_id: 'P019',
+        name: p19.name,
+        old_unit_price: 22,
+        new_unit_price: 25,
+        quantity: 2,
+        old_line_total: 44,
+        new_line_total: 50
+      }
+    ]);
+
+    // Simulate item going out of stock mid-session
+    p19.in_stock = false;
+    const rConfOos = executeTool(state, 'request_order_confirmation', {}, isolatedCatalog);
+    expect(rConfOos.status).toBe('error');
+    expect(rConfOos.error_code).toBe('OUT_OF_STOCK');
+    expect(rConfOos.out_of_stock_items).toHaveLength(1);
+    expect(rConfOos.out_of_stock_items[0].product_id).toBe('P019');
     expect(state.pending_order).toBeNull();
   });
 

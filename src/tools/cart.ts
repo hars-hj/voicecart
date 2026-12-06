@@ -76,7 +76,7 @@ function findAvailablePackVariants(catalog: Catalog, prod: CatalogProduct) {
   return variants;
 }
 
-function buildConfirmedCartState(state: ShoppingState, catalog: Catalog) {
+export function buildConfirmedCartState(state: ShoppingState, catalog: Catalog) {
   const total = getCartTotal(state.cart, catalog);
   return {
     cart: { ...state.cart },
@@ -263,6 +263,8 @@ export function addToCart(
 
   // Update cart
   state.cart[prod.id] = Math.round(((state.cart[prod.id] || 0) + qty) * 1e6) / 1e6;
+  state.cart_unit_prices = state.cart_unit_prices || {};
+  state.cart_unit_prices[prod.id] = prod.price_inr;
   state.last_cart_action = {
     action: 'add',
     product_id: prod.id,
@@ -326,6 +328,8 @@ export function updateQuantity(
   const qty = resolved.packQty;
 
   state.cart[prod.id] = Math.round(qty * 1e6) / 1e6;
+  state.cart_unit_prices = state.cart_unit_prices || {};
+  state.cart_unit_prices[prod.id] = prod.price_inr;
   state.last_cart_action = {
     action: 'update',
     product_id: prod.id,
@@ -375,6 +379,9 @@ export function removeFromCart(
   }
 
   delete state.cart[pid];
+  if (state.cart_unit_prices) {
+    delete state.cart_unit_prices[pid];
+  }
   state.last_cart_action = {
     action: 'remove',
     product_id: pid,
@@ -472,7 +479,12 @@ export function replaceCartItem(
 
   // Atomic swap: remove old item, add new item
   delete state.cart[actualOldId];
+  if (state.cart_unit_prices) {
+    delete state.cart_unit_prices[actualOldId];
+  }
   state.cart[newProd.id] = Math.round(newQty * 1e6) / 1e6;
+  state.cart_unit_prices = state.cart_unit_prices || {};
+  state.cart_unit_prices[newProd.id] = newProd.price_inr;
 
   state.last_cart_action = {
     action: 'replace',
@@ -748,6 +760,7 @@ export function clearCart(
   }
 
   state.cart = {};
+  state.cart_unit_prices = {};
   state.pending_order = null;
   state.confirmation_turn_index = null;
   state.last_cart_action = {

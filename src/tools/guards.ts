@@ -125,60 +125,71 @@ export function checkBudgetGuard(
 }
 
 /**
- * Handles pending-order refresh when cart changes (Section 11.3).
- * If pending_order exists and cart is not empty, re-snapshots it.
- * If cart is empty, clears pending_order.
+ * Invalidates pending_order whenever the cart changes so stale confirmations
+ * can never be used after a cart mutation.
  */
 export function handlePendingOrderRefresh(
   state: ShoppingState,
-  catalog: Catalog
-): { total: number; items: number } | null {
+  _catalog?: Catalog
+): { invalidated: boolean } | null {
   if (!state.pending_order) {
     return null;
   }
 
-  const activeKeys = Object.keys(state.cart).filter((k) => state.cart[k] > 0);
-  if (activeKeys.length === 0) {
-    state.pending_order = null;
-    state.confirmation_turn_index = null;
-    return null;
+  state.pending_order = null;
+  state.confirmation_turn_index = null;
+  return { invalidated: true };
+}
+
+function buildGuardCartState(state: ShoppingState, catalog?: Catalog) {
+  if (!catalog) {
+    return { cart: { ...state.cart } };
   }
-
-  const newTotal = getCartTotal(state.cart, catalog);
-  const newHash = computeCartHash(state.cart);
-
-  state.pending_order = {
-    cart_hash: newHash,
-    cart_total: newTotal,
-    confirmation_turn: state.turn_index,
-    refreshed_by_cart_change: true,
-    items_count: activeKeys.length
-  };
-  state.confirmation_turn_index = state.turn_index;
-
+  const total = getCartTotal(state.cart, catalog);
   return {
-    total: newTotal,
-    items: activeKeys.length
+    cart: { ...state.cart },
+    cart_lines: getCartLines(state.cart, catalog),
+    cart_total_inr: total,
+    remaining_budget_inr: getRemainingBudget(state.budget, total)
   };
 }
 
 /**
- * Enforces order guard rules for place_order in server code (Section 11.3).
+ * Enforces order guard rules for place_order in server code.
  */
 export function checkOrderGuard(
-  state: ShoppingState
-): { allowed: boolean; violation?: string; message?: string } {
+  state: ShoppingState,
+  confirmationId?: string,
+  catalog?: Catalog
+): { allowed: boolean; error_code?: string; guard_violation?: string; message?: string; confirmed_cart_state?: any } {
+  const confirmedState = buildGuardCartState(state, catalog);
+
   // 1. Pending order exists
   if (!state.pending_order) {
     state.guard_hits = (state.guard_hits || 0) + 1;
     return {
       allowed: false,
-      violation: 'no_pending_order',
-      message: 'Cannot place order: No pending order exists. You must first call request_order_confirmation and get user confirmation.'
+      error_code: 'CONFIRMATION_REQUIRED',
+      guard_violation: 'no_pending_order',
+      message: 'Cannot place order: No pending order exists. You must first call request_order_confirmation and get user confirmation.',
+      confirmed_cart_state: confirmedState
     };
   }
 
-  // 2. Cart hash matches
+  // 2. Provided confirmation_id matches pending_order.confirmation_id
+  const providedId = typeof confirmationId === 'string' ? confirmationId.trim() : '';
+  if (!providedId || providedId !== state.pending_order.confirmation_id) {
+    state.guard_hits = (state.guard_hits || 0) + 1;
+    return {
+      allowed: false,
+      error_code: 'CONFIRMATION_MISMATCH',
+      guard_violation: 'confirmation_mismatch',
+      message: `Cannot place order: confirmation_id '${providedId}' does not match the pending order confirmation.`,
+      confirmed_cart_state: confirmedState
+    };
+  }
+
+  // 3. Cart hash matches
   const currentHash = computeCartHash(state.cart);
   if (currentHash !== state.pending_order.cart_hash) {
     state.guard_hits = (state.guard_hits || 0) + 1;
@@ -186,19 +197,23 @@ export function checkOrderGuard(
     state.confirmation_turn_index = null;
     return {
       allowed: false,
-      violation: 'cart_modified_after_confirmation',
-      message: 'Cannot place order: Cart was modified after confirmation was requested. Please request confirmation again.'
+      error_code: 'CART_MODIFIED',
+      guard_violation: 'cart_modified_after_confirmation',
+      message: 'Cannot place order: Cart was modified after confirmation was requested. Please request confirmation again.',
+      confirmed_cart_state: confirmedState
     };
   }
 
-  // 3. At least one new user turn has arrived since confirmation_turn
+  // 4. At least one new user turn has arrived since confirmation_turn
   const confTurn = state.confirmation_turn_index ?? state.pending_order.confirmation_turn;
   if (confTurn === null || confTurn === undefined || state.turn_index <= confTurn) {
     state.guard_hits = (state.guard_hits || 0) + 1;
     return {
       allowed: false,
-      violation: 'same_turn_placement',
-      message: 'Cannot place order in the same turn that confirmation was requested. The customer must confirm in a later message.'
+      error_code: 'SAME_TURN_CONFIRMATION_BLOCKED',
+      guard_violation: 'same_turn_placement',
+      message: 'Cannot place order in the same turn that confirmation was requested. The customer must confirm in a later message.',
+      confirmed_cart_state: confirmedState
     };
   }
 

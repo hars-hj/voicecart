@@ -161,18 +161,16 @@ describe('Shopping Quantity Architecture & Pack Parsing (tests/unit/cartQuantity
       expect(state.cart['P005']).toBe(1);
     });
 
-    it('refreshes pending order when substitution occurs', () => {
+    it('invalidates pending order when substitution occurs', () => {
       addToCart(state, catalog, 'P013', 1);
       executeTool(state, 'request_order_confirmation', {}, catalog);
       expect(state.pending_order).not.toBeNull();
-      const origHash = state.pending_order?.cart_hash;
 
-      // Replace P013 with P014
+      // Replace P013 with P014 -> pending_order must be invalidated
       const res = replaceCartItem(state, catalog, 'P013', 'P014', 1);
       expect(res.status).toBe('success');
-      expect(res.pending_order_updated).toMatchObject({ total: 68, items: 1 });
-      expect(state.pending_order?.cart_hash).not.toBe(origHash);
-      expect(state.pending_order?.refreshed_by_cart_change).toBe(true);
+      expect(res.pending_order_updated).toMatchObject({ invalidated: true });
+      expect(state.pending_order).toBeNull();
     });
   });
 

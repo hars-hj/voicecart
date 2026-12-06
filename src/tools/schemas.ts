@@ -205,6 +205,12 @@ const RemovePreferenceSchema = z
 
 const ClearInstructionsSchema = EmptyArgsSchema;
 
+const PlaceOrderSchema = z
+  .object({
+    confirmation_id: nonEmptyStr
+  })
+  .passthrough();
+
 const SaveInstructionSchema = z
   .object({
     text: nonEmptyStr
@@ -231,7 +237,7 @@ export const TOOL_ARG_SCHEMAS: Record<string, z.ZodTypeAny> = {
   save_instruction: SaveInstructionSchema,
   clear_instructions: ClearInstructionsSchema,
   request_order_confirmation: EmptyArgsSchema,
-  place_order: EmptyArgsSchema
+  place_order: PlaceOrderSchema
 };
 
 export type ToolValidationResult =

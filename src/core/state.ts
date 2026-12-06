@@ -8,6 +8,7 @@ import { getCartTotal, getCartLines, getRemainingBudget, computeCartHash } from 
 export function createInitialState(): ShoppingState {
   return {
     cart: {},
+    cart_unit_prices: {},
     budget: null,
     preferences: {},
     instructions: [],
@@ -60,6 +61,16 @@ export function recomputeState(
     }
   }
   base.cart = cleanCart;
+  const cleanUnitPrices: Record<string, number> = {};
+  if (rawState.cart_unit_prices && typeof rawState.cart_unit_prices === 'object') {
+    for (const pid of Object.keys(cleanCart)) {
+      const pVal = rawState.cart_unit_prices[pid];
+      if (typeof pVal === 'number' && Number.isFinite(pVal) && pVal >= 0) {
+        cleanUnitPrices[pid] = pVal;
+      }
+    }
+  }
+  base.cart_unit_prices = cleanUnitPrices;
 
   // 2. Budget
   if (typeof rawState.budget === 'number' && rawState.budget > 0) {
@@ -109,6 +120,10 @@ export function recomputeState(
     const canonicalHash = computeCartHash(cleanCart);
     const canonicalTotal = getCartTotal(cleanCart, catalog);
     base.pending_order = {
+      confirmation_id:
+        typeof rawState.pending_order.confirmation_id === 'string' && rawState.pending_order.confirmation_id
+          ? rawState.pending_order.confirmation_id
+          : `CONF-${canonicalHash.slice(0, 8).toUpperCase()}`,
       cart_hash: canonicalHash,
       cart_total: canonicalTotal,
       confirmation_turn: typeof rawState.pending_order.confirmation_turn === 'number'

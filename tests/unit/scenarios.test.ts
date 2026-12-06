@@ -165,12 +165,13 @@ describe('Milestone 6 Scenario Integration Suite (tests/unit/scenarios.test.ts)'
 
     // Turn 3: User changes mind mid-confirmation
     // Switches P001 (5kg, 295) to P002 (10kg, 585) -> new total 585 + 47 = 632
-    // Must refresh pending_order and NOT place order
+    // Cart mutation invalidates pending_order; model requests fresh confirmation
     const mock3 = new MockLLMAdapter([
       {
         toolCalls: [
           { id: 'c2', name: 'remove_from_cart', args: { product_id: 'P001' } },
-          { id: 'c3', name: 'add_to_cart', args: { product_id: 'P002', quantity: 1 } }
+          { id: 'c3', name: 'add_to_cart', args: { product_id: 'P002', quantity: 1 } },
+          { id: 'c3b', name: 'request_order_confirmation', args: {} }
         ]
       },
       {
@@ -184,12 +185,12 @@ describe('Milestone 6 Scenario Integration Suite (tests/unit/scenarios.test.ts)'
     );
     expect(res3.state.order_placed).toBe(false);
     expect(res3.state.pending_order?.cart_total).toBe(632);
-    expect(res3.state.pending_order?.refreshed_by_cart_change).toBe(true);
+    expect(res3.state.pending_order?.confirmation_id).toBeDefined();
 
-    // Turn 4: Final confirmation in next turn -> places order!
+    // Turn 4: Final confirmation in next turn -> places order with confirmation_id!
     const mock4 = new MockLLMAdapter([
       {
-        toolCalls: [{ id: 'c4', name: 'place_order', args: {} }]
+        toolCalls: [{ id: 'c4', name: 'place_order', args: { confirmation_id: res3.state.pending_order!.confirmation_id } }]
       },
       {
         text: 'Your order is confirmed! Total is ₹632.00. Thank you.'

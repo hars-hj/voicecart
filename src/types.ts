@@ -66,6 +66,7 @@ export interface CartLine {
 }
 
 export interface PendingOrder {
+  confirmation_id: string;
   cart_hash: string;
   cart_total: number;
   confirmation_turn: number;
@@ -92,6 +93,7 @@ export interface CartActionPointer {
 
 export interface ShoppingState {
   cart: Record<string, number>; // product_id -> quantity
+  cart_unit_prices?: Record<string, number>;
   budget: number | null;
   preferences: Record<string, any>;
   instructions: string[];

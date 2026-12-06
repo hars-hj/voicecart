@@ -345,16 +345,19 @@ export class PostgresCatalog extends Catalog {
     userId?: string | null;
     state: ShoppingState;
     idempotencyKey: string;
+    confirmationId?: string;
   }): Promise<OrderTransactionResult> {
-    const { sessionId, userId = null, state, idempotencyKey } = params;
+    const { sessionId, userId = null, state, idempotencyKey, confirmationId } = params;
 
-    const check = checkOrderGuard(state);
+    const check = checkOrderGuard(state, confirmationId, this);
     if (!check.allowed) {
       return {
         toolResult: {
           status: 'error',
-          guard_violation: check.violation,
-          message: check.message
+          error_code: check.error_code,
+          guard_violation: check.guard_violation,
+          message: check.message,
+          confirmed_cart_state: check.confirmed_cart_state
         }
       };
     }
@@ -500,6 +503,7 @@ export class PostgresCatalog extends Catalog {
       state.pending_order = null;
       state.confirmation_turn_index = null;
       state.cart = {};
+      state.cart_unit_prices = {};
 
       return {
         orderId,

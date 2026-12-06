@@ -1,3 +1,4 @@
+import crypto from 'crypto';
 import { ShoppingState, ToolResult } from '../types';
 import { Catalog, defaultCatalog } from './catalog';
 import {
@@ -9,7 +10,8 @@ import {
   compareProducts,
   batchAddToCart,
   getProductDetails,
-  clearCart
+  clearCart,
+  buildConfirmedCartState
 } from './cart';
 import {
   getCartTotal,
@@ -428,10 +430,16 @@ export const TOOL_DEFINITIONS = [
   },
   {
     name: 'place_order',
-    description: 'Finalize and place the order. Requires prior request_order_confirmation, an unchanged cart, and a subsequent user confirmation message.',
+    description: 'Finalize and place the order. Requires the exact confirmation_id from request_order_confirmation, an unchanged cart, and a subsequent user confirmation message.',
     parameters: {
       type: 'object',
-      properties: {}
+      properties: {
+        confirmation_id: {
+          type: 'string',
+          description: 'Exact confirmation_id returned by request_order_confirmation'
+        }
+      },
+      required: ['confirmation_id']
     }
   }
 ];
@@ -585,7 +593,8 @@ export async function executeToolAsync(
         sessionId: context.sessionId,
         userId: context.userId ?? null,
         state,
-        idempotencyKey
+        idempotencyKey,
+        confirmationId: args.confirmation_id
       });
       return txRes.toolResult;
     }
@@ -893,10 +902,75 @@ export function executeTool(
           };
         }
 
+        const outOfStockItems: Array<{
+          product_id: string;
+          name: string;
+          requested_quantity: number;
+          available_stock: number;
+        }> = [];
+        const priceChanges: Array<{
+          product_id: string;
+          name: string;
+          old_unit_price: number;
+          new_unit_price: number;
+          quantity: number;
+          old_line_total: number;
+          new_line_total: number;
+        }> = [];
+
+        state.cart_unit_prices = state.cart_unit_prices || {};
+
+        for (const pid of activeItems) {
+          const qty = state.cart[pid];
+          const prod = catalog.getById(pid);
+          const rawStockQty = prod?.attributes?.stock_qty;
+          const hasNumericStock = typeof rawStockQty === 'number';
+          const neededUnits = prod?.fractional ? Math.max(1, Math.ceil(qty)) : Math.round(qty);
+          const availableStock = !prod || !prod.in_stock ? 0 : hasNumericStock ? rawStockQty : neededUnits;
+
+          if (!prod || !prod.in_stock || (hasNumericStock && rawStockQty < neededUnits)) {
+            outOfStockItems.push({
+              product_id: pid,
+              name: prod?.name || pid,
+              requested_quantity: qty,
+              available_stock: availableStock
+            });
+            continue;
+          }
+
+          const prevPrice = state.cart_unit_prices[pid];
+          if (typeof prevPrice === 'number' && prevPrice !== prod.price_inr) {
+            priceChanges.push({
+              product_id: pid,
+              name: prod.name,
+              old_unit_price: prevPrice,
+              new_unit_price: prod.price_inr,
+              quantity: qty,
+              old_line_total: Math.round(prevPrice * qty * 100) / 100,
+              new_line_total: Math.round(prod.price_inr * qty * 100) / 100
+            });
+          }
+          state.cart_unit_prices[pid] = prod.price_inr;
+        }
+
+        if (outOfStockItems.length > 0) {
+          state.pending_order = null;
+          state.confirmation_turn_index = null;
+          return {
+            status: 'error',
+            error_code: 'OUT_OF_STOCK',
+            message: `One or more items in your cart are out of stock or have insufficient stock: ${outOfStockItems.map((i) => i.name).join(', ')}.`,
+            out_of_stock_items: outOfStockItems,
+            confirmed_cart_state: buildConfirmedCartState(state, catalog)
+          };
+        }
+
         const hash = computeCartHash(state.cart);
         const total = getCartTotal(state.cart, catalog);
+        const confirmationId = `CONF-${crypto.randomBytes(6).toString('hex').toUpperCase()}`;
 
         state.pending_order = {
+          confirmation_id: confirmationId,
           cart_hash: hash,
           cart_total: total,
           confirmation_turn: state.turn_index,
@@ -905,26 +979,73 @@ export function executeTool(
         };
         state.confirmation_turn_index = state.turn_index;
 
+        const overBudget = state.budget !== null && state.budget !== undefined && total > state.budget;
+
         return {
           status: 'success',
-          message: 'Order confirmation requested. Please read back the cart and total to the customer and ask for explicit confirmation.',
+          confirmation_id: confirmationId,
+          cart_hash: hash,
+          message:
+            priceChanges.length > 0
+              ? 'Order confirmation requested. Note: item prices have changed; please disclose the price changes and new total to the customer and ask for explicit confirmation.'
+              : 'Order confirmation requested. Please read back the cart and total to the customer and ask for explicit confirmation.',
           pending_order: state.pending_order,
           cart_summary: getCartLines(state.cart, catalog),
-          total_inr: total
+          total_inr: total,
+          price_changes: priceChanges,
+          ...(overBudget
+            ? {
+                over_budget: true,
+                budget_inr: state.budget,
+                overage_inr: Math.round((total - state.budget!) * 100) / 100
+              }
+            : {})
         };
       }
 
       case 'place_order': {
-        const check = checkOrderGuard(state);
+        const check = checkOrderGuard(state, args.confirmation_id, catalog);
         if (!check.allowed) {
           return {
             status: 'error',
-            guard_violation: check.violation,
-            message: check.message
+            error_code: check.error_code,
+            guard_violation: check.guard_violation,
+            message: check.message,
+            confirmed_cart_state: check.confirmed_cart_state
           };
         }
 
-        const finalTotal = state.pending_order!.cart_total;
+        const activeItems = Object.keys(state.cart).filter((k) => state.cart[k] > 0);
+        const outOfStockItems: Array<{ product_id: string; name: string; requested_quantity: number; available_stock: number }> = [];
+        for (const pid of activeItems) {
+          const qty = state.cart[pid];
+          const prod = catalog.getById(pid);
+          const rawStockQty = prod?.attributes?.stock_qty;
+          const hasNumericStock = typeof rawStockQty === 'number';
+          const neededUnits = prod?.fractional ? Math.max(1, Math.ceil(qty)) : Math.round(qty);
+          const availableStock = !prod || !prod.in_stock ? 0 : hasNumericStock ? rawStockQty : neededUnits;
+          if (!prod || !prod.in_stock || (hasNumericStock && rawStockQty < neededUnits)) {
+            outOfStockItems.push({
+              product_id: pid,
+              name: prod?.name || pid,
+              requested_quantity: qty,
+              available_stock: availableStock
+            });
+          }
+        }
+        if (outOfStockItems.length > 0) {
+          state.pending_order = null;
+          state.confirmation_turn_index = null;
+          return {
+            status: 'error',
+            error_code: 'OUT_OF_STOCK',
+            message: `Cannot place order: ${outOfStockItems.map((i) => i.name).join(', ')} is out of stock.`,
+            out_of_stock_items: outOfStockItems,
+            confirmed_cart_state: buildConfirmedCartState(state, catalog)
+          };
+        }
+
+        const finalTotal = getCartTotal(state.cart, catalog);
         const orderedItems = getCartLines(state.cart, catalog);
         const orderId = `ORD-${Date.now()}`;
 
@@ -933,6 +1054,7 @@ export function executeTool(
         state.pending_order = null;
         state.confirmation_turn_index = null;
         state.cart = {};
+        state.cart_unit_prices = {};
 
         return {
           status: 'success',

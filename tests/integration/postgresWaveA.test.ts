@@ -90,17 +90,23 @@ describe.runIf(Boolean(dbUrl))('Wave A PostgreSQL Integration Tests', () => {
       sessionId: guest.sessionId,
       turnId: 't1'
     });
-    await executeToolAsync(state, 'request_order_confirmation', {}, catalog, {
+    const confRes = await executeToolAsync(state, 'request_order_confirmation', {}, catalog, {
       sessionId: guest.sessionId,
       turnId: 't1'
     });
 
     // Advance turn_index for valid two-turn confirmation
     state.turn_index = 2;
-    const orderRes1 = await executeToolAsync(state, 'place_order', {}, catalog, {
-      sessionId: guest.sessionId,
-      turnId: 't2'
-    });
+    const orderRes1 = await executeToolAsync(
+      state,
+      'place_order',
+      { confirmation_id: confRes.confirmation_id },
+      catalog,
+      {
+        sessionId: guest.sessionId,
+        turnId: 't2'
+      }
+    );
     expect(orderRes1.status).toBe('success');
     expect(orderRes1.order_event).toBeDefined();
 

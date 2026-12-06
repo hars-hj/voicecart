@@ -93,6 +93,11 @@ describe('Tool Schemas, Self-Correction & Rank Resolution', () => {
     if (!updateZero.ok) {
       expect(updateZero.error_code).toBe('invalid_tool_args');
     }
+
+    const placeMissingId = validateToolArgs('place_order', {});
+    expect(placeMissingId.ok).toBe(false);
+    const placeWithId = validateToolArgs('place_order', { confirmation_id: 'CONF-123456' });
+    expect(placeWithId.ok).toBe(true);
   });
 
   it('feeds Zod validation errors back into runToolLoop so the LLM can self-correct', async () => {
