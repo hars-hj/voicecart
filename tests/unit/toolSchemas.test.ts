@@ -87,6 +87,12 @@ describe('Tool Schemas, Self-Correction & Rank Resolution', () => {
     if (clearDefault.ok) {
       expect(clearDefault.args.confirm).toBe(false);
     }
+
+    const updateZero = validateToolArgs('update_quantity', { product_id: 'P001', quantity: 0 });
+    expect(updateZero.ok).toBe(false);
+    if (!updateZero.ok) {
+      expect(updateZero.error_code).toBe('invalid_tool_args');
+    }
   });
 
   it('feeds Zod validation errors back into runToolLoop so the LLM can self-correct', async () => {
@@ -126,9 +132,9 @@ describe('Tool Schemas, Self-Correction & Rank Resolution', () => {
     expect(res.toolCallsExecuted[1].result.status).toBe('success');
   });
 
-  it('resolves last_shown rank pointers (e.g. "1", "#2", "first") in addToCart', () => {
+  it('resolves last_search and last_recommendations rank pointers in addToCart and preserves both on parallel calls', async () => {
     const state = createInitialState();
-    state.last_shown = [
+    state.last_search = [
       { rank: 1, product_id: 'P001', name: 'Item 1', price: 320, pack: '5 kg' },
       { rank: 2, product_id: 'P020', name: 'Item 2', price: 260, pack: '5 kg' }
     ];
@@ -140,6 +146,18 @@ describe('Tool Schemas, Self-Correction & Rank Resolution', () => {
     const r2 = addToCart(state, defaultCatalog, 'first', 1);
     expect(r2.status).toBe('success');
     expect(r2.product_id).toBe('P001');
+
+    // Parallel search_products + recommend_complementary in the same turn must not overwrite each other
+    const { executeToolAsync } = await import('../../src/tools/registry');
+    await Promise.all([
+      executeToolAsync(state, 'search_products', { query: 'milk' }, defaultCatalog),
+      executeToolAsync(state, 'recommend_complementary', { product_id: 'P013', limit: 2 }, defaultCatalog)
+    ]);
+
+    expect(state.last_search.length).toBeGreaterThan(0);
+    expect(state.last_search[0].rank).toBe(1);
+    expect(state.last_recommendations.length).toBeGreaterThan(0);
+    expect(state.last_recommendations[0].rank).toBe(1);
   });
 
   it('retries once on transient HTTP 503 via ResilientLLMAdapter', async () => {

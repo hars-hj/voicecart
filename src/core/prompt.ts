@@ -44,7 +44,8 @@ export function buildCurrentStateDict(
   const cartTotal = getCartTotal(state.cart, catalog);
   const remainingBudget = getRemainingBudget(state.budget, cartTotal);
   const cartLines = getCartLines(state.cart, catalog);
-  const lastShown = state.last_shown || [];
+  const lastSearch = state.last_search || [];
+  const lastRecommendations = state.last_recommendations || [];
 
   const stateDict: Record<string, any> = {
     cart: cartLines,
@@ -53,7 +54,8 @@ export function buildCurrentStateDict(
     remaining_budget: remainingBudget,
     preferences: state.preferences || {},
     instructions: state.instructions || [],
-    last_shown: lastShown,
+    last_search: lastSearch,
+    last_recommendations: lastRecommendations,
     pending_order: state.pending_order
   };
 

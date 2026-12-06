@@ -1,6 +1,6 @@
 import fs from 'fs';
 import path from 'path';
-import { CatalogProduct, UnitRate } from '../types';
+import { CatalogProduct, SortByMode, UnitRate } from '../types';
 import {
   normalizeText,
   computeNgramSimilarity
@@ -151,7 +151,50 @@ export interface SearchOptions {
   product_type?: string;
   intended_use?: string;
   brand_preference?: string;
+  sort_by?: SortByMode;
   limit?: number;
+}
+
+export function sortSearchMatches(
+  products: CatalogProduct[],
+  sortBy: SortByMode | undefined,
+  catalog: Catalog
+): CatalogProduct[] {
+  if (!sortBy || sortBy === 'relevance') {
+    return products;
+  }
+
+  const copy = [...products];
+  if (sortBy === 'price_asc') {
+    copy.sort((a, b) => {
+      if (a.price_inr !== b.price_inr) return a.price_inr - b.price_inr;
+      if ((b.rating || 0) !== (a.rating || 0)) return (b.rating || 0) - (a.rating || 0);
+      return a.id.localeCompare(b.id);
+    });
+    return copy;
+  }
+
+  if (sortBy === 'price_desc') {
+    copy.sort((a, b) => {
+      if (b.price_inr !== a.price_inr) return b.price_inr - a.price_inr;
+      if ((b.rating || 0) !== (a.rating || 0)) return (b.rating || 0) - (a.rating || 0);
+      return a.id.localeCompare(b.id);
+    });
+    return copy;
+  }
+
+  if (sortBy === 'unit_price_asc') {
+    copy.sort((a, b) => {
+      const rateA = catalog.deriveUnitRate(a)?.rate_per_unit ?? a.price_inr;
+      const rateB = catalog.deriveUnitRate(b)?.rate_per_unit ?? b.price_inr;
+      if (rateA !== rateB) return rateA - rateB;
+      if (a.price_inr !== b.price_inr) return a.price_inr - b.price_inr;
+      return a.id.localeCompare(b.id);
+    });
+    return copy;
+  }
+
+  return copy;
 }
 
 export interface SearchResult {
@@ -494,7 +537,16 @@ export class Catalog {
       return a.id.localeCompare(b.id);
     });
 
-    const matches = scored.slice(0, limit).map((s) => s.product);
+    const sortedProducts =
+      options.sort_by && options.sort_by !== 'relevance'
+        ? sortSearchMatches(
+            scored.map((s) => s.product),
+            options.sort_by,
+            this
+          )
+        : scored.map((s) => s.product);
+
+    const matches = sortedProducts.slice(0, limit);
 
     const result: SearchResult = {
       products: matches,

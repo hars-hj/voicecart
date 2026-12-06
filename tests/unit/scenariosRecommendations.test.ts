@@ -28,8 +28,8 @@ describe('Category-Aware Multi-Turn Scenarios (tests/unit/scenariosRecommendatio
       { adapterOverride: mockTurn1, ttsAdapterOverride: ttsMock }
     );
 
-    // Verify last_shown contains only drinking milk, strictly NO shampoo P065
-    const shownIds = res1.state.last_shown.map((i) => i.product_id);
+    // Verify last_search contains only drinking milk, strictly NO shampoo P065
+    const shownIds = res1.state.last_search.map((i) => i.product_id);
     expect(shownIds).toContain('P013');
     expect(shownIds).toContain('P014');
     expect(shownIds).not.toContain('P065');
@@ -96,7 +96,7 @@ describe('Category-Aware Multi-Turn Scenarios (tests/unit/scenariosRecommendatio
     // Crucial rule: Complementary recommendations NEVER modify cart without explicit consent!
     expect(res3.state.cart['P013']).toBe(1);
     expect(res3.state.cart['P029']).toBeUndefined();
-    expect(res3.state.last_shown.some((i) => i.product_id === 'P029' || i.product_id === 'P028')).toBe(true);
+    expect(res3.state.last_recommendations.some((i) => i.product_id === 'P029' || i.product_id === 'P028')).toBe(true);
 
     // Turn 4: Customer gives explicit consent to add the bread
     const mockTurn4 = new MockLLMAdapter([
@@ -151,7 +151,7 @@ describe('Category-Aware Multi-Turn Scenarios (tests/unit/scenariosRecommendatio
       { adapterOverride: mockTurn, ttsAdapterOverride: ttsMock }
     );
 
-    const ids = res.state.last_shown.map((i) => i.product_id);
+    const ids = res.state.last_search.map((i) => i.product_id);
     expect(ids).toContain('P065');
     expect(ids).not.toContain('P013');
     expect(ids).not.toContain('P014');
@@ -187,8 +187,8 @@ describe('Category-Aware Multi-Turn Scenarios (tests/unit/scenariosRecommendatio
     expect(emittedIds).toContain('P014');
     expect(emittedIds).not.toContain('P065');
 
-    // Verify state.last_shown was updated
-    const shownIds = res.state.last_shown.map((i) => i.product_id);
+    // Verify state.last_search was updated
+    const shownIds = res.state.last_search.map((i) => i.product_id);
     expect(shownIds).toContain('P013');
     expect(shownIds).toContain('P014');
     expect(shownIds).not.toContain('P065');
@@ -259,8 +259,8 @@ describe('Category-Aware Multi-Turn Scenarios (tests/unit/scenariosRecommendatio
     expect(productsEmitted.kind).toBe('clear');
     expect(productsEmitted.items).toHaveLength(0);
 
-    // Verify state.last_shown was not polluted with random household cleaning items
-    expect(res.state.last_shown).toHaveLength(0);
+    // Verify state.last_search was not polluted with random household cleaning items
+    expect(res.state.last_search).toHaveLength(0);
   });
 
   it('View cart turn emits kind="clear" and does not surface Glass Cleaner Spray', async () => {
@@ -299,6 +299,6 @@ describe('Category-Aware Multi-Turn Scenarios (tests/unit/scenariosRecommendatio
     expect(productsEmitted).not.toBeNull();
     expect(productsEmitted.kind).toBe('clear');
     expect(productsEmitted.items).toHaveLength(0);
-    expect(res.state.last_shown.some((i) => i.name.toLowerCase().includes('glass cleaner'))).toBe(false);
+    expect(res.state.last_search.some((i) => i.name.toLowerCase().includes('glass cleaner'))).toBe(false);
   });
 });

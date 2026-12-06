@@ -2,7 +2,7 @@ import { DbConnection } from '../db/client';
 import { EmbeddingAdapter } from '../adapters/embedding/types';
 import { CatalogProduct, CartLine, ShoppingState, ToolResult } from '../types';
 import { normalizeText } from '../util/text';
-import { Catalog, SearchOptions, SearchResult } from './catalog';
+import { Catalog, SearchOptions, SearchResult, sortSearchMatches } from './catalog';
 import { extractShoppingIntent, getProductTaxonomy, isCategoryCompatible, validateRecommendation } from './taxonomy';
 import { checkOrderGuard, computeCartHash } from './guards';
 
@@ -264,7 +264,16 @@ export class PostgresCatalog extends Catalog {
       return a.product.id.localeCompare(b.product.id);
     });
 
-    const matches = ranked.slice(0, limit).map((r) => r.product);
+    const orderedProducts =
+      options.sort_by && options.sort_by !== 'relevance'
+        ? sortSearchMatches(
+            ranked.map((r) => r.product),
+            options.sort_by,
+            this
+          )
+        : ranked.map((r) => r.product);
+
+    const matches = orderedProducts.slice(0, limit);
     const result: SearchResult = {
       products: matches,
       matches_count: matches.length

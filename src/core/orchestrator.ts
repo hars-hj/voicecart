@@ -256,7 +256,7 @@ export async function processTurn(
       if (!isNonDiscoveryIntent(userText)) {
         const autoSearch = await catalog.searchAsync(userText, { limit: 5 });
         if (autoSearch.matches_count > 0 && autoSearch.products.length > 0) {
-          state.last_shown = autoSearch.products.map((p, idx) => ({
+          state.last_search = autoSearch.products.map((p, idx) => ({
             rank: idx + 1,
             product_id: p.id,
             name: p.name,

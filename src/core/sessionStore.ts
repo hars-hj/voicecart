@@ -119,13 +119,24 @@ export class PostgresSessionStore {
       cart[String(c.product_id)] = Number(c.quantity);
     }
 
+    const rawShown = row.last_shown;
+    const lastSearch = Array.isArray(rawShown)
+      ? rawShown
+      : Array.isArray(rawShown?.last_search)
+        ? rawShown.last_search
+        : [];
+    const lastRecommendations = !Array.isArray(rawShown) && Array.isArray(rawShown?.last_recommendations)
+      ? rawShown.last_recommendations
+      : [];
+
     const state = recomputeState(
       {
         cart,
         budget: row.budget !== null ? Number(row.budget) : null,
         preferences: row.preferences || {},
         instructions: Array.isArray(row.instructions) ? row.instructions : [],
-        last_shown: Array.isArray(row.last_shown) ? row.last_shown : [],
+        last_search: lastSearch,
+        last_recommendations: lastRecommendations,
         pending_order: row.pending_order || null,
         order_placed: Boolean(row.order_placed),
         order_total: row.order_total !== null ? Number(row.order_total) : null,
@@ -209,7 +220,10 @@ export class PostgresSessionStore {
         SET budget = ${state.budget},
             preferences = ${JSON.stringify(state.preferences || {})}::jsonb,
             instructions = ${JSON.stringify(state.instructions || [])}::jsonb,
-            last_shown = ${JSON.stringify(state.last_shown || [])}::jsonb,
+            last_shown = ${JSON.stringify({
+              last_search: state.last_search || [],
+              last_recommendations: state.last_recommendations || []
+            })}::jsonb,
             pending_order = ${state.pending_order ? JSON.stringify(state.pending_order) : null}::jsonb,
             order_placed = ${Boolean(state.order_placed)},
             order_total = ${state.order_total},

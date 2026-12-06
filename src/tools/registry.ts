@@ -63,6 +63,11 @@ export const TOOL_DEFINITIONS = [
         brand: {
           type: 'string',
           description: 'Optional brand filter (e.g. Amul, Heritage, Aashirvaad)'
+        },
+        sort_by: {
+          type: 'string',
+          enum: ['relevance', 'price_asc', 'price_desc', 'unit_price_asc'],
+          description: 'Sort order for results (default: "relevance"). Use price_asc or unit_price_asc for cheapest/best-value queries.'
         }
       },
       required: ['query']
@@ -193,6 +198,11 @@ export const TOOL_DEFINITIONS = [
               brand: {
                 type: 'string',
                 description: 'Optional brand filter'
+              },
+              sort_by: {
+                type: 'string',
+                enum: ['relevance', 'price_asc', 'price_desc', 'unit_price_asc'],
+                description: 'Sort order for results (default: "relevance")'
               }
             },
             required: ['query']
@@ -243,7 +253,7 @@ export const TOOL_DEFINITIONS = [
   },
   {
     name: 'update_quantity',
-    description: 'Update the quantity of an item already in the cart. Setting quantity to 0 removes the item.',
+    description: 'Update the quantity of an item already in the cart. Quantity must be greater than 0; use remove_from_cart to delete an item.',
     parameters: {
       type: 'object',
       properties: {
@@ -253,7 +263,7 @@ export const TOOL_DEFINITIONS = [
         },
         quantity: {
           type: 'number',
-          description: 'New quantity in the specified unit (0 to remove)'
+          description: 'New positive quantity in the specified unit'
         },
         unit: {
           type: 'string',
@@ -417,6 +427,7 @@ function extractSearchOptions(item: Record<string, any>) {
     product_type: item?.product_type,
     intended_use: item?.intended_use,
     brand_preference: item?.brand,
+    sort_by: item?.sort_by,
     limit: 5
   };
 }
@@ -427,14 +438,14 @@ function buildBatchSearchResult(
   searchResults: Array<{ query: string; res: ReturnType<Catalog['search']> }>
 ): ToolResult {
   const seenIds = new Set<string>();
-  const lastShown: NonNullable<ShoppingState['last_shown']> = [];
+  const lastSearch: NonNullable<ShoppingState['last_search']> = [];
 
   const results = searchResults.map(({ query, res }) => {
-    for (const p of res.products) {
+    const rankedProducts = res.products.map((p, idx) => {
       if (!seenIds.has(p.id)) {
         seenIds.add(p.id);
-        lastShown.push({
-          rank: lastShown.length + 1,
+        lastSearch.push({
+          rank: lastSearch.length + 1,
           product_id: p.id,
           name: p.name,
           price: p.price_inr,
@@ -442,15 +453,17 @@ function buildBatchSearchResult(
           unit_rate: catalog.deriveUnitRate(p)
         });
       }
-    }
+      return {
+        ...p,
+        product_id: p.id,
+        rank: idx + 1
+      };
+    });
 
     const entry: Record<string, any> = {
       query,
       matches_count: res.matches_count,
-      products: res.products.map((p) => ({
-        ...p,
-        product_id: p.id
-      }))
+      products: rankedProducts
     };
     if (res.requested_item_unavailable) {
       entry.requested_item_unavailable = res.requested_item_unavailable;
@@ -464,7 +477,7 @@ function buildBatchSearchResult(
     return entry;
   });
 
-  state.last_shown = lastShown;
+  state.last_search = lastSearch;
 
   return {
     status: 'success',
@@ -486,7 +499,7 @@ export async function executeToolAsync(
       const query = String(args.query || '');
       const res = await catalog.searchAsync(query, extractSearchOptions(args));
 
-      state.last_shown = res.products.map((p, idx) => ({
+      state.last_search = res.products.map((p, idx) => ({
         rank: idx + 1,
         product_id: p.id,
         name: p.name,
@@ -498,7 +511,11 @@ export async function executeToolAsync(
       const resultPayload: ToolResult = {
         status: 'success',
         matches_count: res.matches_count,
-        products: res.products
+        products: res.products.map((p, idx) => ({
+          ...p,
+          product_id: p.id,
+          rank: idx + 1
+        }))
       };
       if (res.requested_item_unavailable) {
         resultPayload.requested_item_unavailable = res.requested_item_unavailable;
@@ -565,8 +582,8 @@ export function executeTool(
         const query = String(args.query || '');
         const res = catalog.search(query, extractSearchOptions(args));
 
-        // Record results in state.last_shown (rank 1..n)
-        state.last_shown = res.products.map((p, idx) => ({
+        // Record results in state.last_search (rank 1..n)
+        state.last_search = res.products.map((p, idx) => ({
           rank: idx + 1,
           product_id: p.id,
           name: p.name,
@@ -578,7 +595,11 @@ export function executeTool(
         const resultPayload: ToolResult = {
           status: 'success',
           matches_count: res.matches_count,
-          products: res.products
+          products: res.products.map((p, idx) => ({
+            ...p,
+            product_id: p.id,
+            rank: idx + 1
+          }))
         };
 
         if (res.requested_item_unavailable) {
@@ -613,18 +634,24 @@ export function executeTool(
         const recommendations = catalog.getComplementary(pid, limit);
 
         if (recommendations.length > 0) {
-          state.last_shown = recommendations.map((p, idx) => ({
+          state.last_recommendations = recommendations.map((p, idx) => ({
             rank: idx + 1,
             product_id: p.id,
             name: p.name,
-            price: p.price_inr
+            price: p.price_inr,
+            pack: p.pack,
+            unit_rate: catalog.deriveUnitRate(p)
           }));
         }
 
         return {
           status: 'success',
           target_product_id: pid,
-          recommendations
+          recommendations: recommendations.map((p, idx) => ({
+            ...p,
+            product_id: p.id,
+            rank: idx + 1
+          }))
         };
       }
 

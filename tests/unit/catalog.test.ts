@@ -163,4 +163,26 @@ describe('Catalog & Search unit tests', () => {
       expect(diff0).toBeLessThanOrEqual(diff1);
     }
   });
+
+  it('sorts search results deterministically across all 4 sort_by modes', () => {
+    const rel = defaultCatalog.search('rice', { sort_by: 'relevance', limit: 5 });
+    expect(rel.products.length).toBeGreaterThan(1);
+
+    const asc = defaultCatalog.search('rice', { sort_by: 'price_asc', limit: 5 });
+    for (let i = 1; i < asc.products.length; i++) {
+      expect(asc.products[i].price_inr).toBeGreaterThanOrEqual(asc.products[i - 1].price_inr);
+    }
+
+    const desc = defaultCatalog.search('rice', { sort_by: 'price_desc', limit: 5 });
+    for (let i = 1; i < desc.products.length; i++) {
+      expect(desc.products[i].price_inr).toBeLessThanOrEqual(desc.products[i - 1].price_inr);
+    }
+
+    const unitAsc = defaultCatalog.search('rice', { sort_by: 'unit_price_asc', limit: 5 });
+    for (let i = 1; i < unitAsc.products.length; i++) {
+      const prevRate = defaultCatalog.deriveUnitRate(unitAsc.products[i - 1])?.rate_per_unit ?? unitAsc.products[i - 1].price_inr;
+      const currRate = defaultCatalog.deriveUnitRate(unitAsc.products[i])?.rate_per_unit ?? unitAsc.products[i].price_inr;
+      expect(currRate).toBeGreaterThanOrEqual(prevRate);
+    }
+  });
 });

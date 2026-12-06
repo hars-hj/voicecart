@@ -131,12 +131,13 @@ describe('Shopping Quantity Architecture & Pack Parsing (tests/unit/cartQuantity
       // Replacing P013 (₹27) with P014 (₹68) increases total to ₹68 (net delta +₹41 > remaining ₹23)
       const resBlocked = replaceCartItem(state, catalog, 'P013', 'P014', 1, false);
       expect(resBlocked.status).toBe('error');
-      expect(resBlocked.error_code).toBe('over_budget');
+      expect(resBlocked.error_code).toBe('OVER_BUDGET');
       // Verify cart was not modified
       expect(state.cart['P013']).toBe(1);
       expect(state.cart['P014']).toBeUndefined();
 
-      // With confirm_over_budget = true, the substitution succeeds
+      // With confirm_over_budget = true on a subsequent turn, the substitution succeeds
+      state.turn_index += 1;
       const resAllowed = replaceCartItem(state, catalog, 'P013', 'P014', 1, true);
       expect(resAllowed.status).toBe('success');
       expect(state.cart['P013']).toBeUndefined();
@@ -185,7 +186,7 @@ describe('Shopping Quantity Architecture & Pack Parsing (tests/unit/cartQuantity
       });
     });
 
-    it('records update and remove actions on updateQuantity', () => {
+    it('records update action and rejects quantity 0 on updateQuantity', () => {
       addToCart(state, catalog, 'P001', 1);
       updateQuantity(state, catalog, 'P001', 3);
       expect(state.last_cart_action).toMatchObject({
@@ -194,12 +195,9 @@ describe('Shopping Quantity Architecture & Pack Parsing (tests/unit/cartQuantity
         quantity: 3
       });
 
-      updateQuantity(state, catalog, 'P001', 0);
-      expect(state.last_cart_action).toMatchObject({
-        action: 'remove',
-        product_id: 'P001',
-        quantity: 0
-      });
+      const zeroRes = updateQuantity(state, catalog, 'P001', 0);
+      expect(zeroRes.status).toBe('error');
+      expect(state.cart['P001']).toBe(3);
     });
 
     it('records remove action on removeFromCart', () => {

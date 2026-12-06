@@ -86,7 +86,7 @@ describe('Cart operations & arithmetic', () => {
     expect(resZero.status).toBe('error');
   });
 
-  it('updates quantities and removes items when quantity reaches 0', () => {
+  it('updates quantities and rejects quantity 0 (routing deletions to remove_from_cart)', () => {
     executeTool(state, 'add_to_cart', { product_id: 'P020', quantity: 2 }); // Atta 2x = 520
     executeTool(state, 'add_to_cart', { product_id: 'P019', quantity: 3 }); // Salt 3x @ 22 = 66
 
@@ -100,13 +100,19 @@ describe('Cart operations & arithmetic', () => {
     expect(resUpdate.line_total_inr).toBe(260);
     expect(resUpdate.cart_total_inr).toBe(326); // 260 + 66
 
-    // Update quantity of Salt to 0 -> removes it
-    const resRemove = executeTool(state, 'update_quantity', {
+    // Update quantity of Salt to 0 -> rejected; cart unchanged
+    const resZero = executeTool(state, 'update_quantity', {
       product_id: 'P019',
       quantity: 0
     });
+    expect(resZero.status).toBe('error');
+    expect(state.cart['P019']).toBe(3);
+
+    // Delete Salt via remove_from_cart
+    const resRemove = executeTool(state, 'remove_from_cart', {
+      product_id: 'P019'
+    });
     expect(resRemove.status).toBe('success');
-    expect(resRemove.removed).toBe(true);
     expect(state.cart['P019']).toBeUndefined();
     expect(resRemove.cart_total_inr).toBe(260);
   });
@@ -150,10 +156,31 @@ describe('Cart operations & arithmetic', () => {
     expect(resCompare.comparison[1].id).toBe('P003');
     expect(resCompare.comparison[1].unit_rate.rate_per_unit).toBe(59.0);
 
-    // Verify state.last_shown was recorded
-    expect(state.last_shown).toHaveLength(2);
-    expect(state.last_shown[0].product_id).toBe('P001');
-    expect(state.last_shown[1].product_id).toBe('P003');
+    expect(resCompare.lowest_total_price_id).toBe('P003');
+    expect(resCompare.best_unit_value_id).toBe('P003');
+
+    // Verify state.last_search was recorded
+    expect(state.last_search).toHaveLength(2);
+    expect(state.last_search[0].product_id).toBe('P001');
+    expect(state.last_search[1].product_id).toBe('P003');
+
+    // Incompatible unit bases -> best_unit_value_id is null with note
+    const resMixed = executeTool(state, 'compare_products', {
+      product_ids: ['P001', 'P013'] // 5 kg vs 500 ml
+    });
+    expect(resMixed.status).toBe('success');
+    expect(resMixed.best_unit_value_id).toBeNull();
+    expect(resMixed.unit_comparison_note).toBeDefined();
+
+    // Tie on price -> array of IDs
+    const allProds = defaultCatalog.getAll();
+    const samePricePair = allProds.filter((p) => p.price_inr === allProds[0].price_inr);
+    if (samePricePair.length >= 2) {
+      const resTie = executeTool(state, 'compare_products', {
+        product_ids: [samePricePair[0].id, samePricePair[1].id]
+      });
+      expect(Array.isArray(resTie.lowest_total_price_id)).toBe(true);
+    }
 
     // Fails with < 2 product IDs
     const resFail = executeTool(state, 'compare_products', {

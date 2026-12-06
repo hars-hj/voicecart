@@ -48,9 +48,9 @@ describe('Batch Search & Batch Add to Cart Tools (tests/unit/addItems.test.ts)',
     expect(res.results[2].query).toBe('milk');
     expect(res.results[2].products.length).toBeGreaterThan(0);
 
-    expect(Array.isArray(state.last_shown)).toBe(true);
-    expect(state.last_shown!.length).toBeGreaterThan(0);
-    expect(state.last_shown![0].rank).toBe(1);
+    expect(Array.isArray(state.last_search)).toBe(true);
+    expect(state.last_search.length).toBeGreaterThan(0);
+    expect(state.last_search[0].rank).toBe(1);
   });
 
   it('batch_add_to_cart adds multiple verified product_ids and returns updated cart state', async () => {
@@ -86,7 +86,7 @@ describe('Batch Search & Batch Add to Cart Tools (tests/unit/addItems.test.ts)',
   });
 
   it('batch_add_to_cart rejects raw text queries and rank pointers (requires verified product_id)', () => {
-    state.last_shown = [
+    state.last_search = [
       { rank: 1, product_id: 'P001', name: 'Sona Masoori Rice', price: 295, pack: '5 kg' }
     ];
 

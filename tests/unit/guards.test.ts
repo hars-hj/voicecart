@@ -12,7 +12,8 @@ describe('Budget and Order Guards with Pending-Order Refresh', () => {
     state = createInitialState();
   });
 
-  it('enforces the budget guard', () => {
+  it('enforces the budget guard and blocks same-turn confirm_over_budget overrides', () => {
+    state.turn_index = 1;
     executeTool(state, 'set_budget', { amount_inr: 500 });
     expect(state.budget).toBe(500.0);
 
@@ -24,12 +25,29 @@ describe('Budget and Order Guards with Pending-Order Refresh', () => {
     // 2. Add item that exceeds budget without confirmation (P016 Ghee: 320 -> Total 580 > 500)
     const r2 = executeTool(state, 'add_to_cart', { product_id: 'P016', quantity: 1 });
     expect(r2.status).toBe('error');
-    expect(r2.error_code).toBe('over_budget');
+    expect(r2.error_code).toBe('OVER_BUDGET');
+    expect(r2.budget_inr).toBe(500);
+    expect(r2.current_cart_total).toBe(260);
+    expect(r2.projected_cart_total).toBe(580);
+    expect(r2.overage_inr).toBe(80);
+    expect(r2.confirmed_cart_state.cart).toEqual({ P020: 1 });
     expect(state.guard_hits).toBe(1);
     expect(state.cart['P016']).toBeUndefined();
     expect(getCartTotal(state.cart, defaultCatalog)).toBe(260.0);
 
-    // 3. Add with explicit confirmation (confirm_over_budget: true)
+    // 3. Same-turn retry with confirm_over_budget: true MUST be blocked
+    const rSameTurn = executeTool(state, 'add_to_cart', {
+      product_id: 'P016',
+      quantity: 1,
+      confirm_over_budget: true
+    });
+    expect(rSameTurn.status).toBe('error');
+    expect(rSameTurn.error_code).toBe('OVER_BUDGET');
+    expect(rSameTurn.same_turn_override_blocked).toBe(true);
+    expect(state.cart['P016']).toBeUndefined();
+
+    // 4. Subsequent turn with explicit confirmation (confirm_over_budget: true) succeeds
+    state.turn_index = 2;
     const r3 = executeTool(state, 'add_to_cart', {
       product_id: 'P016',
       quantity: 1,

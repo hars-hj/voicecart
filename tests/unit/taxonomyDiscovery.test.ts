@@ -152,7 +152,8 @@ describe('Category-Aware Product Discovery & Recommendations (tests/unit/taxonom
         budget: null,
         preferences: {},
         instructions: [],
-        last_shown: [],
+        last_search: [],
+        last_recommendations: [],
         pending_order: null,
         order_placed: false,
         order_total: null,
@@ -170,7 +171,7 @@ describe('Category-Aware Product Discovery & Recommendations (tests/unit/taxonom
       expect(res.status).toBe('success');
       expect(res.recommendations.length).toBeGreaterThan(0);
       expect(res.recommendations.some((r: any) => r.id === 'P065')).toBe(false);
-      expect(state.last_shown.length).toBeGreaterThan(0);
+      expect(state.last_recommendations.length).toBeGreaterThan(0);
     });
 
     it('Test 14: Broad category "staples" successfully matches rice and pulses without zeroing out', () => {

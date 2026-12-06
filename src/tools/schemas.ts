@@ -18,7 +18,8 @@ const SearchFilterFields = {
   department: z.enum(['grocery', 'personal_care', 'household', 'electronics', 'gifts']).optional(),
   product_type: z.string().trim().optional(),
   intended_use: z.string().trim().optional(),
-  brand: z.string().trim().optional()
+  brand: z.string().trim().optional(),
+  sort_by: z.enum(['relevance', 'price_asc', 'price_desc', 'unit_price_asc']).optional().default('relevance')
 };
 
 const SearchProductsSchema = z
@@ -51,7 +52,7 @@ const AddToCartSchema = z
     product_id: nonEmptyStr,
     quantity: coerceNumber.refine((n) => n > 0, { message: 'quantity must be greater than 0' }),
     unit: CartUnitSchema,
-    confirm_over_budget: z.boolean().optional()
+    confirm_over_budget: z.boolean().optional().default(false)
   })
   .passthrough();
 
@@ -92,7 +93,9 @@ const BatchAddToCartSchema = z
 const UpdateQuantitySchema = z
   .object({
     product_id: nonEmptyStr,
-    quantity: coerceNumber.refine((n) => n >= 0, { message: 'quantity cannot be negative' }),
+    quantity: coerceNumber.refine((n) => n > 0, {
+      message: 'quantity must be greater than 0; use remove_from_cart to delete an item'
+    }),
     unit: CartUnitSchema
   })
   .passthrough();
@@ -109,7 +112,7 @@ const ReplaceCartItemSchema = z
     new_product_id: nonEmptyStr,
     quantity: coerceNumber.refine((n) => n > 0, { message: 'quantity must be greater than 0' }),
     unit: CartUnitSchema,
-    confirm_over_budget: z.boolean().optional()
+    confirm_over_budget: z.boolean().optional().default(false)
   })
   .passthrough();
 

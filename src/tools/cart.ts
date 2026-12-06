@@ -199,11 +199,15 @@ export function resolveProductFromStateOrCatalog(
     const m = pid.match(/^(?:#|rank\s*)?(\d+)$/i);
     if (m) rankNum = parseInt(m[1], 10);
   }
-  if (rankNum && Array.isArray(state.last_shown)) {
-    const shown = state.last_shown.find((item) => item.rank === rankNum);
-    if (shown) {
-      const byShown = catalog.getById(shown.product_id);
-      if (byShown) return byShown;
+  const pools = [state.last_search, state.last_recommendations, state.last_shown];
+  if (rankNum) {
+    for (const pool of pools) {
+      if (!Array.isArray(pool)) continue;
+      const shown = pool.find((item) => item.rank === rankNum);
+      if (shown) {
+        const byShown = catalog.getById(shown.product_id);
+        if (byShown) return byShown;
+      }
     }
   }
 
@@ -300,10 +304,10 @@ export function updateQuantity(
   const pid = String(productId || '').trim();
   const rawQty = parseFloat(String(rawQuantity));
 
-  if (isNaN(rawQty) || rawQty < 0) {
+  if (isNaN(rawQty) || rawQty <= 0) {
     return {
       status: 'error',
-      message: `Invalid quantity '${rawQuantity}'. Quantity cannot be negative.`
+      message: `Invalid quantity '${rawQuantity}'. Quantity must be greater than 0; use remove_from_cart to delete an item.`
     };
   }
 
@@ -315,22 +319,15 @@ export function updateQuantity(
     };
   }
 
-  let qty = rawQty;
-  if (rawQty > 0) {
-    const resolved = resolvePackQuantity(state, catalog, prod, rawQty, unit);
-    if (!resolved.ok) {
-      return resolved.error;
-    }
-    qty = resolved.packQty;
+  const resolved = resolvePackQuantity(state, catalog, prod, rawQty, unit);
+  if (!resolved.ok) {
+    return resolved.error;
   }
+  const qty = resolved.packQty;
 
-  if (qty === 0) {
-    delete state.cart[prod.id];
-  } else {
-    state.cart[prod.id] = Math.round(qty * 1e6) / 1e6;
-  }
+  state.cart[prod.id] = Math.round(qty * 1e6) / 1e6;
   state.last_cart_action = {
-    action: qty === 0 ? 'remove' : 'update',
+    action: 'update',
     product_id: prod.id,
     quantity: qty,
     timestamp: Date.now()
@@ -344,13 +341,9 @@ export function updateQuantity(
     product_id: prod.id,
     name: prod.name,
     new_quantity: qty,
-    removed: qty === 0,
+    line_total_inr: Math.round(qty * prod.price_inr * 100) / 100,
     cart_total_inr: cartTotal
   };
-
-  if (qty > 0) {
-    res.line_total_inr = Math.round(qty * prod.price_inr * 100) / 100;
-  }
 
   if (refresh) {
     res.pending_order_updated = refresh;
@@ -537,7 +530,7 @@ export function compareProducts(
   }
 
   const compared: any[] = [];
-  const stateLastShown: any[] = [];
+  const stateLastSearch: any[] = [];
 
   for (let rank = 1; rank <= Math.min(productIds.length, 3); rank++) {
     const pid = productIds[rank - 1];
@@ -545,7 +538,9 @@ export function compareProducts(
     if (p) {
       const unitRate = catalog.deriveUnitRate(p);
       compared.push({
+        rank,
         id: p.id,
+        product_id: p.id,
         name: p.name,
         brand: p.brand,
         pack: p.pack,
@@ -559,20 +554,53 @@ export function compareProducts(
         attributes: p.attributes
       });
 
-      stateLastShown.push({
+      stateLastSearch.push({
         rank,
         product_id: p.id,
         name: p.name,
-        price: p.price_inr
+        price: p.price_inr,
+        pack: p.pack,
+        unit_rate: unitRate
       });
     }
   }
 
-  state.last_shown = stateLastShown;
+  state.last_search = stateLastSearch;
+
+  let lowest_total_price_id: string | string[] | null = null;
+  let best_unit_value_id: string | string[] | null = null;
+  let unit_comparison_note: string | undefined;
+
+  if (compared.length > 0) {
+    const minPrice = Math.min(...compared.map((c) => c.price_inr));
+    const lowestPriceIds = compared.filter((c) => c.price_inr === minPrice).map((c) => c.id);
+    lowest_total_price_id = lowestPriceIds.length === 1 ? lowestPriceIds[0] : lowestPriceIds;
+
+    const unitRates = compared.map((c) => c.unit_rate);
+    const allHaveUnitRate = unitRates.every((ur) => ur && typeof ur.rate_per_unit === 'number');
+    if (allHaveUnitRate) {
+      const firstUnit = unitRates[0].unit;
+      const sameUnitBasis = unitRates.every((ur) => ur.unit === firstUnit);
+      if (sameUnitBasis) {
+        const minRate = Math.min(...unitRates.map((ur) => ur.rate_per_unit));
+        const bestUnitIds = compared
+          .filter((c) => c.unit_rate.rate_per_unit === minRate)
+          .map((c) => c.id);
+        best_unit_value_id = bestUnitIds.length === 1 ? bestUnitIds[0] : bestUnitIds;
+      } else {
+        unit_comparison_note = 'Compared products do not share a comparable unit basis.';
+      }
+    } else {
+      unit_comparison_note = 'Unit rate is unavailable for one or more compared products.';
+    }
+  }
 
   return {
     status: 'success',
-    comparison: compared
+    comparison: compared,
+    lowest_total_price_id,
+    best_unit_value_id,
+    ...(unit_comparison_note ? { unit_comparison_note } : {})
   };
 }
 

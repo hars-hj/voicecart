@@ -11,8 +11,10 @@ export function createInitialState(): ShoppingState {
     budget: null,
     preferences: {},
     instructions: [],
-    last_shown: [],
+    last_search: [],
+    last_recommendations: [],
     pending_order: null,
+    pending_over_budget_turn: null,
     order_placed: false,
     order_total: null,
     turn_index: 0,
@@ -72,9 +74,17 @@ export function recomputeState(
     base.instructions = rawState.instructions.map(String);
   }
 
-  // 4. Last shown
-  if (Array.isArray(rawState.last_shown)) {
-    base.last_shown = rawState.last_shown.slice(0, 5);
+  // 4. Last search & recommendations (with legacy last_shown fallback)
+  if (Array.isArray(rawState.last_search)) {
+    base.last_search = rawState.last_search.slice(0, 10);
+  } else if (Array.isArray(rawState.last_shown)) {
+    base.last_search = rawState.last_shown.slice(0, 10);
+  }
+  if (Array.isArray(rawState.last_recommendations)) {
+    base.last_recommendations = rawState.last_recommendations.slice(0, 10);
+  }
+  if (typeof rawState.pending_over_budget_turn === 'number') {
+    base.pending_over_budget_turn = rawState.pending_over_budget_turn;
   }
 
   // 5. Turn index & guard hits

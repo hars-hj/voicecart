@@ -65,7 +65,8 @@ export function getRemainingBudget(budget: number | null, cartTotal: number): nu
 
 /**
  * Checks budget guard before adding to cart.
- * Returns null if allowed, or error object if over budget without confirmation.
+ * Enforces a subsequent-turn guard on confirm_over_budget: true so the LLM cannot
+ * silently auto-retry in the same turn without user approval.
  */
 export function checkBudgetGuard(
   state: ShoppingState,
@@ -80,18 +81,42 @@ export function checkBudgetGuard(
   const currentTotal = getCartTotal(state.cart, catalog);
   const newTotal = Math.round((currentTotal + itemCost) * 100) / 100;
 
-  if (newTotal > state.budget && !confirmOverBudget) {
+  if (newTotal > state.budget) {
+    const hasPriorOverBudgetTurn =
+      state.pending_over_budget_turn !== null &&
+      state.pending_over_budget_turn !== undefined &&
+      state.turn_index > state.pending_over_budget_turn;
+
+    if (confirmOverBudget && hasPriorOverBudgetTurn) {
+      state.pending_over_budget_turn = null;
+      return { overBudget: false };
+    }
+
+    state.pending_over_budget_turn = state.turn_index;
     state.guard_hits = (state.guard_hits || 0) + 1;
+
+    const remaining = getRemainingBudget(state.budget, currentTotal);
+    const overage = Math.round((newTotal - state.budget) * 100) / 100;
+
     return {
       overBudget: true,
       error: {
         status: 'error',
-        error_code: 'over_budget',
-        message: `Adding item (₹${itemCost}) would bring cart total to ₹${newTotal}, exceeding your budget of ₹${state.budget}.`,
-        cart_total: currentTotal,
-        budget: state.budget,
-        item_cost: itemCost,
-        exceeded_by: Math.round((newTotal - state.budget) * 100) / 100
+        error_code: 'OVER_BUDGET',
+        ...(confirmOverBudget ? { same_turn_override_blocked: true } : {}),
+        message: confirmOverBudget
+          ? `Cannot override budget on the same turn; ask the customer to confirm exceeding ₹${state.budget} first.`
+          : `Adding item (₹${itemCost}) would bring cart total to ₹${newTotal}, exceeding your budget of ₹${state.budget}.`,
+        budget_inr: state.budget,
+        current_cart_total: currentTotal,
+        projected_cart_total: newTotal,
+        overage_inr: overage,
+        confirmed_cart_state: {
+          cart: { ...state.cart },
+          cart_lines: getCartLines(state.cart, catalog),
+          cart_total_inr: currentTotal,
+          remaining_budget_inr: remaining
+        }
       }
     };
   }

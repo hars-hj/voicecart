@@ -1,3 +1,4 @@
+export type SortByMode = 'relevance' | 'price_asc' | 'price_desc' | 'unit_price_asc';
 export type DietType = 'veg' | 'non_veg' | 'na';
 
 export interface ProductTaxonomy {
@@ -94,8 +95,11 @@ export interface ShoppingState {
   budget: number | null;
   preferences: Record<string, any>;
   instructions: string[];
-  last_shown: LastShownItem[];
+  last_search: LastShownItem[];
+  last_recommendations: LastShownItem[];
+  last_shown?: LastShownItem[];
   pending_order: PendingOrder | null;
+  pending_over_budget_turn?: number | null;
   order_placed: boolean;
   order_total: number | null;
   turn_index: number;
