@@ -100,15 +100,15 @@ describe.runIf(Boolean(dbUrl))('Wave A PostgreSQL Integration Tests', () => {
     const orderRes1 = await executeToolAsync(
       state,
       'place_order',
-      { confirmation_id: confRes.confirmation_id },
+      { confirmation_id: confRes.data!.confirmation_id },
       catalog,
       {
         sessionId: guest.sessionId,
         turnId: 't2'
       }
     );
-    expect(orderRes1.status).toBe('success');
-    expect(orderRes1.order_event).toBeDefined();
+    expect(orderRes1.status).toBe('OK');
+    expect(orderRes1.data!.order_event).toBeDefined();
 
     // Check stock decremented from 10 to 8
     const prodRows = await conn.sql<{ stock_qty: number }[]>`
@@ -118,6 +118,6 @@ describe.runIf(Boolean(dbUrl))('Wave A PostgreSQL Integration Tests', () => {
 
     // Verify orders list returns the persisted order
     const orders = await sessionStore.listOrders({ sessionId: guest.sessionId });
-    expect(orders.some((o) => o.id === orderRes1.order_event.id)).toBe(true);
+    expect(orders.some((o) => o.id === orderRes1.data!.order_event.id)).toBe(true);
   });
 });

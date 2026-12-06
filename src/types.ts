@@ -113,9 +113,18 @@ export interface ShoppingState {
 export type CartUnit = 'pack' | 'piece' | 'kg' | 'g' | 'l' | 'ml';
 
 export interface ToolResult {
-  status: 'success' | 'error' | 'REJECTED' | 'CONFIRMATION_REQUIRED';
+  status: 'OK' | 'REJECTED';
+  data?: Record<string, any>;
   message?: string;
   error_code?: string;
+  details?: Record<string, any>;
+  suggested_next_action?: string;
+  confirmed_cart_state?: {
+    cart: Record<string, number>;
+    cart_lines: CartLine[];
+    cart_total_inr: number;
+    remaining_budget_inr: number | null;
+  };
   guard_violation?: string;
   [key: string]: any;
 }

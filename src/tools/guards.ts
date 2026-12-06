@@ -1,6 +1,12 @@
 import crypto from 'crypto';
-import { ShoppingState, PendingOrder, CartLine } from '../types';
+import { ShoppingState, CartLine } from '../types';
 import { Catalog } from './catalog';
+import {
+  buildConfirmedCartState,
+  buildToolRejection,
+  SuggestedNextAction,
+  ToolErrorCode
+} from './toolResponse';
 
 /**
  * Computes a deterministic MD5 hash of the cart contents.
@@ -100,24 +106,26 @@ export function checkBudgetGuard(
 
     return {
       overBudget: true,
-      error: {
-        status: 'error',
+      error: buildToolRejection({
         error_code: 'OVER_BUDGET',
-        ...(confirmOverBudget ? { same_turn_override_blocked: true } : {}),
         message: confirmOverBudget
           ? `Cannot override budget on the same turn; ask the customer to confirm exceeding ₹${state.budget} first.`
           : `Adding item (₹${itemCost}) would bring cart total to ₹${newTotal}, exceeding your budget of ₹${state.budget}.`,
-        budget_inr: state.budget,
-        current_cart_total: currentTotal,
-        projected_cart_total: newTotal,
-        overage_inr: overage,
+        details: {
+          budget_inr: state.budget,
+          current_cart_total: currentTotal,
+          projected_cart_total: newTotal,
+          overage_inr: overage,
+          ...(confirmOverBudget ? { same_turn_override_blocked: true } : {})
+        },
+        suggested_next_action: 'REQUEST_BUDGET_OVERRIDE',
         confirmed_cart_state: {
           cart: { ...state.cart },
           cart_lines: getCartLines(state.cart, catalog),
           cart_total_inr: currentTotal,
           remaining_budget_inr: remaining
         }
-      }
+      })
     };
   }
 
@@ -141,28 +149,26 @@ export function handlePendingOrderRefresh(
   return { invalidated: true };
 }
 
-function buildGuardCartState(state: ShoppingState, catalog?: Catalog) {
-  if (!catalog) {
-    return { cart: { ...state.cart } };
-  }
-  const total = getCartTotal(state.cart, catalog);
-  return {
-    cart: { ...state.cart },
-    cart_lines: getCartLines(state.cart, catalog),
-    cart_total_inr: total,
-    remaining_budget_inr: getRemainingBudget(state.budget, total)
-  };
-}
-
-/**
- * Enforces order guard rules for place_order in server code.
- */
 export function checkOrderGuard(
   state: ShoppingState,
   confirmationId?: string,
   catalog?: Catalog
-): { allowed: boolean; error_code?: string; guard_violation?: string; message?: string; confirmed_cart_state?: any } {
-  const confirmedState = buildGuardCartState(state, catalog);
+): {
+  allowed: boolean;
+  error_code?: ToolErrorCode;
+  suggested_next_action?: SuggestedNextAction;
+  guard_violation?: string;
+  message?: string;
+  confirmed_cart_state?: any;
+} {
+  const confirmedState = catalog
+    ? buildConfirmedCartState(state, catalog)
+    : {
+        cart: { ...state.cart },
+        cart_lines: [],
+        cart_total_inr: 0,
+        remaining_budget_inr: state.budget
+      };
 
   // 1. Pending order exists
   if (!state.pending_order) {
@@ -170,6 +176,7 @@ export function checkOrderGuard(
     return {
       allowed: false,
       error_code: 'CONFIRMATION_REQUIRED',
+      suggested_next_action: 'REQUEST_CONFIRMATION',
       guard_violation: 'no_pending_order',
       message: 'Cannot place order: No pending order exists. You must first call request_order_confirmation and get user confirmation.',
       confirmed_cart_state: confirmedState
@@ -183,6 +190,7 @@ export function checkOrderGuard(
     return {
       allowed: false,
       error_code: 'CONFIRMATION_MISMATCH',
+      suggested_next_action: 'REVALIDATE_CART',
       guard_violation: 'confirmation_mismatch',
       message: `Cannot place order: confirmation_id '${providedId}' does not match the pending order confirmation.`,
       confirmed_cart_state: confirmedState
@@ -198,6 +206,7 @@ export function checkOrderGuard(
     return {
       allowed: false,
       error_code: 'CART_MODIFIED',
+      suggested_next_action: 'REVALIDATE_CART',
       guard_violation: 'cart_modified_after_confirmation',
       message: 'Cannot place order: Cart was modified after confirmation was requested. Please request confirmation again.',
       confirmed_cart_state: confirmedState
@@ -211,6 +220,7 @@ export function checkOrderGuard(
     return {
       allowed: false,
       error_code: 'SAME_TURN_CONFIRMATION_BLOCKED',
+      suggested_next_action: 'REQUEST_CONFIRMATION',
       guard_violation: 'same_turn_placement',
       message: 'Cannot place order in the same turn that confirmation was requested. The customer must confirm in a later message.',
       confirmed_cart_state: confirmedState

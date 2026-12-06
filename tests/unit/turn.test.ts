@@ -8,6 +8,7 @@ function createMockRes() {
   const res: any = Object.assign(emitter, {
     statusCode: 200,
     headers: {} as Record<string, string>,
+    body: null as any,
     chunks: [] as string[],
     headersSent: false,
     headersFlushed: false,
@@ -17,7 +18,7 @@ function createMockRes() {
     },
     json(data: any) {
       this.body = data;
-      this.emit('finish');
+      emitter.emit('finish');
       return this;
     },
     writeHead(code: number, headers: Record<string, string>) {
@@ -30,17 +31,24 @@ function createMockRes() {
     },
     write(chunk: string) {
       this.chunks.push(chunk);
-      this.emit('data', chunk);
+      emitter.emit('data', chunk);
       return true;
     },
     end(chunk?: string) {
       if (chunk) this.chunks.push(chunk);
-      this.emit('finish');
-      this.emit('close');
+      emitter.emit('finish');
+      emitter.emit('close');
       return this;
     }
   });
   return res;
+}
+
+function getTurnHandler() {
+  const route = turnRouter.stack.find((s: any) => s.route && s.route.path === '/api/turn');
+  expect(route).toBeDefined();
+  if (!route?.route) throw new Error('Route /api/turn not found');
+  return route.route.stack[route.route.stack.length - 1].handle;
 }
 
 function parseSSEEvents(chunks: string[]): Array<{ event: string; data: any }> {
@@ -104,12 +112,8 @@ describe('Turn Endpoint & SSE Stream unit tests', () => {
 
     const res = createMockRes();
 
-    // Call router stack handler directly
-    const route = turnRouter.stack.find((s: any) => s.route && s.route.path === '/api/turn');
-    expect(route).toBeDefined();
-
     // Execute route handler (multer is skipped by passing parsed body directly)
-    await route.route.stack[route.route.stack.length - 1].handle(req, res);
+    await getTurnHandler()(req, res, () => {});
 
     expect(res.statusCode).toBe(200);
     expect(res.headers['Content-Type']).toBe('text/event-stream');
@@ -164,8 +168,8 @@ describe('Turn Endpoint & SSE Stream unit tests', () => {
       state: {}
     };
     const res1 = createMockRes();
-    const route = turnRouter.stack.find((s: any) => s.route && s.route.path === '/api/turn')!;
-    await route.route.stack[route.route.stack.length - 1].handle(req1, res1);
+    const handler = getTurnHandler();
+    await handler(req1, res1, () => {});
 
     const events1 = parseSSEEvents(res1.chunks);
     const state1 = events1.find((e) => e.event === 'state')!.data.state;
@@ -185,7 +189,7 @@ describe('Turn Endpoint & SSE Stream unit tests', () => {
       state: state1
     };
     const res2 = createMockRes();
-    await route.route.stack[route.route.stack.length - 1].handle(req2, res2);
+    await handler(req2, res2, () => {});
 
     const events2 = parseSSEEvents(res2.chunks);
     const stateEv2 = events2.find((e) => e.event === 'state')!;
@@ -194,7 +198,7 @@ describe('Turn Endpoint & SSE Stream unit tests', () => {
   });
 
   it('supports the order confirmation flow and emits order_event', async () => {
-    const route = turnRouter.stack.find((s: any) => s.route && s.route.path === '/api/turn')!;
+    const handler = getTurnHandler();
 
     // Turn 1: Cart has Salt (22). User requests confirmation.
     mockAdapter.scriptResponse(undefined, [
@@ -213,7 +217,7 @@ describe('Turn Endpoint & SSE Stream unit tests', () => {
       }
     };
     const res1 = createMockRes();
-    await route.route.stack[route.route.stack.length - 1].handle(req1, res1);
+    await handler(req1, res1, () => {});
 
     const events1 = parseSSEEvents(res1.chunks);
     const state1 = events1.find((e) => e.event === 'state')!.data.state;
@@ -235,7 +239,7 @@ describe('Turn Endpoint & SSE Stream unit tests', () => {
       state: state1
     };
     const res2 = createMockRes();
-    await route.route.stack[route.route.stack.length - 1].handle(req2, res2);
+    await handler(req2, res2, () => {});
 
     const events2 = parseSSEEvents(res2.chunks);
     const stateEv2 = events2.find((e) => e.event === 'state')!;

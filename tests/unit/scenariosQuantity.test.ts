@@ -2,6 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { processTurn } from '../../src/core/orchestrator';
 import { MockLLMAdapter } from '../../src/adapters/llm/mock';
 import { MockTTSAdapter } from '../../src/adapters/tts/mock';
+import { createInitialState } from '../../src/core/state';
 import { ShoppingState } from '../../src/types';
 
 describe('Shopping Quantity & Substitution Multi-Turn Scenarios (tests/unit/scenariosQuantity.test.ts)', () => {
@@ -58,14 +59,14 @@ describe('Shopping Quantity & Substitution Multi-Turn Scenarios (tests/unit/scen
         turn_id: 't-milk-2',
         text: 'Change that to the 1-litre pack.',
         state: res1.state,
+        messages: [
+          { role: 'user', text: 'Add one packet of toned milk.' },
+          { role: 'assistant', text: res1.replyText }
+        ],
         no_audio_reply: true
       },
       {},
       {
-        historyMessages: [
-          { role: 'user', content: 'Add one packet of toned milk.' },
-          { role: 'assistant', content: res1.replyText }
-        ],
         adapterOverride: mockTurn2,
         ttsAdapterOverride: ttsMock
       }
@@ -86,16 +87,9 @@ describe('Shopping Quantity & Substitution Multi-Turn Scenarios (tests/unit/scen
   it('Volume modification: "Actually, make it two litres" scales packet count based on pack size', async () => {
     // Initial state: User has 1 packet of P013 (500 ml packet, ₹27)
     const initialState: ShoppingState = {
+      ...createInitialState(),
       cart: { P013: 1 },
-      budget: null,
-      preferences: {},
-      instructions: [],
-      last_shown: [],
-      pending_order: null,
-      order_placed: false,
-      order_total: null,
       turn_index: 2,
-      guard_hits: 0,
       last_cart_action: {
         action: 'add',
         product_id: 'P013',
@@ -135,16 +129,9 @@ describe('Shopping Quantity & Substitution Multi-Turn Scenarios (tests/unit/scen
   it('Delta addition: "Add another litre" increments package count correctly', async () => {
     // Initial state: Cart has 1 packet of P013 (500 ml)
     const initialState: ShoppingState = {
+      ...createInitialState(),
       cart: { P013: 1 },
-      budget: null,
-      preferences: {},
-      instructions: [],
-      last_shown: [],
-      pending_order: null,
-      order_placed: false,
-      order_total: null,
       turn_index: 2,
-      guard_hits: 0,
       last_cart_action: { action: 'add', product_id: 'P013', quantity: 1 }
     };
 
@@ -175,16 +162,9 @@ describe('Shopping Quantity & Substitution Multi-Turn Scenarios (tests/unit/scen
   it('Explicit packet count: "I want two packets instead" overrides physical volume calculations', async () => {
     // Initial state: Cart has 4 packets (2 litres)
     const initialState: ShoppingState = {
+      ...createInitialState(),
       cart: { P013: 4 },
-      budget: null,
-      preferences: {},
-      instructions: [],
-      last_shown: [],
-      pending_order: null,
-      order_placed: false,
-      order_total: null,
       turn_index: 3,
-      guard_hits: 0,
       last_cart_action: { action: 'update', product_id: 'P013', quantity: 4 }
     };
 
@@ -214,19 +194,13 @@ describe('Shopping Quantity & Substitution Multi-Turn Scenarios (tests/unit/scen
   it('Brand substitution: "Give me the cheaper one" replaces brand atomically', async () => {
     // Initial state: Cart has Annapurna Rice 5 kg (P001, ₹320)
     const initialState: ShoppingState = {
+      ...createInitialState(),
       cart: { P001: 1 },
-      budget: null,
-      preferences: {},
-      instructions: [],
-      last_shown: [
+      last_search: [
         { rank: 1, product_id: 'P001', name: 'Annapurna Sona Masoori Rice', price: 320 },
         { rank: 2, product_id: 'P003', name: 'Sunrise Sona Masoori Rice', price: 295 }
       ],
-      pending_order: null,
-      order_placed: false,
-      order_total: null,
       turn_index: 2,
-      guard_hits: 0,
       last_cart_action: { action: 'add', product_id: 'P001', quantity: 1 }
     };
 

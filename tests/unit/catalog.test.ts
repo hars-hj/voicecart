@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import path from 'path';
 import fs from 'fs';
-import { Catalog, defaultCatalog } from '../../src/tools/catalog';
+import { defaultCatalog } from '../../src/tools/catalog';
 import { CatalogProduct } from '../../src/types';
 
 const EVAL_CATALOG_PATH = path.resolve(__dirname, '../../eval/data/catalog.json');
@@ -155,13 +155,12 @@ describe('Catalog & Search unit tests', () => {
     // P008 price is 70.
     // In-stock dals: P034 Rajma (75, diff 5), P006 Moong Dal (80, diff 10), etc.
     // Nearest should be P034!
-    if (resOos.suggested_alternatives && resOos.suggested_alternatives.length >= 2) {
-      expect(resOos.suggested_alternatives[0].id).toBe('P034');
-      // And verify ordering by price difference ascending
-      const diff0 = Math.abs(resOos.suggested_alternatives[0].price_inr - 70);
-      const diff1 = Math.abs(resOos.suggested_alternatives[1].price_inr - 70);
-      expect(diff0).toBeLessThanOrEqual(diff1);
-    }
+    expect(resOos.suggested_alternatives!.length).toBeGreaterThanOrEqual(2);
+    expect(resOos.suggested_alternatives![0].id).toBe('P034');
+    // And verify ordering by price difference ascending
+    const diff0 = Math.abs(resOos.suggested_alternatives![0].price_inr - 70);
+    const diff1 = Math.abs(resOos.suggested_alternatives![1].price_inr - 70);
+    expect(diff0).toBeLessThanOrEqual(diff1);
   });
 
   it('sorts search results deterministically across all 4 sort_by modes', () => {

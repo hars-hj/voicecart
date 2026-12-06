@@ -1,4 +1,5 @@
 import { describe, it, expect } from 'vitest';
+// @ts-ignore -- untyped browser JS module
 import { AudioController } from '../../static/js/audio.js';
 
 describe('Noise Floor Calibration & Gating (static/js/audio.js)', () => {

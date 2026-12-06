@@ -65,7 +65,7 @@ def dict_to_shopping_state(d: Dict[str, Any]) -> ShoppingState:
     s.budget = d.get("budget")
     s.preferences = dict(d.get("preferences", {}))
     s.instructions = list(d.get("instructions", []))
-    s.last_shown = list(d.get("last_shown", []))
+    s.last_shown = list(d.get("last_shown") or d.get("last_search") or [])
     s.pending_order = d.get("pending_order")
     s.order_placed = bool(d.get("order_placed", False))
     s.order_total = d.get("order_total")

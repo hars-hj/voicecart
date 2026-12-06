@@ -54,6 +54,13 @@ class TestScenarioRunnerLogic(unittest.TestCase):
         self.assertEqual(state.order_total, 750)
         self.assertEqual(state.current_turn_index, 3)
 
+        # Also support modern server state using last_search instead of last_shown
+        state_from_search = dict_to_shopping_state({
+            "cart": {},
+            "last_search": [{"rank": 1, "product_id": "P002"}]
+        })
+        self.assertEqual(state_from_search.last_shown, [{"rank": 1, "product_id": "P002"}])
+
     def test_stream_sse_events(self):
         chunks = [
             ": ping\n\n",

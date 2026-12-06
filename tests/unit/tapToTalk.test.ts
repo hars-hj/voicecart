@@ -1,4 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
+// @ts-ignore -- untyped browser JS module
 import { AudioController } from '../../static/js/audio.js';
 
 describe('Tap-to-Talk Lifecycle & Mode Switching (static/js/audio.js)', () => {

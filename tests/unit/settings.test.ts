@@ -1,4 +1,5 @@
 import { describe, it, expect, beforeEach } from 'vitest';
+// @ts-ignore -- untyped browser JS module
 import { getSettings, saveSettings } from '../../static/js/store.js';
 
 describe('Settings Controller & Storage (static/js/settings.js & store.js)', () => {

@@ -1,4 +1,5 @@
 import { describe, it, expect } from 'vitest';
+// @ts-ignore -- untyped browser JS module
 import { encodeWav, resampleAudio, computeRMS } from '../../static/js/audio.js';
 
 describe('Audio Capture & WAV Encoder (static/js/audio.js)', () => {

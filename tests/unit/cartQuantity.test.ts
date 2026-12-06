@@ -20,7 +20,8 @@ describe('Shopping Quantity Architecture & Pack Parsing (tests/unit/cartQuantity
       budget: null,
       preferences: {},
       instructions: [],
-      last_shown: [],
+      last_search: [],
+      last_recommendations: [],
       pending_order: null,
       order_placed: false,
       order_total: null,
@@ -93,11 +94,11 @@ describe('Shopping Quantity Architecture & Pack Parsing (tests/unit/cartQuantity
 
       // Step 2: User says "Change that to the 1-litre pack"
       const res = replaceCartItem(state, catalog, 'P013', 'P014', 1);
-      expect(res.status).toBe('success');
-      expect(res.replaced_product_id).toBe('P013');
-      expect(res.product_id).toBe('P014');
-      expect(res.quantity).toBe(1);
-      expect(res.cart_total_inr).toBe(68);
+      expect(res.status).toBe('OK');
+      expect(res.data!.replaced_product_id).toBe('P013');
+      expect(res.data!.product_id).toBe('P014');
+      expect(res.data!.quantity).toBe(1);
+      expect(res.data!.cart_total_inr).toBe(68);
 
       // Verify state: P013 is completely gone, only P014 is present
       expect(state.cart['P013']).toBeUndefined();
@@ -117,8 +118,8 @@ describe('Shopping Quantity Architecture & Pack Parsing (tests/unit/cartQuantity
 
       // Call replace with empty old ID, relying on fallback
       const res = replaceCartItem(state, catalog, '', 'P014', 1);
-      expect(res.status).toBe('success');
-      expect(res.replaced_product_id).toBe('P013');
+      expect(res.status).toBe('OK');
+      expect(res.data!.replaced_product_id).toBe('P013');
       expect(state.cart['P013']).toBeUndefined();
       expect(state.cart['P014']).toBe(1);
     });
@@ -130,8 +131,9 @@ describe('Shopping Quantity Architecture & Pack Parsing (tests/unit/cartQuantity
 
       // Replacing P013 (₹27) with P014 (₹68) increases total to ₹68 (net delta +₹41 > remaining ₹23)
       const resBlocked = replaceCartItem(state, catalog, 'P013', 'P014', 1, false);
-      expect(resBlocked.status).toBe('error');
+      expect(resBlocked.status).toBe('REJECTED');
       expect(resBlocked.error_code).toBe('OVER_BUDGET');
+      expect(resBlocked.suggested_next_action).toBe('REQUEST_BUDGET_OVERRIDE');
       // Verify cart was not modified
       expect(state.cart['P013']).toBe(1);
       expect(state.cart['P014']).toBeUndefined();
@@ -139,7 +141,7 @@ describe('Shopping Quantity Architecture & Pack Parsing (tests/unit/cartQuantity
       // With confirm_over_budget = true on a subsequent turn, the substitution succeeds
       state.turn_index += 1;
       const resAllowed = replaceCartItem(state, catalog, 'P013', 'P014', 1, true);
-      expect(resAllowed.status).toBe('success');
+      expect(resAllowed.status).toBe('OK');
       expect(state.cart['P013']).toBeUndefined();
       expect(state.cart['P014']).toBe(1);
     });
@@ -147,7 +149,9 @@ describe('Shopping Quantity Architecture & Pack Parsing (tests/unit/cartQuantity
     it('rejects fractional quantities on non-fractional replacement products', () => {
       addToCart(state, catalog, 'P013', 1);
       const res = replaceCartItem(state, catalog, 'P013', 'P014', 0.5);
-      expect(res.status).toBe('error');
+      expect(res.status).toBe('REJECTED');
+      expect(res.error_code).toBe('PACKAGING_MISMATCH');
+      expect(res.suggested_next_action).toBe('OFFER_VARIANTS');
       expect(res.message).toContain('fractional quantities like 0.5 are not permitted');
       expect(state.cart['P013']).toBe(1);
     });
@@ -156,7 +160,9 @@ describe('Shopping Quantity Architecture & Pack Parsing (tests/unit/cartQuantity
       addToCart(state, catalog, 'P005', 1); // Toor Dal (in stock)
       // P008 is Chana Dal (OUT OF STOCK)
       const res = replaceCartItem(state, catalog, 'P005', 'P008', 1);
-      expect(res.status).toBe('error');
+      expect(res.status).toBe('REJECTED');
+      expect(res.error_code).toBe('OUT_OF_STOCK');
+      expect(res.suggested_next_action).toBe('SEARCH_SUBSTITUTES');
       expect(res.message).toContain('OUT OF STOCK');
       expect(state.cart['P005']).toBe(1);
     });
@@ -168,8 +174,8 @@ describe('Shopping Quantity Architecture & Pack Parsing (tests/unit/cartQuantity
 
       // Replace P013 with P014 -> pending_order must be invalidated
       const res = replaceCartItem(state, catalog, 'P013', 'P014', 1);
-      expect(res.status).toBe('success');
-      expect(res.pending_order_updated).toMatchObject({ invalidated: true });
+      expect(res.status).toBe('OK');
+      expect(res.data!.pending_order_updated).toMatchObject({ invalidated: true });
       expect(state.pending_order).toBeNull();
     });
   });
@@ -194,7 +200,8 @@ describe('Shopping Quantity Architecture & Pack Parsing (tests/unit/cartQuantity
       });
 
       const zeroRes = updateQuantity(state, catalog, 'P001', 0);
-      expect(zeroRes.status).toBe('error');
+      expect(zeroRes.status).toBe('REJECTED');
+      expect(zeroRes.error_code).toBe('INVALID_PARAMETER');
       expect(state.cart['P001']).toBe(3);
     });
 
@@ -221,7 +228,7 @@ describe('Shopping Quantity Architecture & Pack Parsing (tests/unit/cartQuantity
         catalog
       );
 
-      expect(res.status).toBe('success');
+      expect(res.status).toBe('OK');
       expect(state.cart['P013']).toBeUndefined();
       expect(state.cart['P014']).toBe(1);
     });
@@ -235,7 +242,7 @@ describe('Shopping Quantity Architecture & Pack Parsing (tests/unit/cartQuantity
         { product_id: 'P014', quantity: 2, unit: 'pack' },
         catalog
       );
-      expect(res.status).toBe('success');
+      expect(res.status).toBe('OK');
       expect(state.cart['P014']).toBe(2);
     });
 
@@ -247,9 +254,9 @@ describe('Shopping Quantity Architecture & Pack Parsing (tests/unit/cartQuantity
         { product_id: 'P014', quantity: 2, unit: 'l' },
         catalog
       );
-      expect(res.status).toBe('success');
+      expect(res.status).toBe('OK');
       expect(state.cart['P014']).toBe(2);
-      expect(res.added_quantity).toBe(2);
+      expect(res.data!.added_quantity).toBe(2);
 
       // 1000 ml on 500 ml SKU (P013) -> 2 packs
       const resMl = executeTool(
@@ -258,7 +265,7 @@ describe('Shopping Quantity Architecture & Pack Parsing (tests/unit/cartQuantity
         { product_id: 'P013', quantity: 1000, unit: 'ml' },
         catalog
       );
-      expect(resMl.status).toBe('success');
+      expect(resMl.status).toBe('OK');
       expect(state.cart['P013']).toBe(2);
     });
 
@@ -269,8 +276,9 @@ describe('Shopping Quantity Architecture & Pack Parsing (tests/unit/cartQuantity
         { product_id: 'P014', quantity: 1.5, unit: 'pack' },
         catalog
       );
-      expect(res.status).toBe('error');
-      expect(res.error_code).toBe('FRACTIONAL_PACK_NOT_ALLOWED');
+      expect(res.status).toBe('REJECTED');
+      expect(res.error_code).toBe('PACKAGING_MISMATCH');
+      expect(res.suggested_next_action).toBe('OFFER_VARIANTS');
       expect(res.message).toContain('fractional quantities like 1.5 are not permitted');
       expect(state.cart['P014']).toBeUndefined();
     });
@@ -289,15 +297,16 @@ describe('Shopping Quantity Architecture & Pack Parsing (tests/unit/cartQuantity
 
       expect(res.status).toBe('REJECTED');
       expect(res.error_code).toBe('PACKAGING_MISMATCH');
+      expect(res.suggested_next_action).toBe('OFFER_VARIANTS');
       expect(res.details).toMatchObject({
         product_id: 'P014',
         requested_quantity: 1.5,
         requested_unit: 'l',
         sku_pack_size: '1 L packet'
       });
-      expect(Array.isArray(res.details.available_variants)).toBe(true);
-      expect(res.details.available_variants.some((v: any) => v.product_id === 'P013')).toBe(true);
-      expect(res.confirmed_cart_state.cart).toEqual({ P001: 1 });
+      expect(Array.isArray(res.details!.available_variants)).toBe(true);
+      expect(res.details!.available_variants.some((v: any) => v.product_id === 'P013')).toBe(true);
+      expect(res.confirmed_cart_state!.cart).toEqual({ P001: 1 });
       expect(state.cart['P014']).toBeUndefined();
       expect(state.cart['P001']).toBe(1);
     });
@@ -315,20 +324,19 @@ describe('Shopping Quantity Architecture & Pack Parsing (tests/unit/cartQuantity
         catalog
       );
 
-      expect(res.status).toBe('success');
-      expect(res.items_processed[0]).toMatchObject({
+      expect(res.status).toBe('OK');
+      expect(res.data!.items_processed[0]).toMatchObject({
         status: 'REJECTED',
         error_code: 'PACKAGING_MISMATCH',
-        product_id: 'P014'
+        suggested_next_action: 'OFFER_VARIANTS'
       });
-      expect(res.items_processed[1]).toMatchObject({
-        status: 'success',
-        product_id: 'P013',
-        added_quantity: 2
+      expect(res.data!.items_processed[1]).toMatchObject({
+        status: 'OK',
+        data: { product_id: 'P013', added_quantity: 2 }
       });
       expect(state.cart['P014']).toBeUndefined();
       expect(state.cart['P013']).toBe(2);
-      expect(res.confirmed_cart_state.cart).toEqual({ P013: 2 });
+      expect(res.confirmed_cart_state!.cart).toEqual({ P013: 2 });
     });
   });
 });

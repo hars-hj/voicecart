@@ -1,4 +1,5 @@
 import { describe, it, expect } from 'vitest';
+// @ts-ignore -- untyped browser JS module
 import { DebugManager } from '../../static/js/debug.js';
 
 describe('Debug Session Tracking & Export (static/js/debug.js)', () => {
@@ -21,7 +22,7 @@ describe('Debug Session Tracking & Export (static/js/debug.js)', () => {
       metrics: { stt_ms: 210, llm_calls: [{ ms: 450, tool_calls: 1 }], tts_first_ms: 140, total_ms: 820 }
     });
 
-    const exportData = debug.getSessionLogExport();
+    const exportData: any = debug.getSessionLogExport();
     expect(exportData.turns_count).toBe(1);
     expect(exportData.turns[0].turn_id).toBe('turn-101');
     expect(exportData.turns[0].user_text).toBe('Add 1 kg rice');
@@ -47,7 +48,7 @@ describe('Debug Session Tracking & Export (static/js/debug.js)', () => {
       metrics: { total_ms: 300 }
     });
 
-    const exportData = debug.getSessionLogExport();
+    const exportData: any = debug.getSessionLogExport();
     const jsonString = JSON.stringify(exportData);
 
     // Strict safety audit: No base64 audio, no API key secrets

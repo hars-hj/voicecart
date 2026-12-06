@@ -2,6 +2,8 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { processTurn } from '../../src/core/orchestrator';
 import { MockLLMAdapter } from '../../src/adapters/llm/mock';
 import { ShoppingState } from '../../src/types';
+import { createInitialState } from '../../src/core/state';
+// @ts-ignore untyped browser JS module
 import { DebugManager } from '../../static/js/debug.js';
 
 describe('SSE State Event Assistant Text & Client History Integrity', () => {
@@ -17,14 +19,7 @@ describe('SSE State Event Assistant Text & Client History Integrity', () => {
     const sentenceEvents: any[] = [];
     const doneEvents: any[] = [];
 
-    const initialState: ShoppingState = {
-      cart: {},
-      budget: null,
-      preferences: {},
-      instructions: [],
-      last_shown: [],
-      pending_order: null
-    };
+    const initialState: ShoppingState = createInitialState();
 
     await processTurn(
       {
@@ -78,7 +73,7 @@ describe('SSE State Event Assistant Text & Client History Integrity', () => {
     expect(debug.sessionTurns[0].state_snapshot).toBeDefined();
 
     // Exported session log contains the turn even if done event NEVER arrived
-    const exportDataBeforeDone = debug.getSessionLogExport();
+    const exportDataBeforeDone: any = debug.getSessionLogExport();
     expect(exportDataBeforeDone.turns_count).toBe(1);
     expect(exportDataBeforeDone.turns[0].assistant_text).toBe('Added milk to your cart.');
 

@@ -2,6 +2,7 @@ import { ShoppingState, ToolResult } from '../types';
 import { Catalog, defaultCatalog } from '../tools/catalog';
 import { TOOL_DEFINITIONS, executeToolAsync } from '../tools/registry';
 import { validateToolArgs } from '../tools/schemas';
+import { buildConfirmedCartState, buildToolRejection } from '../tools/toolResponse';
 import { LLMAdapter, ChatMessage, LLMStreamEvent } from '../adapters/llm/types';
 import { throwIfAborted } from '../util/abort';
 
@@ -180,12 +181,16 @@ export async function runToolLoop(
 
         if (!validation.ok) {
           console.warn(`[LLMLoop] ⚠ Invalid args for '${tc.name}': ${validation.message}`);
-          res = {
-            status: 'error',
-            error_code: validation.error_code,
+          res = buildToolRejection({
+            error_code: 'INVALID_PARAMETER',
             message: validation.message,
-            ...(validation.issues ? { issues: validation.issues } : {})
-          };
+            details: {
+              tool: tc.name,
+              ...(validation.issues ? { issues: validation.issues } : {})
+            },
+            suggested_next_action: 'ASK_CLARIFICATION',
+            confirmed_cart_state: buildConfirmedCartState(state, catalog)
+          });
         } else {
           console.log(`[LLMLoop] ⚙ Executing tool '${tc.name}' with args:`, JSON.stringify(validation.args));
           res = await executeToolAsync(state, tc.name, validation.args, catalog, {
@@ -196,7 +201,7 @@ export async function runToolLoop(
           });
         }
         const tElapsed = Date.now() - t0;
-        console.log(`[LLMLoop] ✓ Tool '${tc.name}' result status: '${res.status}' (${tElapsed}ms):`, res.message || (res.status === 'success' ? 'OK' : 'Error'));
+        console.log(`[LLMLoop] ✓ Tool '${tc.name}' result status: '${res.status}' (${tElapsed}ms):`, res.message || (res.status === 'OK' ? 'OK' : 'Rejected'));
 
         executedToolCalls.push({
           name: tc.name,
@@ -207,25 +212,28 @@ export async function runToolLoop(
         callbacks.onTool?.({
           name: tc.name,
           args_summary: JSON.stringify(tc.args),
-          ok: res.status === 'success',
+          ok: res.status === 'OK',
           ms: tElapsed
         });
 
         // Emit products event if search or compare
-        if (tc.name === 'search_products' && res.products) {
+        const searchProducts = res.data?.products ?? res.products;
+        const comparisonItems = res.data?.comparison ?? res.comparison;
+        const recommendationItems = res.data?.recommendations ?? res.recommendations;
+        if (tc.name === 'search_products' && searchProducts) {
           callbacks.onProducts?.({
             kind: 'search',
-            items: res.products
+            items: searchProducts
           });
-        } else if (tc.name === 'compare_products' && res.comparison) {
+        } else if (tc.name === 'compare_products' && comparisonItems) {
           callbacks.onProducts?.({
             kind: 'compare',
-            items: res.comparison
+            items: comparisonItems
           });
-        } else if (tc.name === 'recommend_complementary' && res.recommendations) {
+        } else if (tc.name === 'recommend_complementary' && recommendationItems) {
           callbacks.onProducts?.({
             kind: 'complementary',
-            items: res.recommendations
+            items: recommendationItems
           });
         }
 

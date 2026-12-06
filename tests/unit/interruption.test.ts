@@ -1,4 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
+// @ts-ignore -- untyped browser JS module
 import { SentencePlaybackQueue } from '../../static/js/playback.js';
 
 describe('Advanced Interruption & Playback Queue (static/js/playback.js)', () => {

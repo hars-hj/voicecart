@@ -3,6 +3,7 @@ import { processTurn } from '../../src/core/orchestrator';
 import { MockLLMAdapter } from '../../src/adapters/llm/mock';
 import { MockTTSAdapter } from '../../src/adapters/tts/mock';
 import { MockSTTAdapter } from '../../src/adapters/stt/mock';
+import { createInitialState } from '../../src/core/state';
 import { ShoppingState } from '../../src/types';
 
 describe('DEBUG_LLM_INPUT Logging', () => {
@@ -38,14 +39,7 @@ describe('DEBUG_LLM_INPUT Logging', () => {
     const mockTTS = new MockTTSAdapter();
     const mockSTT = new MockSTTAdapter();
 
-    const initialState: ShoppingState = {
-      cart: {},
-      budget: null,
-      preferences: {},
-      instructions: [],
-      last_shown: [],
-      pending_order: null
-    };
+    const initialState: ShoppingState = createInitialState();
 
     await processTurn(
       {
@@ -85,7 +79,7 @@ describe('DEBUG_LLM_INPUT Logging', () => {
     const call2 = debugModelCallLogs[1];
     expect(call2.tool_results_sent.length).toBe(1);
     expect(call2.tool_results_sent[0].tool_name).toBe('search_products');
-    const products = call2.tool_results_sent[0].result.products;
+    const products = call2.tool_results_sent[0].result.data.products;
     expect(Array.isArray(products)).toBe(true);
     expect(products.length).toBeGreaterThan(0);
     expect(products[0]).toHaveProperty('name');
@@ -105,15 +99,15 @@ describe('DEBUG_LLM_INPUT Logging', () => {
   it('does NOT output debug JSON lines when DEBUG_LLM_INPUT is not set', async () => {
     delete process.env.DEBUG_LLM_INPUT;
 
-    const mockAdapter = new MockLLMAdapter({
-      turns: [{ text: 'Hello, how can I help you today?' }]
-    });
+    const mockAdapter = new MockLLMAdapter([
+      { text: 'Hello, how can I help you today?' }
+    ]);
 
     await processTurn(
       {
         turn_id: 'test-turn-no-debug',
         text: 'hello',
-        state: { cart: {}, budget: null, preferences: {}, instructions: [], last_shown: [], pending_order: null },
+        state: createInitialState(),
         messages: [],
         no_audio_reply: true
       },

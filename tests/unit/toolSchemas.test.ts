@@ -20,7 +20,8 @@ describe('Tool Schemas, Self-Correction & Rank Resolution', () => {
     const badCompare = validateToolArgs('compare_products', { product_ids: ['P001'] });
     expect(badCompare.ok).toBe(false);
     if (!badCompare.ok) {
-      expect(badCompare.error_code).toBe('invalid_tool_args');
+      expect(badCompare.error_code).toBe('INVALID_PARAMETER');
+      expect(badCompare.suggested_next_action).toBe('ASK_CLARIFICATION');
       expect(badCompare.message).toContain('2 to 3');
     }
 
@@ -30,7 +31,7 @@ describe('Tool Schemas, Self-Correction & Rank Resolution', () => {
     });
     expect(badJson.ok).toBe(false);
     if (!badJson.ok) {
-      expect(badJson.error_code).toBe('invalid_tool_json');
+      expect(badJson.error_code).toBe('INVALID_PARAMETER');
     }
 
     const legacyAddItems = validateToolArgs('add_items', {
@@ -38,7 +39,7 @@ describe('Tool Schemas, Self-Correction & Rank Resolution', () => {
     });
     expect(legacyAddItems.ok).toBe(false);
     if (!legacyAddItems.ok) {
-      expect(legacyAddItems.error_code).toBe('unknown_tool');
+      expect(legacyAddItems.error_code).toBe('INVALID_PARAMETER');
     }
 
     const batchSearchOk = validateToolArgs('batch_search_products', {
@@ -73,7 +74,7 @@ describe('Tool Schemas, Self-Correction & Rank Resolution', () => {
     });
     expect(badUnit.ok).toBe(false);
     if (!badUnit.ok) {
-      expect(badUnit.error_code).toBe('invalid_tool_args');
+      expect(badUnit.error_code).toBe('INVALID_PARAMETER');
     }
 
     const detailsOk = validateToolArgs('get_product_details', { product_id: 'P013' });
@@ -91,7 +92,7 @@ describe('Tool Schemas, Self-Correction & Rank Resolution', () => {
     const updateZero = validateToolArgs('update_quantity', { product_id: 'P001', quantity: 0 });
     expect(updateZero.ok).toBe(false);
     if (!updateZero.ok) {
-      expect(updateZero.error_code).toBe('invalid_tool_args');
+      expect(updateZero.error_code).toBe('INVALID_PARAMETER');
     }
 
     const placeMissingId = validateToolArgs('place_order', {});
@@ -133,8 +134,10 @@ describe('Tool Schemas, Self-Correction & Rank Resolution', () => {
       { name: 'compare_products', ok: false },
       { name: 'compare_products', ok: true }
     ]);
-    expect(res.toolCallsExecuted[0].result.error_code).toBe('invalid_tool_args');
-    expect(res.toolCallsExecuted[1].result.status).toBe('success');
+    expect(res.toolCallsExecuted[0].result.status).toBe('REJECTED');
+    expect(res.toolCallsExecuted[0].result.error_code).toBe('INVALID_PARAMETER');
+    expect(res.toolCallsExecuted[0].result.suggested_next_action).toBe('ASK_CLARIFICATION');
+    expect(res.toolCallsExecuted[1].result.status).toBe('OK');
   });
 
   it('resolves last_search and last_recommendations rank pointers in addToCart and preserves both on parallel calls', async () => {
@@ -145,12 +148,12 @@ describe('Tool Schemas, Self-Correction & Rank Resolution', () => {
     ];
 
     const r1 = addToCart(state, defaultCatalog, '#2', 1);
-    expect(r1.status).toBe('success');
-    expect(r1.product_id).toBe('P020');
+    expect(r1.status).toBe('OK');
+    expect(r1.data!.product_id).toBe('P020');
 
     const r2 = addToCart(state, defaultCatalog, 'first', 1);
-    expect(r2.status).toBe('success');
-    expect(r2.product_id).toBe('P001');
+    expect(r2.status).toBe('OK');
+    expect(r2.data!.product_id).toBe('P001');
 
     // Parallel search_products + recommend_complementary in the same turn must not overwrite each other
     const { executeToolAsync } = await import('../../src/tools/registry');

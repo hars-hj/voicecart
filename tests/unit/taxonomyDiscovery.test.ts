@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { defaultCatalog } from '../../src/tools/catalog';
-import { extractShoppingIntent, validateRecommendation } from '../../src/tools/taxonomy';
+import { extractShoppingIntent } from '../../src/tools/taxonomy';
 import { executeTool } from '../../src/tools/registry';
 import { ShoppingState } from '../../src/types';
 
@@ -115,6 +115,8 @@ describe('Category-Aware Product Discovery & Recommendations (tests/unit/taxonom
 
     it('Test 10: Brand preference boost ranks preferred brand higher', () => {
       const resNoPref = catalog.search('rice');
+      expect(resNoPref.products.length).toBeGreaterThan(0);
+      expect(resNoPref.products[0].brand).not.toBe('Sunrise');
       // sunrise rice vs annapurna rice
       const resPref = catalog.search('rice', { brand_preference: 'Sunrise' });
       expect(resPref.products[0].brand).toBe('Sunrise');
@@ -168,9 +170,9 @@ describe('Category-Aware Product Discovery & Recommendations (tests/unit/taxonom
         catalog
       );
 
-      expect(res.status).toBe('success');
-      expect(res.recommendations.length).toBeGreaterThan(0);
-      expect(res.recommendations.some((r: any) => r.id === 'P065')).toBe(false);
+      expect(res.status).toBe('OK');
+      expect(res.data!.recommendations.length).toBeGreaterThan(0);
+      expect(res.data!.recommendations.some((r: any) => r.id === 'P065')).toBe(false);
       expect(state.last_recommendations.length).toBeGreaterThan(0);
     });
 

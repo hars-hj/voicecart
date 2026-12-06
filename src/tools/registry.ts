@@ -10,8 +10,7 @@ import {
   compareProducts,
   batchAddToCart,
   getProductDetails,
-  clearCart,
-  buildConfirmedCartState
+  clearCart
 } from './cart';
 import {
   getCartTotal,
@@ -20,6 +19,11 @@ import {
   computeCartHash,
   checkOrderGuard
 } from './guards';
+import {
+  buildConfirmedCartState,
+  buildToolRejection,
+  buildToolSuccess
+} from './toolResponse';
 
 export const TOOL_DEFINITIONS = [
   {
@@ -519,10 +523,9 @@ function buildBatchSearchResult(
 
   state.last_search = lastSearch;
 
-  return {
-    status: 'success',
+  return buildToolSuccess({
     results
-  };
+  });
 }
 
 export async function executeToolAsync(
@@ -548,8 +551,7 @@ export async function executeToolAsync(
         unit_rate: catalog.deriveUnitRate(p)
       }));
 
-      const resultPayload: ToolResult = {
-        status: 'success',
+      const payloadData: Record<string, any> = {
         matches_count: res.matches_count,
         products: res.products.map((p, idx) => ({
           ...p,
@@ -558,15 +560,15 @@ export async function executeToolAsync(
         }))
       };
       if (res.requested_item_unavailable) {
-        resultPayload.requested_item_unavailable = res.requested_item_unavailable;
+        payloadData.requested_item_unavailable = res.requested_item_unavailable;
       }
       if (res.suggested_alternatives) {
-        resultPayload.suggested_alternatives = res.suggested_alternatives;
+        payloadData.suggested_alternatives = res.suggested_alternatives;
       }
       if (res.filtered_out_of_stock) {
-        resultPayload.filtered_out_of_stock = res.filtered_out_of_stock;
+        payloadData.filtered_out_of_stock = res.filtered_out_of_stock;
       }
-      return resultPayload;
+      return buildToolSuccess(payloadData);
     }
 
     if (name === 'batch_search_products') {
@@ -601,10 +603,13 @@ export async function executeToolAsync(
 
     return executeTool(state, name, rawArgs, catalog, context);
   } catch (err: any) {
-    return {
-      status: 'error',
-      message: err?.message || 'An unexpected error occurred during tool execution.'
-    };
+    return buildToolRejection({
+      error_code: 'INVALID_PARAMETER',
+      message: err?.message || 'An unexpected error occurred during tool execution.',
+      details: { tool: name },
+      suggested_next_action: 'ASK_CLARIFICATION',
+      confirmed_cart_state: buildConfirmedCartState(state, catalog)
+    });
   }
 }
 
@@ -633,8 +638,7 @@ export function executeTool(
           unit_rate: catalog.deriveUnitRate(p)
         }));
 
-        const resultPayload: ToolResult = {
-          status: 'success',
+        const payloadData: Record<string, any> = {
           matches_count: res.matches_count,
           products: res.products.map((p, idx) => ({
             ...p,
@@ -644,16 +648,16 @@ export function executeTool(
         };
 
         if (res.requested_item_unavailable) {
-          resultPayload.requested_item_unavailable = res.requested_item_unavailable;
+          payloadData.requested_item_unavailable = res.requested_item_unavailable;
         }
         if (res.suggested_alternatives) {
-          resultPayload.suggested_alternatives = res.suggested_alternatives;
+          payloadData.suggested_alternatives = res.suggested_alternatives;
         }
         if (res.filtered_out_of_stock) {
-          resultPayload.filtered_out_of_stock = res.filtered_out_of_stock;
+          payloadData.filtered_out_of_stock = res.filtered_out_of_stock;
         }
 
-        return resultPayload;
+        return buildToolSuccess(payloadData);
       }
 
       case 'get_product_details': {
@@ -685,15 +689,14 @@ export function executeTool(
           }));
         }
 
-        return {
-          status: 'success',
+        return buildToolSuccess({
           target_product_id: pid,
           recommendations: recommendations.map((p, idx) => ({
             ...p,
             product_id: p.id,
             rank: idx + 1
           }))
-        };
+        });
       }
 
       case 'batch_search_products': {
@@ -760,61 +763,74 @@ export function executeTool(
         const rawAmount = args.amount_inr;
         const amount = parseFloat(String(rawAmount ?? ''));
         if (isNaN(amount) || amount <= 0) {
-          return {
-            status: 'error',
-            message: `Invalid budget amount '${rawAmount}'. Budget must be greater than 0.`
-          };
+          return buildToolRejection({
+            error_code: 'INVALID_PARAMETER',
+            message: `Invalid budget amount '${rawAmount}'. Budget must be greater than 0.`,
+            details: { field: 'amount_inr', value: rawAmount },
+            suggested_next_action: 'ASK_CLARIFICATION',
+            confirmed_cart_state: buildConfirmedCartState(state, catalog)
+          });
         }
         state.budget = amount;
-        const total = getCartTotal(state.cart, catalog);
-        return {
-          status: 'success',
-          budget_inr: state.budget,
-          cart_total_inr: total,
-          remaining_budget_inr: getRemainingBudget(state.budget, total)
-        };
+        const confirmedState = buildConfirmedCartState(state, catalog);
+        return buildToolSuccess(
+          {
+            budget_inr: state.budget,
+            cart_total_inr: confirmedState.cart_total_inr,
+            remaining_budget_inr: confirmedState.remaining_budget_inr
+          },
+          confirmedState
+        );
       }
 
       case 'clear_budget': {
         state.budget = null;
         state.pending_over_budget_turn = null;
-        const total = getCartTotal(state.cart, catalog);
-        return {
-          status: 'success',
-          budget_inr: null,
-          current_cart_total: total,
-          remaining_budget: null
-        };
+        const confirmedState = buildConfirmedCartState(state, catalog);
+        return buildToolSuccess(
+          {
+            budget_inr: null,
+            current_cart_total: confirmedState.cart_total_inr,
+            remaining_budget: null
+          },
+          confirmedState
+        );
       }
 
       case 'save_preference': {
         const key = String(args.key || '').trim();
         const allowedKeys = new Set(['diet', 'brand_preference', 'avoided_ingredients', 'default_pack_size']);
         if (!allowedKeys.has(key)) {
-          return {
-            status: 'error',
-            error_code: 'INVALID_PREFERENCE',
-            message: `Invalid preference key '${key}'. Allowed keys: diet, brand_preference, avoided_ingredients, default_pack_size.`
-          };
+          return buildToolRejection({
+            error_code: 'INVALID_PARAMETER',
+            message: `Invalid preference key '${key}'. Allowed keys: diet, brand_preference, avoided_ingredients, default_pack_size.`,
+            details: { field: 'key', value: key },
+            suggested_next_action: 'ASK_CLARIFICATION',
+            confirmed_cart_state: buildConfirmedCartState(state, catalog)
+          });
         }
 
         let normalizedValue: string | string[];
         if (key === 'diet') {
           if (args.value !== 'veg' && args.value !== 'non_veg') {
-            return {
-              status: 'error',
-              error_code: 'INVALID_PREFERENCE',
-              message: `Invalid value '${args.value}' for 'diet'. Must be 'veg' or 'non_veg'.`
-            };
+            return buildToolRejection({
+              error_code: 'INVALID_PARAMETER',
+              message: `Invalid value '${args.value}' for 'diet'. Must be 'veg' or 'non_veg'.`,
+              details: { field: 'value', key, value: args.value },
+              suggested_next_action: 'ASK_CLARIFICATION',
+              confirmed_cart_state: buildConfirmedCartState(state, catalog)
+            });
           }
           normalizedValue = args.value;
         } else if (key === 'default_pack_size') {
           if (typeof args.value !== 'string' || !args.value.trim()) {
-            return {
-              status: 'error',
-              error_code: 'INVALID_PREFERENCE',
-              message: `Invalid value for 'default_pack_size'. Must be a non-empty string.`
-            };
+            return buildToolRejection({
+              error_code: 'INVALID_PARAMETER',
+              message: `Invalid value for 'default_pack_size'. Must be a non-empty string.`,
+              details: { field: 'value', key, value: args.value },
+              suggested_next_action: 'ASK_CLARIFICATION',
+              confirmed_cart_state: buildConfirmedCartState(state, catalog)
+            });
           }
           normalizedValue = args.value.trim();
         } else {
@@ -827,79 +843,85 @@ export function executeTool(
                   .filter(Boolean)
               : [];
           if (items.length === 0) {
-            return {
-              status: 'error',
-              error_code: 'INVALID_PREFERENCE',
-              message: `Invalid value for '${key}'. Must be a non-empty string or array of strings.`
-            };
+            return buildToolRejection({
+              error_code: 'INVALID_PARAMETER',
+              message: `Invalid value for '${key}'. Must be a non-empty string or array of strings.`,
+              details: { field: 'value', key, value: args.value },
+              suggested_next_action: 'ASK_CLARIFICATION',
+              confirmed_cart_state: buildConfirmedCartState(state, catalog)
+            });
           }
           normalizedValue = Array.from(new Set(items));
         }
 
         state.preferences[key] = normalizedValue;
-        return {
-          status: 'success',
+        return buildToolSuccess({
           saved: { [key]: normalizedValue },
           all_preferences: { ...state.preferences }
-        };
+        });
       }
 
       case 'remove_preference': {
         const key = String(args.key || '').trim();
         const allowedKeys = new Set(['diet', 'brand_preference', 'avoided_ingredients', 'default_pack_size']);
         if (!allowedKeys.has(key)) {
-          return {
-            status: 'error',
-            error_code: 'INVALID_PREFERENCE',
-            message: `Invalid preference key '${key}'.`
-          };
+          return buildToolRejection({
+            error_code: 'INVALID_PARAMETER',
+            message: `Invalid preference key '${key}'.`,
+            details: { field: 'key', value: key },
+            suggested_next_action: 'ASK_CLARIFICATION',
+            confirmed_cart_state: buildConfirmedCartState(state, catalog)
+          });
         }
         const existed = Object.prototype.hasOwnProperty.call(state.preferences, key);
         delete state.preferences[key];
-        return {
-          status: 'success',
+        return buildToolSuccess({
           removed_key: key,
           existed,
           all_preferences: { ...state.preferences }
-        };
+        });
       }
 
       case 'save_instruction': {
         const text = String(args.text || '').trim();
         if (!text) {
-          return {
-            status: 'error',
-            message: 'Instruction text is required.'
-          };
+          return buildToolRejection({
+            error_code: 'INVALID_PARAMETER',
+            message: 'Instruction text is required.',
+            details: { field: 'text' },
+            suggested_next_action: 'ASK_CLARIFICATION',
+            confirmed_cart_state: buildConfirmedCartState(state, catalog)
+          });
         }
         const lower = text.toLowerCase();
         const alreadyExists = state.instructions.some((inst) => inst.trim().toLowerCase() === lower);
         if (!alreadyExists) {
           state.instructions.push(text);
         }
-        return {
-          status: 'success',
+        return buildToolSuccess({
           saved_instruction: text,
           deduplicated: alreadyExists,
           all_instructions: [...state.instructions]
-        };
+        });
       }
 
       case 'clear_instructions': {
         state.instructions = [];
-        return {
-          status: 'success',
+        return buildToolSuccess({
           all_instructions: []
-        };
+        });
       }
 
       case 'request_order_confirmation': {
         const activeItems = Object.keys(state.cart).filter((k) => state.cart[k] > 0);
         if (activeItems.length === 0) {
-          return {
-            status: 'error',
-            message: 'Cannot request order confirmation because the cart is empty.'
-          };
+          return buildToolRejection({
+            error_code: 'EMPTY_CART',
+            message: 'Cannot request order confirmation because the cart is empty.',
+            details: {},
+            suggested_next_action: 'ASK_CLARIFICATION',
+            confirmed_cart_state: buildConfirmedCartState(state, catalog)
+          });
         }
 
         const outOfStockItems: Array<{
@@ -956,13 +978,13 @@ export function executeTool(
         if (outOfStockItems.length > 0) {
           state.pending_order = null;
           state.confirmation_turn_index = null;
-          return {
-            status: 'error',
+          return buildToolRejection({
             error_code: 'OUT_OF_STOCK',
             message: `One or more items in your cart are out of stock or have insufficient stock: ${outOfStockItems.map((i) => i.name).join(', ')}.`,
-            out_of_stock_items: outOfStockItems,
+            details: { out_of_stock_items: outOfStockItems },
+            suggested_next_action: 'SEARCH_SUBSTITUTES',
             confirmed_cart_state: buildConfirmedCartState(state, catalog)
-          };
+          });
         }
 
         const hash = computeCartHash(state.cart);
@@ -981,38 +1003,40 @@ export function executeTool(
 
         const overBudget = state.budget !== null && state.budget !== undefined && total > state.budget;
 
-        return {
-          status: 'success',
-          confirmation_id: confirmationId,
-          cart_hash: hash,
-          message:
-            priceChanges.length > 0
-              ? 'Order confirmation requested. Note: item prices have changed; please disclose the price changes and new total to the customer and ask for explicit confirmation.'
-              : 'Order confirmation requested. Please read back the cart and total to the customer and ask for explicit confirmation.',
-          pending_order: state.pending_order,
-          cart_summary: getCartLines(state.cart, catalog),
-          total_inr: total,
-          price_changes: priceChanges,
-          ...(overBudget
-            ? {
-                over_budget: true,
-                budget_inr: state.budget,
-                overage_inr: Math.round((total - state.budget!) * 100) / 100
-              }
-            : {})
-        };
+        return buildToolSuccess(
+          {
+            confirmation_id: confirmationId,
+            cart_hash: hash,
+            message:
+              priceChanges.length > 0
+                ? 'Order confirmation requested. Note: item prices have changed; please disclose the price changes and new total to the customer and ask for explicit confirmation.'
+                : 'Order confirmation requested. Please read back the cart and total to the customer and ask for explicit confirmation.',
+            pending_order: state.pending_order,
+            cart_summary: getCartLines(state.cart, catalog),
+            total_inr: total,
+            price_changes: priceChanges,
+            ...(overBudget
+              ? {
+                  over_budget: true,
+                  budget_inr: state.budget,
+                  overage_inr: Math.round((total - state.budget!) * 100) / 100
+                }
+              : {})
+          },
+          buildConfirmedCartState(state, catalog)
+        );
       }
 
       case 'place_order': {
         const check = checkOrderGuard(state, args.confirmation_id, catalog);
         if (!check.allowed) {
-          return {
-            status: 'error',
-            error_code: check.error_code,
-            guard_violation: check.guard_violation,
-            message: check.message,
-            confirmed_cart_state: check.confirmed_cart_state
-          };
+          return buildToolRejection({
+            error_code: check.error_code || 'CONFIRMATION_REQUIRED',
+            message: check.message || 'Order guard check failed.',
+            details: { guard_violation: check.guard_violation },
+            suggested_next_action: check.suggested_next_action || 'REQUEST_CONFIRMATION',
+            confirmed_cart_state: check.confirmed_cart_state || buildConfirmedCartState(state, catalog)
+          });
         }
 
         const activeItems = Object.keys(state.cart).filter((k) => state.cart[k] > 0);
@@ -1036,13 +1060,13 @@ export function executeTool(
         if (outOfStockItems.length > 0) {
           state.pending_order = null;
           state.confirmation_turn_index = null;
-          return {
-            status: 'error',
+          return buildToolRejection({
             error_code: 'OUT_OF_STOCK',
             message: `Cannot place order: ${outOfStockItems.map((i) => i.name).join(', ')} is out of stock.`,
-            out_of_stock_items: outOfStockItems,
+            details: { out_of_stock_items: outOfStockItems },
+            suggested_next_action: 'SEARCH_SUBSTITUTES',
             confirmed_cart_state: buildConfirmedCartState(state, catalog)
-          };
+          });
         }
 
         const finalTotal = getCartTotal(state.cart, catalog);
@@ -1056,28 +1080,36 @@ export function executeTool(
         state.cart = {};
         state.cart_unit_prices = {};
 
-        return {
-          status: 'success',
-          message: 'Order placed successfully!',
-          order_total_inr: finalTotal,
-          order_event: {
-            id: orderId,
-            items: orderedItems,
-            total: finalTotal
-          }
-        };
+        return buildToolSuccess(
+          {
+            message: 'Order placed successfully!',
+            order_total_inr: finalTotal,
+            order_event: {
+              id: orderId,
+              items: orderedItems,
+              total: finalTotal
+            }
+          },
+          buildConfirmedCartState(state, catalog)
+        );
       }
 
       default:
-        return {
-          status: 'error',
-          message: `Unknown tool '${name}'.`
-        };
+        return buildToolRejection({
+          error_code: 'INVALID_PARAMETER',
+          message: `Unknown tool '${name}'.`,
+          details: { tool: name },
+          suggested_next_action: 'ASK_CLARIFICATION',
+          confirmed_cart_state: buildConfirmedCartState(state, catalog)
+        });
     }
   } catch (err: any) {
-    return {
-      status: 'error',
-      message: err?.message || 'An unexpected error occurred during tool execution.'
-    };
+    return buildToolRejection({
+      error_code: 'INVALID_PARAMETER',
+      message: err?.message || 'An unexpected error occurred during tool execution.',
+      details: { tool: name },
+      suggested_next_action: 'ASK_CLARIFICATION',
+      confirmed_cart_state: buildConfirmedCartState(state, catalog)
+    });
   }
 }

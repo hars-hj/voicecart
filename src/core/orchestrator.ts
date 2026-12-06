@@ -286,8 +286,9 @@ export async function processTurn(
     // 7. Check for order event
     let orderEvent: any = undefined;
     for (const tc of loopResult.toolCallsExecuted) {
-      if (tc.name === 'place_order' && tc.result.status === 'success' && tc.result.order_event) {
-        orderEvent = tc.result.order_event;
+      const ordEvent = tc.result.data?.order_event ?? tc.result.order_event;
+      if (tc.name === 'place_order' && tc.result.status === 'OK' && ordEvent) {
+        orderEvent = ordEvent;
         console.log(`[Pipeline:Order] 🎉 Order placed! ID: ${orderEvent.order_id}, Total: ₹${orderEvent.total}`);
         break;
       }

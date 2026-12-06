@@ -21,12 +21,12 @@ function createMockRes() {
     },
     json(data: any) {
       this.body = data;
-      this.emit('finish');
+      emitter.emit('finish');
       return this;
     },
     send(data: any) {
       this.body = data;
-      this.emit('finish');
+      emitter.emit('finish');
       return this;
     },
     writeHead(code: number, headers: Record<string, string>) {
@@ -39,13 +39,13 @@ function createMockRes() {
     },
     write(chunk: string) {
       this.chunks.push(chunk);
-      this.emit('data', chunk);
+      emitter.emit('data', chunk);
       return true;
     },
     end(chunk?: string) {
       if (chunk) this.chunks.push(chunk);
-      this.emit('finish');
-      this.emit('close');
+      emitter.emit('finish');
+      emitter.emit('close');
       return this;
     }
   });
@@ -74,8 +74,9 @@ describe('Milestone 0 acceptance tests', () => {
       (s: any) => s.route && s.route.path === '/health' && s.route.methods.get
     );
     expect(route).toBeDefined();
+    if (!route?.route) throw new Error('Route not found');
 
-    route.route.stack[0].handle(req, res);
+    route.route.stack[0].handle(req, res, () => {});
 
     expect(res.statusCode).toBe(200);
     expect(res.body).toEqual({ ok: true });
@@ -89,8 +90,9 @@ describe('Milestone 0 acceptance tests', () => {
       (s: any) => s.route && s.route.path === '/api/config' && s.route.methods.get
     );
     expect(route).toBeDefined();
+    if (!route?.route) throw new Error('Route not found');
 
-    route.route.stack[0].handle(req, res);
+    route.route.stack[0].handle(req, res, () => {});
 
     expect(res.statusCode).toBe(200);
     expect(res.body).toHaveProperty('vad');
@@ -123,8 +125,9 @@ describe('Milestone 0 acceptance tests', () => {
       (s: any) => s.route && s.route.path === '/api/test-sse' && s.route.methods.get
     );
     expect(route).toBeDefined();
+    if (!route?.route) throw new Error('Route not found');
 
-    route.route.stack[0].handle(req, res);
+    route.route.stack[0].handle(req, res, () => {});
 
     expect(res.statusCode).toBe(200);
     expect(res.headers['Content-Type']).toBe('text/event-stream');

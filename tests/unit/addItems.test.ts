@@ -24,7 +24,7 @@ describe('Batch Search & Batch Add to Cart Tools (tests/unit/addItems.test.ts)',
     }
   });
 
-  it('batch_search_products resolves multiple queries in one async round-trip and updates last_shown', async () => {
+  it('batch_search_products resolves multiple queries in one async round-trip and updates last_search', async () => {
     const res = await executeToolAsync(
       state,
       'batch_search_products',
@@ -38,15 +38,15 @@ describe('Batch Search & Batch Add to Cart Tools (tests/unit/addItems.test.ts)',
       catalog
     );
 
-    expect(res.status).toBe('success');
-    expect(res.results).toHaveLength(3);
-    expect(res.results[0].query).toBe('potato');
-    expect(res.results[0].products.length).toBeGreaterThan(0);
-    expect(res.results[0].products[0].product_id).toBeDefined();
-    expect(res.results[1].query).toBe('sugar');
-    expect(res.results[1].products.length).toBeGreaterThan(0);
-    expect(res.results[2].query).toBe('milk');
-    expect(res.results[2].products.length).toBeGreaterThan(0);
+    expect(res.status).toBe('OK');
+    expect(res.data!.results).toHaveLength(3);
+    expect(res.data!.results[0].query).toBe('potato');
+    expect(res.data!.results[0].products.length).toBeGreaterThan(0);
+    expect(res.data!.results[0].products[0].product_id).toBeDefined();
+    expect(res.data!.results[1].query).toBe('sugar');
+    expect(res.data!.results[1].products.length).toBeGreaterThan(0);
+    expect(res.data!.results[2].query).toBe('milk');
+    expect(res.data!.results[2].products.length).toBeGreaterThan(0);
 
     expect(Array.isArray(state.last_search)).toBe(true);
     expect(state.last_search.length).toBeGreaterThan(0);
@@ -61,8 +61,8 @@ describe('Batch Search & Batch Add to Cart Tools (tests/unit/addItems.test.ts)',
       catalog
     );
 
-    const potatoId = searchRes.results[0].products[0].product_id;
-    const sugarId = searchRes.results[1].products[0].product_id;
+    const potatoId = searchRes.data!.results[0].products[0].product_id;
+    const sugarId = searchRes.data!.results[1].products[0].product_id;
 
     const addRes = executeTool(
       state,
@@ -76,13 +76,13 @@ describe('Batch Search & Batch Add to Cart Tools (tests/unit/addItems.test.ts)',
       catalog
     );
 
-    expect(addRes.status).toBe('success');
+    expect(addRes.status).toBe('OK');
     expect(state.cart[potatoId]).toBe(1);
     expect(state.cart[sugarId]).toBe(2);
-    expect(addRes.items_processed).toHaveLength(2);
-    expect(addRes.items_processed[0].status).toBe('success');
-    expect(addRes.items_processed[1].status).toBe('success');
-    expect(addRes.cart_total_inr).toBeGreaterThan(0);
+    expect(addRes.data!.items_processed).toHaveLength(2);
+    expect(addRes.data!.items_processed[0].status).toBe('OK');
+    expect(addRes.data!.items_processed[1].status).toBe('OK');
+    expect(addRes.confirmed_cart_state!.cart_total_inr).toBeGreaterThan(0);
   });
 
   it('batch_add_to_cart rejects raw text queries and rank pointers (requires verified product_id)', () => {
@@ -102,14 +102,16 @@ describe('Batch Search & Batch Add to Cart Tools (tests/unit/addItems.test.ts)',
       catalog
     );
 
-    expect(res.status).toBe('error');
-    expect(res.items_processed[0]).toMatchObject({
-      status: 'error',
-      error: 'unknown_product_id'
+    expect(res.status).toBe('REJECTED');
+    expect(res.error_code).toBe('PRODUCT_NOT_FOUND');
+    expect(res.suggested_next_action).toBe('ASK_CLARIFICATION');
+    expect(res.details!.items_processed[0]).toMatchObject({
+      status: 'REJECTED',
+      error_code: 'PRODUCT_NOT_FOUND'
     });
-    expect(res.items_processed[1]).toMatchObject({
-      status: 'error',
-      error: 'unknown_product_id'
+    expect(res.details!.items_processed[1]).toMatchObject({
+      status: 'REJECTED',
+      error_code: 'PRODUCT_NOT_FOUND'
     });
     expect(Object.keys(state.cart)).toHaveLength(0);
   });
@@ -132,11 +134,13 @@ describe('Batch Search & Batch Add to Cart Tools (tests/unit/addItems.test.ts)',
       catalog
     );
 
-    expect(res.status).toBe('success');
+    expect(res.status).toBe('OK');
     expect(state.cart[packagedProd!.id]).toBeUndefined();
     expect(state.cart[looseProd!.id]).toBe(0.5);
-    expect(res.items_processed[0].status).toBe('error');
-    expect(res.items_processed[1].status).toBe('success');
+    expect(res.data!.items_processed[0].status).toBe('REJECTED');
+    expect(res.data!.items_processed[0].error_code).toBe('PACKAGING_MISMATCH');
+    expect(res.data!.items_processed[0].suggested_next_action).toBe('OFFER_VARIANTS');
+    expect(res.data!.items_processed[1].status).toBe('OK');
   });
 
   it('batch_add_to_cart enforces out-of-stock and budget guards', () => {
@@ -159,14 +163,16 @@ describe('Batch Search & Batch Add to Cart Tools (tests/unit/addItems.test.ts)',
       catalog
     );
 
-    expect(res.status).toBe('error');
-    expect(res.items_processed[0]).toMatchObject({
-      status: 'error',
-      error: 'out_of_stock'
+    expect(res.status).toBe('REJECTED');
+    expect(res.details!.items_processed[0]).toMatchObject({
+      status: 'REJECTED',
+      error_code: 'OUT_OF_STOCK',
+      suggested_next_action: 'SEARCH_SUBSTITUTES'
     });
-    expect(res.items_processed[1]).toMatchObject({
-      status: 'error',
-      error: 'add_to_cart_failed'
+    expect(res.details!.items_processed[1]).toMatchObject({
+      status: 'REJECTED',
+      error_code: 'OVER_BUDGET',
+      suggested_next_action: 'REQUEST_BUDGET_OVERRIDE'
     });
     expect(Object.keys(state.cart)).toHaveLength(0);
   });
@@ -178,7 +184,8 @@ describe('Batch Search & Batch Add to Cart Tools (tests/unit/addItems.test.ts)',
       { items: [{ text: '1 kg potato', query: 'potato', quantity: 1 }] },
       catalog
     );
-    expect(res.status).toBe('error');
-    expect(res.message).toContain('Unknown tool');
+    expect(res.status).toBe('REJECTED');
+    expect(res.error_code).toBe('INVALID_PARAMETER');
+    expect(res.suggested_next_action).toBe('ASK_CLARIFICATION');
   });
 });

@@ -12,6 +12,7 @@ import {
   getSettings,
   saveSettings,
   clearAllData
+// @ts-ignore untyped browser JS module
 } from '../../static/js/store.js';
 
 describe('Store & LocalStorage Persistence (static/js/store.js)', () => {
@@ -71,13 +72,13 @@ describe('Store & LocalStorage Persistence (static/js/store.js)', () => {
       past_orders: []
     });
 
-    const loaded = getProfile();
+    const loaded: any = getProfile();
     expect(loaded.name).toBe('Ravi');
     expect(loaded.diet).toBe('vegetarian');
     expect(loaded.liked_brands).toContain('Heritage');
 
     clearProfile();
-    expect(getProfile().name).toBeUndefined();
+    expect((getProfile() as any).name).toBeUndefined();
   });
 
   it('updates profile from state preferences and order_event', () => {
@@ -97,7 +98,7 @@ describe('Store & LocalStorage Persistence (static/js/store.js)', () => {
       }
     };
 
-    const updated = updateProfileFromState(state);
+    const updated: any = updateProfileFromState(state);
     expect(updated.name).toBe('Anita');
     expect(updated.diet).toBe('vegan');
     expect(updated.liked_brands).toContain('Fortune');

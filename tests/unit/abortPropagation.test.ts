@@ -115,7 +115,8 @@ describe('AbortSignal propagation', () => {
       text: 'Show me basmati rice'
     };
 
-    const res: any = Object.assign(new EventEmitter(), {
+    const resEmitter = new EventEmitter();
+    const res: any = Object.assign(resEmitter, {
       statusCode: 200,
       headers: {} as Record<string, string>,
       chunks: [] as string[],
@@ -132,8 +133,8 @@ describe('AbortSignal propagation', () => {
       },
       end() {
         this.writableEnded = true;
-        this.emit('finish');
-        this.emit('close');
+        resEmitter.emit('finish');
+        resEmitter.emit('close');
         return this;
       }
     });
@@ -160,7 +161,8 @@ describe('AbortSignal propagation', () => {
 
     const route = turnRouter.stack.find((s: any) => s.route && s.route.path === '/api/turn');
     expect(route).toBeDefined();
-    await route.route.stack[route.route.stack.length - 1].handle(req, res);
+    if (!route?.route) throw new Error('Route /api/turn not found');
+    await route.route.stack[route.route.stack.length - 1].handle(req, res, () => {});
 
     expect(sawAbortedSignal).toBe(true);
     expect(ttsCalled).toBe(false);

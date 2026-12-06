@@ -3,6 +3,11 @@ import { EmbeddingAdapter } from '../adapters/embedding/types';
 import { CatalogProduct, CartLine, ShoppingState, ToolResult } from '../types';
 import { normalizeText } from '../util/text';
 import { Catalog, SearchOptions, SearchResult, sortSearchMatches } from './catalog';
+import {
+  buildConfirmedCartState,
+  buildToolRejection,
+  buildToolSuccess
+} from './toolResponse';
 import { extractShoppingIntent, getProductTaxonomy, isCategoryCompatible, validateRecommendation } from './taxonomy';
 import { checkOrderGuard, computeCartHash } from './guards';
 
@@ -352,13 +357,13 @@ export class PostgresCatalog extends Catalog {
     const check = checkOrderGuard(state, confirmationId, this);
     if (!check.allowed) {
       return {
-        toolResult: {
-          status: 'error',
-          error_code: check.error_code,
-          guard_violation: check.guard_violation,
-          message: check.message,
-          confirmed_cart_state: check.confirmed_cart_state
-        }
+        toolResult: buildToolRejection({
+          error_code: check.error_code || 'CONFIRMATION_REQUIRED',
+          message: check.message || 'Order guard check failed.',
+          details: { guard_violation: check.guard_violation },
+          suggested_next_action: check.suggested_next_action || 'REQUEST_CONFIRMATION',
+          confirmed_cart_state: check.confirmed_cart_state || buildConfirmedCartState(state, this)
+        })
       };
     }
 
@@ -368,11 +373,13 @@ export class PostgresCatalog extends Catalog {
 
     if (activeIds.length === 0) {
       return {
-        toolResult: {
-          status: 'error',
-          guard_violation: 'empty_cart',
-          message: 'Cannot place an order with an empty cart.'
-        }
+        toolResult: buildToolRejection({
+          error_code: 'EMPTY_CART',
+          message: 'Cannot place an order with an empty cart.',
+          details: { guard_violation: 'empty_cart' },
+          suggested_next_action: 'ASK_CLARIFICATION',
+          confirmed_cart_state: buildConfirmedCartState(state, this)
+        })
       };
     }
 
@@ -396,16 +403,18 @@ export class PostgresCatalog extends Catalog {
         }));
         return {
           orderId: existing[0].id,
-          toolResult: {
-            status: 'success',
-            message: 'Order already placed.',
-            order_total_inr: Number(existing[0].total_inr),
-            order_event: {
-              id: existing[0].id,
-              items: mappedItems,
-              total: Number(existing[0].total_inr)
-            }
-          }
+          toolResult: buildToolSuccess(
+            {
+              message: 'Order already placed.',
+              order_total_inr: Number(existing[0].total_inr),
+              order_event: {
+                id: existing[0].id,
+                items: mappedItems,
+                total: Number(existing[0].total_inr)
+              }
+            },
+            buildConfirmedCartState(state, this)
+          )
         };
       }
 
@@ -427,22 +436,31 @@ export class PostgresCatalog extends Catalog {
         const prod = byId.get(pid);
         if (!prod) {
           return {
-            toolResult: {
-              status: 'error',
-              error_code: 'unknown_product',
-              message: `Product '${pid}' is no longer available.`
-            }
+            toolResult: buildToolRejection({
+              error_code: 'PRODUCT_NOT_FOUND',
+              message: `Product '${pid}' is no longer available.`,
+              details: { product_id: pid },
+              suggested_next_action: 'SEARCH_SUBSTITUTES',
+              confirmed_cart_state: buildConfirmedCartState(state, this)
+            })
           };
         }
 
         const deductUnits = prod.fractional ? Math.max(1, Math.ceil(qty)) : Math.round(qty);
         if (!prod.in_stock || Number(prod.stock_qty) < deductUnits) {
           return {
-            toolResult: {
-              status: 'error',
-              error_code: 'insufficient_stock',
-              message: `Insufficient stock for '${prod.name}'. Available: ${prod.stock_qty}, requested: ${qty}.`
-            }
+            toolResult: buildToolRejection({
+              error_code: 'OUT_OF_STOCK',
+              message: `Insufficient stock for '${prod.name}'. Available: ${prod.stock_qty}, requested: ${qty}.`,
+              details: {
+                product_id: pid,
+                name: prod.name,
+                requested_quantity: qty,
+                available_stock: Number(prod.stock_qty)
+              },
+              suggested_next_action: 'SEARCH_SUBSTITUTES',
+              confirmed_cart_state: buildConfirmedCartState(state, this)
+            })
           };
         }
 
@@ -507,16 +525,18 @@ export class PostgresCatalog extends Catalog {
 
       return {
         orderId,
-        toolResult: {
-          status: 'success',
-          message: 'Order placed successfully!',
-          order_total_inr: authoritativeTotal,
-          order_event: {
-            id: orderId,
-            items: orderedItems,
-            total: authoritativeTotal
-          }
-        }
+        toolResult: buildToolSuccess(
+          {
+            message: 'Order placed successfully!',
+            order_total_inr: authoritativeTotal,
+            order_event: {
+              id: orderId,
+              items: orderedItems,
+              total: authoritativeTotal
+            }
+          },
+          buildConfirmedCartState(state, this)
+        )
       };
     });
   }

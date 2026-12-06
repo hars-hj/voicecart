@@ -100,6 +100,7 @@ describe('Frontend Cart Lines & Product Card Display (static/js/ui.js)', () => {
       createElement: (tag: string) => new MockElement(tag)
     };
 
+    // @ts-ignore -- untyped browser JS module
     const mod = await import('../../static/js/ui.js');
     UIControllerClass = mod.UIController;
   });

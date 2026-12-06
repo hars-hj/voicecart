@@ -50,14 +50,14 @@ describe('Category-Aware Multi-Turn Scenarios (tests/unit/scenariosRecommendatio
         turn_id: 't-rec-2',
         text: 'Add 1 packet of toned milk.',
         state: res1.state,
+        messages: [
+          { role: 'user', text: 'I want milk.' },
+          { role: 'assistant', text: res1.replyText }
+        ],
         no_audio_reply: true
       },
       {},
       {
-        historyMessages: [
-          { role: 'user', content: 'I want milk.' },
-          { role: 'assistant', content: res1.replyText }
-        ],
         adapterOverride: mockTurn2,
         ttsAdapterOverride: ttsMock
       }
@@ -80,14 +80,14 @@ describe('Category-Aware Multi-Turn Scenarios (tests/unit/scenariosRecommendatio
         turn_id: 't-rec-3',
         text: 'What else goes well with this?',
         state: res2.state,
+        messages: [
+          { role: 'user', text: 'Add 1 packet of toned milk.' },
+          { role: 'assistant', text: res2.replyText }
+        ],
         no_audio_reply: true
       },
       {},
       {
-        historyMessages: [
-          { role: 'user', content: 'Add 1 packet of toned milk.' },
-          { role: 'assistant', content: res2.replyText }
-        ],
         adapterOverride: mockTurn3,
         ttsAdapterOverride: ttsMock
       }
@@ -113,14 +113,14 @@ describe('Category-Aware Multi-Turn Scenarios (tests/unit/scenariosRecommendatio
         turn_id: 't-rec-4',
         text: 'Yes, add the brown bread as well.',
         state: res3.state,
+        messages: [
+          { role: 'user', text: 'What else goes well with this?' },
+          { role: 'assistant', text: res3.replyText }
+        ],
         no_audio_reply: true
       },
       {},
       {
-        historyMessages: [
-          { role: 'user', content: 'What else goes well with this?' },
-          { role: 'assistant', content: res3.replyText }
-        ],
         adapterOverride: mockTurn4,
         ttsAdapterOverride: ttsMock
       }
@@ -243,7 +243,8 @@ describe('Category-Aware Multi-Turn Scenarios (tests/unit/scenariosRecommendatio
           budget: null,
           preferences: {},
           instructions: [],
-          last_shown: [],
+          last_search: [],
+          last_recommendations: [],
           pending_order: null
         },
         no_audio_reply: true
@@ -285,7 +286,8 @@ describe('Category-Aware Multi-Turn Scenarios (tests/unit/scenariosRecommendatio
           budget: null,
           preferences: {},
           instructions: [],
-          last_shown: [],
+          last_search: [],
+          last_recommendations: [],
           pending_order: null
         },
         no_audio_reply: true
@@ -299,6 +301,6 @@ describe('Category-Aware Multi-Turn Scenarios (tests/unit/scenariosRecommendatio
     expect(productsEmitted).not.toBeNull();
     expect(productsEmitted.kind).toBe('clear');
     expect(productsEmitted.items).toHaveLength(0);
-    expect(res.state.last_search.some((i) => i.name.toLowerCase().includes('glass cleaner'))).toBe(false);
+    expect(res.state.last_search.some((i) => (i.name || '').toLowerCase().includes('glass cleaner'))).toBe(false);
   });
 });

@@ -10,6 +10,7 @@ function createMockRes() {
   const res: any = Object.assign(emitter, {
     statusCode: 200,
     headers: {} as Record<string, string>,
+    body: null as any,
     chunks: [] as string[],
     headersSent: false,
     headersFlushed: false,
@@ -19,7 +20,7 @@ function createMockRes() {
     },
     json(data: any) {
       this.body = data;
-      this.emit('finish');
+      emitter.emit('finish');
       return this;
     },
     writeHead(code: number, headers: Record<string, string>) {
@@ -32,17 +33,23 @@ function createMockRes() {
     },
     write(chunk: string) {
       this.chunks.push(chunk);
-      this.emit('data', chunk);
+      emitter.emit('data', chunk);
       return true;
     },
     end(chunk?: string) {
       if (chunk) this.chunks.push(chunk);
-      this.emit('finish');
-      this.emit('close');
+      emitter.emit('finish');
+      emitter.emit('close');
       return this;
     }
   });
   return res;
+}
+
+function getTurnHandler() {
+  const route = turnRouter.stack.find((s: any) => s.route && s.route.path === '/api/turn');
+  if (!route?.route) throw new Error('Route /api/turn not found');
+  return route.route.stack[route.route.stack.length - 1].handle;
 }
 
 function parseSSEEvents(chunks: string[]): Array<{ event: string; data: any }> {
@@ -125,8 +132,7 @@ describe('Audio Turn & Concurrent TTS Integration unit tests', () => {
     };
 
     const res = createMockRes();
-    const route = turnRouter.stack.find((s: any) => s.route && s.route.path === '/api/turn')!;
-    await route.route.stack[route.route.stack.length - 1].handle(req, res);
+    await getTurnHandler()(req, res, () => {});
 
     expect(res.statusCode).toBe(200);
     const events = parseSSEEvents(res.chunks);
@@ -183,8 +189,7 @@ describe('Audio Turn & Concurrent TTS Integration unit tests', () => {
     };
 
     const res = createMockRes();
-    const route = turnRouter.stack.find((s: any) => s.route && s.route.path === '/api/turn')!;
-    await route.route.stack[route.route.stack.length - 1].handle(req, res);
+    await getTurnHandler()(req, res, () => {});
 
     const events = parseSSEEvents(res.chunks);
     const errorEv = events.find((e) => e.event === 'error');
@@ -214,8 +219,7 @@ describe('Audio Turn & Concurrent TTS Integration unit tests', () => {
     };
 
     const res = createMockRes();
-    const route = turnRouter.stack.find((s: any) => s.route && s.route.path === '/api/turn')!;
-    await route.route.stack[route.route.stack.length - 1].handle(req, res);
+    await getTurnHandler()(req, res, () => {});
 
     const events = parseSSEEvents(res.chunks);
     const sentenceEvs = events.filter((e) => e.event === 'sentence');
@@ -242,8 +246,7 @@ describe('Audio Turn & Concurrent TTS Integration unit tests', () => {
     };
 
     const res = createMockRes();
-    const route = turnRouter.stack.find((s: any) => s.route && s.route.path === '/api/turn')!;
-    await route.route.stack[route.route.stack.length - 1].handle(req, res);
+    await getTurnHandler()(req, res, () => {});
 
     const events = parseSSEEvents(res.chunks);
     const sentenceEv = events.find((e) => e.event === 'sentence')!;

@@ -1,4 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+// @ts-ignore -- untyped browser JS module
 import { SentencePlaybackQueue } from '../../static/js/playback.js';
 
 class MockAudio {

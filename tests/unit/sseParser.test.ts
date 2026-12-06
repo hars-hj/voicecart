@@ -1,4 +1,5 @@
 import { describe, it, expect } from 'vitest';
+// @ts-ignore -- untyped browser JS module
 import { parseSSEBuffer } from '../../static/js/api.js';
 
 describe('SSE Buffer Parser (static/js/api.js)', () => {

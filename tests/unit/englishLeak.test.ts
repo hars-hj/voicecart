@@ -3,23 +3,24 @@ import { processTurn } from '../../src/core/orchestrator';
 import { MockLLMAdapter } from '../../src/adapters/llm/mock';
 import { MockTTSAdapter } from '../../src/adapters/tts/mock';
 import { MockSTTAdapter } from '../../src/adapters/stt/mock';
+import { createInitialState } from '../../src/core/state';
 import { ShoppingState } from '../../src/types';
 
 describe('English TTS voice selection', () => {
   const getSampleState = (): ShoppingState => ({
+    ...createInitialState(),
     cart: { P001: 2, P005: 1 },
     budget: 1000,
     preferences: { diet: 'veg' },
     instructions: ['Deliver in evening'],
-    last_shown: [
+    last_search: [
       {
         rank: 1,
         product_id: 'P001',
         name: 'Sona Masoori Rice 5 kg',
         price: 320
       }
-    ],
-    pending_order: null
+    ]
   });
 
   describe('TTS voice selection on English turns', () => {
@@ -38,14 +39,7 @@ describe('English TTS voice selection', () => {
       const sentenceEvents: any[] = [];
       const stateEvents: any[] = [];
 
-      const initialState: ShoppingState = {
-        cart: {},
-        budget: null,
-        preferences: {},
-        instructions: [],
-        last_shown: [],
-        pending_order: null
-      };
+      const initialState: ShoppingState = createInitialState();
 
       await processTurn(
         {

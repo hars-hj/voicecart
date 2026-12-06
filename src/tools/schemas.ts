@@ -244,8 +244,10 @@ export type ToolValidationResult =
   | { ok: true; args: Record<string, any> }
   | {
       ok: false;
-      error_code: 'invalid_tool_json' | 'invalid_tool_args' | 'unknown_tool';
+      error_code: 'INVALID_PARAMETER';
+      suggested_next_action: 'ASK_CLARIFICATION';
       message: string;
+      details: Record<string, any>;
       issues?: string[];
     };
 
@@ -327,8 +329,10 @@ export function validateToolArgs(
   if (rawArgs && typeof rawArgs === 'object' && rawArgs.__parse_error) {
     return {
       ok: false,
-      error_code: 'invalid_tool_json',
-      message: `Malformed JSON arguments for '${toolName}': ${rawArgs.__parse_error}. Re-send valid JSON matching the tool schema.`
+      error_code: 'INVALID_PARAMETER',
+      suggested_next_action: 'ASK_CLARIFICATION',
+      message: `Malformed JSON arguments for '${toolName}': ${rawArgs.__parse_error}. Re-send valid JSON matching the tool schema.`,
+      details: { tool: toolName, reason: 'malformed_json' }
     };
   }
 
@@ -336,8 +340,10 @@ export function validateToolArgs(
   if (!schema) {
     return {
       ok: false,
-      error_code: 'unknown_tool',
-      message: `Unknown tool '${toolName}'.`
+      error_code: 'INVALID_PARAMETER',
+      suggested_next_action: 'ASK_CLARIFICATION',
+      message: `Unknown tool '${toolName}'.`,
+      details: { tool: toolName, reason: 'unknown_tool' }
     };
   }
 
@@ -350,8 +356,10 @@ export function validateToolArgs(
     });
     return {
       ok: false,
-      error_code: 'invalid_tool_args',
+      error_code: 'INVALID_PARAMETER',
+      suggested_next_action: 'ASK_CLARIFICATION',
       message: `Invalid arguments for '${toolName}': ${issues.join('; ')}`,
+      details: { tool: toolName, issues },
       issues
     };
   }
