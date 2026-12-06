@@ -208,7 +208,8 @@ describe('Tool Schemas, Self-Correction & Rank Resolution', () => {
     expect(defNames).toEqual(schemaNames);
 
     for (const def of TOOL_DEFINITIONS) {
-      const zodSchema = TOOL_ARG_SCHEMAS[def.name] as z.ZodObject<any>;
+      const rawSchema = TOOL_ARG_SCHEMAS[def.name];
+      const zodSchema = (rawSchema instanceof z.ZodEffects ? rawSchema.innerType() : rawSchema) as z.ZodObject<any>;
       const defProps = Object.keys((def.parameters as any)?.properties || {}).sort();
       const zodProps = Object.keys(zodSchema.shape).sort();
       expect(zodProps).toEqual(defProps);
@@ -225,9 +226,16 @@ describe('Tool Schemas, Self-Correction & Rank Resolution', () => {
     expect((savePrefDef.parameters as any).properties.value.type).toBe('string');
 
     expect(validateToolArgs('save_preference', { key: 'diet', value: 'veg' }).ok).toBe(true);
+    expect(validateToolArgs('save_preference', { key: 'diet', value: 'vegetarian' }).ok).toBe(false);
+    expect(validateToolArgs('save_preference', { key: 'unknown_key', value: 'veg' }).ok).toBe(false);
+    expect(validateToolArgs('save_preference', { key: 'brand_preference', value: ['Amul', 'Heritage'] }).ok).toBe(true);
     expect(validateToolArgs('save_preference', { key: 'diet', value: 123 as any }).ok).toBe(false);
     expect(validateToolArgs('save_preference', { key: 'diet', value: true as any }).ok).toBe(false);
     expect(validateToolArgs('save_preference', { key: 'diet', value: ['veg'] as any }).ok).toBe(false);
+    expect(validateToolArgs('remove_preference', { key: 'diet' }).ok).toBe(true);
+    expect(validateToolArgs('remove_preference', { key: 'bad' }).ok).toBe(false);
+    expect(validateToolArgs('clear_budget', {}).ok).toBe(true);
+    expect(validateToolArgs('clear_instructions', {}).ok).toBe(true);
   });
 
   it('normalizes legacy aliases in pre-validation middleware with a warning log', () => {

@@ -189,19 +189,77 @@ describe('Cart operations & arithmetic', () => {
     expect(resFail.status).toBe('error');
   });
 
-  it('saves preferences and instructions', () => {
+  it('validates preferences, normalizes arrays, deduplicates instructions, and supports clear/remove tools', () => {
+    // 1. Valid diet preference
     const resPref = executeTool(state, 'save_preference', {
+      key: 'diet',
+      value: 'veg'
+    });
+    expect(resPref.status).toBe('success');
+    expect(state.preferences['diet']).toBe('veg');
+
+    // 2. Invalid diet value & unknown key rejected without mutating state.preferences
+    const badDiet = executeTool(state, 'save_preference', {
       key: 'diet',
       value: 'vegetarian'
     });
-    expect(resPref.status).toBe('success');
-    expect(state.preferences['diet']).toBe('vegetarian');
+    expect(badDiet.status).toBe('error');
+    expect(badDiet.error_code).toBe('INVALID_PREFERENCE');
+    expect(state.preferences['diet']).toBe('veg');
 
-    const resInst = executeTool(state, 'save_instruction', {
+    const badKey = executeTool(state, 'save_preference', {
+      key: 'unknown_key',
+      value: 'foo'
+    });
+    expect(badKey.status).toBe('error');
+    expect(badKey.error_code).toBe('INVALID_PREFERENCE');
+    expect(state.preferences['unknown_key']).toBeUndefined();
+
+    // 3. brand_preference normalized to string[]
+    const resBrand = executeTool(state, 'save_preference', {
+      key: 'brand_preference',
+      value: 'Amul, Heritage, Amul'
+    });
+    expect(resBrand.status).toBe('success');
+    expect(state.preferences['brand_preference']).toEqual(['Amul', 'Heritage']);
+
+    // 4. remove_preference deletes existing key and handles missing key safely
+    const remExisting = executeTool(state, 'remove_preference', { key: 'brand_preference' });
+    expect(remExisting.status).toBe('success');
+    expect(remExisting.existed).toBe(true);
+    expect(state.preferences['brand_preference']).toBeUndefined();
+
+    const remMissing = executeTool(state, 'remove_preference', { key: 'avoided_ingredients' });
+    expect(remMissing.status).toBe('success');
+    expect(remMissing.existed).toBe(false);
+
+    // 5. clear_budget resets budget and pending_over_budget_turn
+    executeTool(state, 'set_budget', { amount_inr: 500 });
+    state.pending_over_budget_turn = 1;
+    const clearedBudget = executeTool(state, 'clear_budget', {});
+    expect(clearedBudget.status).toBe('success');
+    expect(clearedBudget.budget_inr).toBeNull();
+    expect(clearedBudget.remaining_budget).toBeNull();
+    expect(state.budget).toBeNull();
+    expect(state.pending_over_budget_turn).toBeNull();
+
+    // 6. save_instruction deduplicates case-insensitively and clear_instructions empties list
+    const resInst1 = executeTool(state, 'save_instruction', {
       text: 'Keep spoken answers under ten words'
     });
-    expect(resInst.status).toBe('success');
-    expect(state.instructions).toContain('Keep spoken answers under ten words');
+    expect(resInst1.status).toBe('success');
+    expect(resInst1.deduplicated).toBe(false);
+
+    const resInstDup = executeTool(state, 'save_instruction', {
+      text: '  keep spoken answers under ten words  '
+    });
+    expect(resInstDup.status).toBe('success');
+    expect(resInstDup.deduplicated).toBe(true);
+    expect(state.instructions).toHaveLength(1);
+
+    const clearedInst = executeTool(state, 'clear_instructions', {});
+    expect(clearedInst.status).toBe('success');
+    expect(state.instructions).toEqual([]);
   });
 
   it('returns product specs, unit rate, and available variants via get_product_details', () => {

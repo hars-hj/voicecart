@@ -138,12 +138,72 @@ const SetBudgetSchema = z
   })
   .passthrough();
 
+export const PREFERENCE_KEYS = [
+  'diet',
+  'brand_preference',
+  'avoided_ingredients',
+  'default_pack_size'
+] as const;
+
+const PreferenceKeySchema = z.enum(PREFERENCE_KEYS);
+
 const SavePreferenceSchema = z
   .object({
-    key: nonEmptyStr,
-    value: z.string()
+    key: PreferenceKeySchema,
+    value: z.union([z.string(), z.array(z.string())])
+  })
+  .passthrough()
+  .superRefine((data, ctx) => {
+    if (data.key === 'diet') {
+      if (data.value !== 'veg' && data.value !== 'non_veg') {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ['value'],
+          message: "For key 'diet', value must be 'veg' or 'non_veg'."
+        });
+      }
+      return;
+    }
+
+    if (data.key === 'default_pack_size') {
+      if (typeof data.value !== 'string' || !data.value.trim()) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ['value'],
+          message: "For key 'default_pack_size', value must be a non-empty string."
+        });
+      }
+      return;
+    }
+
+    if (data.key === 'brand_preference' || data.key === 'avoided_ingredients') {
+      const items = Array.isArray(data.value)
+        ? data.value.map((v) => v.trim()).filter(Boolean)
+        : typeof data.value === 'string'
+          ? data.value
+              .split(',')
+              .map((v) => v.trim())
+              .filter(Boolean)
+          : [];
+      if (items.length === 0) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ['value'],
+          message: `For key '${data.key}', value must be a non-empty string or array of strings.`
+        });
+      }
+    }
+  });
+
+const ClearBudgetSchema = EmptyArgsSchema;
+
+const RemovePreferenceSchema = z
+  .object({
+    key: PreferenceKeySchema
   })
   .passthrough();
+
+const ClearInstructionsSchema = EmptyArgsSchema;
 
 const SaveInstructionSchema = z
   .object({
@@ -165,8 +225,11 @@ export const TOOL_ARG_SCHEMAS: Record<string, z.ZodTypeAny> = {
   replace_cart_item: ReplaceCartItemSchema,
   view_cart: EmptyArgsSchema,
   set_budget: SetBudgetSchema,
+  clear_budget: ClearBudgetSchema,
   save_preference: SavePreferenceSchema,
+  remove_preference: RemovePreferenceSchema,
   save_instruction: SaveInstructionSchema,
+  clear_instructions: ClearInstructionsSchema,
   request_order_confirmation: EmptyArgsSchema,
   place_order: EmptyArgsSchema
 };

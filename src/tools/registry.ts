@@ -355,21 +355,45 @@ export const TOOL_DEFINITIONS = [
     }
   },
   {
+    name: 'clear_budget',
+    description: 'Clear the customer\'s shopping budget so no budget limit applies.',
+    parameters: {
+      type: 'object',
+      properties: {}
+    }
+  },
+  {
     name: 'save_preference',
-    description: 'Record a persistent customer preference (e.g. diet="vegetarian", disliked_brand="Sunrise").',
+    description: 'Record a persistent customer preference for diet, brand_preference, avoided_ingredients, or default_pack_size.',
     parameters: {
       type: 'object',
       properties: {
         key: {
           type: 'string',
-          description: 'Preference key name (e.g. "diet", "brand_preference")'
+          enum: ['diet', 'brand_preference', 'avoided_ingredients', 'default_pack_size'],
+          description: 'Preference key name'
         },
         value: {
           type: 'string',
-          description: 'Preference value'
+          description: 'Preference value ("veg"|"non_veg" for diet; brand/ingredient name(s) for brand_preference/avoided_ingredients; pack descriptor for default_pack_size)'
         }
       },
       required: ['key', 'value']
+    }
+  },
+  {
+    name: 'remove_preference',
+    description: 'Remove a previously saved customer preference by key.',
+    parameters: {
+      type: 'object',
+      properties: {
+        key: {
+          type: 'string',
+          enum: ['diet', 'brand_preference', 'avoided_ingredients', 'default_pack_size'],
+          description: 'Preference key name to remove'
+        }
+      },
+      required: ['key']
     }
   },
   {
@@ -384,6 +408,14 @@ export const TOOL_DEFINITIONS = [
         }
       },
       required: ['text']
+    }
+  },
+  {
+    name: 'clear_instructions',
+    description: 'Clear all standing customer instructions for this conversation.',
+    parameters: {
+      type: 'object',
+      properties: {}
     }
   },
   {
@@ -734,20 +766,92 @@ export function executeTool(
         };
       }
 
-      case 'save_preference': {
-        const key = String(args.key || '').trim();
-        const value = args.value;
-        if (!key) {
-          return {
-            status: 'error',
-            message: 'Preference key is required.'
-          };
-        }
-        state.preferences[key] = value;
+      case 'clear_budget': {
+        state.budget = null;
+        state.pending_over_budget_turn = null;
+        const total = getCartTotal(state.cart, catalog);
         return {
           status: 'success',
-          saved: { [key]: value },
-          all_preferences: state.preferences
+          budget_inr: null,
+          current_cart_total: total,
+          remaining_budget: null
+        };
+      }
+
+      case 'save_preference': {
+        const key = String(args.key || '').trim();
+        const allowedKeys = new Set(['diet', 'brand_preference', 'avoided_ingredients', 'default_pack_size']);
+        if (!allowedKeys.has(key)) {
+          return {
+            status: 'error',
+            error_code: 'INVALID_PREFERENCE',
+            message: `Invalid preference key '${key}'. Allowed keys: diet, brand_preference, avoided_ingredients, default_pack_size.`
+          };
+        }
+
+        let normalizedValue: string | string[];
+        if (key === 'diet') {
+          if (args.value !== 'veg' && args.value !== 'non_veg') {
+            return {
+              status: 'error',
+              error_code: 'INVALID_PREFERENCE',
+              message: `Invalid value '${args.value}' for 'diet'. Must be 'veg' or 'non_veg'.`
+            };
+          }
+          normalizedValue = args.value;
+        } else if (key === 'default_pack_size') {
+          if (typeof args.value !== 'string' || !args.value.trim()) {
+            return {
+              status: 'error',
+              error_code: 'INVALID_PREFERENCE',
+              message: `Invalid value for 'default_pack_size'. Must be a non-empty string.`
+            };
+          }
+          normalizedValue = args.value.trim();
+        } else {
+          const items = Array.isArray(args.value)
+            ? args.value.map((v: any) => String(v || '').trim()).filter(Boolean)
+            : typeof args.value === 'string'
+              ? args.value
+                  .split(',')
+                  .map((v: string) => v.trim())
+                  .filter(Boolean)
+              : [];
+          if (items.length === 0) {
+            return {
+              status: 'error',
+              error_code: 'INVALID_PREFERENCE',
+              message: `Invalid value for '${key}'. Must be a non-empty string or array of strings.`
+            };
+          }
+          normalizedValue = Array.from(new Set(items));
+        }
+
+        state.preferences[key] = normalizedValue;
+        return {
+          status: 'success',
+          saved: { [key]: normalizedValue },
+          all_preferences: { ...state.preferences }
+        };
+      }
+
+      case 'remove_preference': {
+        const key = String(args.key || '').trim();
+        const allowedKeys = new Set(['diet', 'brand_preference', 'avoided_ingredients', 'default_pack_size']);
+        if (!allowedKeys.has(key)) {
+          return {
+            status: 'error',
+            error_code: 'INVALID_PREFERENCE',
+            message: `Invalid preference key '${key}'.`
+          };
+        }
+        const existed = Object.prototype.hasOwnProperty.call(state.preferences, key);
+        delete state.preferences[key];
+        return {
+          status: 'success',
+          removed_key: key,
+          existed,
+          all_preferences: { ...state.preferences }
         };
       }
 
@@ -759,11 +863,24 @@ export function executeTool(
             message: 'Instruction text is required.'
           };
         }
-        state.instructions.push(text);
+        const lower = text.toLowerCase();
+        const alreadyExists = state.instructions.some((inst) => inst.trim().toLowerCase() === lower);
+        if (!alreadyExists) {
+          state.instructions.push(text);
+        }
         return {
           status: 'success',
           saved_instruction: text,
-          all_instructions: state.instructions
+          deduplicated: alreadyExists,
+          all_instructions: [...state.instructions]
+        };
+      }
+
+      case 'clear_instructions': {
+        state.instructions = [];
+        return {
+          status: 'success',
+          all_instructions: []
         };
       }
 
