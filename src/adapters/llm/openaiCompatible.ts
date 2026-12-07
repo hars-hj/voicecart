@@ -255,6 +255,10 @@ export class OpenAICompatibleLLMAdapter implements LLMAdapter {
                   yield {
                     type: 'usage',
                     input_tokens: parsed.usage.prompt_tokens,
+                    cached_input_tokens:
+                      parsed.usage.prompt_tokens_details?.cached_tokens ??
+                      parsed.usage.cache_read_input_tokens ??
+                      0,
                     output_tokens: parsed.usage.completion_tokens
                   };
                 }

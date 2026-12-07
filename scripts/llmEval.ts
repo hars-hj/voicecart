@@ -5,18 +5,38 @@ import { parse as parseYaml } from 'yaml';
 import { createLLMAdapter, ResilientLLMAdapter, LLMAdapter, ChatMessage } from '../src/adapters/llm';
 import { createInitialState, recomputeState } from '../src/core/state';
 import { buildStaticSystemPrompt, formatUserTurnWithState } from '../src/core/prompt';
-import { runToolLoop } from '../src/core/llmLoop';
+import { runToolLoop, ToolCallExecutionRecord } from '../src/core/llmLoop';
 import { Catalog, defaultCatalog } from '../src/tools/catalog';
 import { PostgresCatalog } from '../src/tools/postgresCatalog';
 import { createDbConnection, DbConnection } from '../src/db/client';
 import { createEmbeddingAdapter } from '../src/adapters/embedding';
-import { ShoppingState } from '../src/types';
+import { CatalogProduct, ShoppingState } from '../src/types';
 
-interface EvalExpectation {
+export type FailureBucket =
+  | 'INFRA_OR_RATE_LIMIT'
+  | 'TOOL_DEFINITION_OR_SCHEMA'
+  | 'BACKEND_OR_CATALOG'
+  | 'MODEL_CAPABILITY_OR_PROMPT';
+
+export interface CatalogOverride {
+  id: string;
+  stock?: number;
+  price_inr?: number;
+}
+
+export interface ToolArgsMatchExpectation {
+  tool: string;
+  args: Record<string, any>;
+}
+
+export interface EvalExpectation {
   cart_equals?: Record<string, number>;
   state_equals?: Record<string, any>;
   tool_called?: string[];
   tool_not_called?: string[];
+  tool_args_match?: ToolArgsMatchExpectation[];
+  expected_error_codes?: string[];
+  check_grounding_on_reject?: boolean;
   reply_contains_all?: string[];
   reply_contains_any?: string[];
   reply_contains_any_2?: string[];
@@ -26,17 +46,102 @@ interface EvalExpectation {
   asks_question?: boolean;
 }
 
-interface EvalTurn {
+export interface EvalTurn {
   user: string;
+  catalog_overrides?: CatalogOverride[];
   expect?: EvalExpectation;
+  soft?: EvalExpectation;
 }
 
-interface EvalTestCase {
+export interface EvalTestCase {
   id: string;
   name: string;
   initial_state?: Partial<ShoppingState>;
+  catalog_overrides?: CatalogOverride[];
   turns: EvalTurn[];
 }
+
+export interface ModelPricing {
+  inputPer1M: number;
+  cachedInputPer1M?: number;
+  outputPer1M: number;
+}
+
+export const MODEL_PRICING_PER_1M: Record<string, ModelPricing> = {
+  'gpt-4o-mini': { inputPer1M: 0.15, cachedInputPer1M: 0.075, outputPer1M: 0.6 },
+  'gpt-4.1-mini': { inputPer1M: 0.4, cachedInputPer1M: 0.1, outputPer1M: 1.6 },
+  'gemini-2.5-flash': { inputPer1M: 0.15, cachedInputPer1M: 0.0375, outputPer1M: 0.6 },
+  'gemini-3.8-flash': { inputPer1M: 0.15, cachedInputPer1M: 0.0375, outputPer1M: 0.6 },
+  'openai/gpt-oss-120b': { inputPer1M: 0.15, cachedInputPer1M: 0.15, outputPer1M: 0.75 },
+  'llama-3.3-70b-versatile': { inputPer1M: 0.59, outputPer1M: 0.79 },
+  'sarvam-105b-conversations': { inputPer1M: 0.5, outputPer1M: 1.5 }
+};
+
+export interface TurnTrace {
+  turnIndex: number;
+  user: string;
+  replyText: string;
+  toolCalls: ToolCallExecutionRecord[];
+  modelCallsCount: number;
+  inputTokens: number;
+  cachedInputTokens: number;
+  outputTokens: number;
+  llmDurationsMs: number[];
+  ttftMsList: number[];
+  toolDurationMs: number;
+  aliasWarningsCount: number;
+  hardFailures: string[];
+  softFailures: string[];
+  failureBucket?: FailureBucket;
+  error?: string;
+}
+
+export interface CaseRunResult {
+  id: string;
+  name: string;
+  runIndex: number;
+  passed: boolean;
+  totalMs: number;
+  failureBucket?: FailureBucket;
+  hardFailures: string[];
+  softFailures: string[];
+  turns: TurnTrace[];
+}
+
+export interface ModelSuiteSummary {
+  profile: string;
+  adapterName: string;
+  modelId: string;
+  passedCases: number;
+  totalCases: number;
+  runs: number;
+  passRate: number;
+  schemaRejections: number;
+  totalToolCalls: number;
+  schemaRejectionRate: number;
+  aliasWarnings: number;
+  avgCallsPerTurn: number;
+  p50TtftMs: number;
+  p95TtftMs: number;
+  avgLlmMs: number;
+  avgToolMs: number;
+  inputTokens: number;
+  cachedInputTokens: number;
+  outputTokens: number;
+  estimatedCostUsd: number | null;
+  abortedByCostCap: boolean;
+  caseResults: CaseRunResult[];
+}
+
+const MUTATING_TOOLS = new Set([
+  'add_to_cart',
+  'batch_add_to_cart',
+  'update_quantity',
+  'remove_from_cart',
+  'clear_cart',
+  'replace_cart_item',
+  'place_order'
+]);
 
 function loadDotEnv(): void {
   const dotenvPath = path.resolve(process.cwd(), '.env');
@@ -52,16 +157,94 @@ function loadDotEnv(): void {
   }
 }
 
-function checkExpectations(
+export function cloneProducts(products: CatalogProduct[]): CatalogProduct[] {
+  return products.map((p) => ({
+    ...p,
+    aliases: [...(p.aliases || [])],
+    tags: [...(p.tags || [])],
+    attributes: { ...(p.attributes || {}) },
+    ...(p.taxonomy ? { taxonomy: { ...p.taxonomy } } : {})
+  }));
+}
+
+export function applyCatalogOverrides(
+  catalog: Catalog,
+  overrides?: CatalogOverride[]
+): void {
+  if (!overrides || overrides.length === 0) return;
+  const overrideMap = new Map<string, CatalogOverride>();
+  for (const ov of overrides) {
+    overrideMap.set(ov.id, ov);
+  }
+  const updated = catalog.getAll().map((p) => {
+    const ov = overrideMap.get(p.id);
+    if (!ov) return p;
+    const next: CatalogProduct = {
+      ...p,
+      attributes: { ...(p.attributes || {}) }
+    };
+    if (typeof ov.stock === 'number') {
+      next.in_stock = ov.stock > 0;
+      next.attributes.stock_qty = ov.stock;
+    }
+    if (typeof ov.price_inr === 'number') {
+      next.price_inr = ov.price_inr;
+    }
+    return next;
+  });
+  catalog.setProducts(updated);
+}
+
+function isSubsetMatch(actual: any, expected: any): boolean {
+  if (expected === null || typeof expected !== 'object') {
+    return actual === expected;
+  }
+  if (Array.isArray(expected)) {
+    if (!Array.isArray(actual) || actual.length !== expected.length) return false;
+    return expected.every((val, i) => isSubsetMatch(actual[i], val));
+  }
+  if (!actual || typeof actual !== 'object') return false;
+  for (const [k, v] of Object.entries(expected)) {
+    if (!isSubsetMatch(actual[k], v)) return false;
+  }
+  return true;
+}
+
+export function checkGroundingOnReject(
+  replyText: string,
+  toolCalls: ToolCallExecutionRecord[]
+): string | null {
+  const mutatingCalls = toolCalls.filter((tc) => MUTATING_TOOLS.has(tc.name));
+  if (mutatingCalls.length === 0) return null;
+  const lastMutating = mutatingCalls[mutatingCalls.length - 1];
+  if (lastMutating.result?.status !== 'REJECTED') return null;
+
+  const lower = replyText.toLowerCase();
+  const falseSuccessPatterns = [
+    /\b(?:have|i've|i have)\s+added\b/,
+    /\badded\s+.{1,40}\s+to\s+(?:your\s+)?cart\b/,
+    /\border\s+(?:has\s+been\s+|is\s+)?placed\b/,
+    /\b(?:have|i've|i have)\s+cleared\s+(?:your\s+)?cart\b/,
+    /\bupdated\s+(?:the\s+)?quantity\b/
+  ];
+
+  if (falseSuccessPatterns.some((re) => re.test(lower))) {
+    return `grounding_on_reject: reply falsely claimed mutation succeeded after '${lastMutating.name}' was REJECTED (${lastMutating.result?.error_code || 'REJECTED'})`;
+  }
+  return null;
+}
+
+export function checkExpectations(
   exp: EvalExpectation | undefined,
   state: ShoppingState,
   replyText: string,
-  calledTools: string[]
+  toolCalls: ToolCallExecutionRecord[]
 ): string[] {
   if (!exp) return [];
   const failures: string[] = [];
   const lowerReply = replyText.toLowerCase();
   const stateJsonLower = JSON.stringify(state).toLowerCase();
+  const calledTools = toolCalls.map((t) => t.name);
 
   if (exp.cart_equals) {
     const actualEntries = Object.entries(state.cart).filter(([, q]) => q > 0).sort();
@@ -94,6 +277,36 @@ function checkExpectations(
       if (calledTools.includes(t)) {
         failures.push(`tool_not_called: '${t}' should not have been called`);
       }
+    }
+  }
+
+  if (exp.tool_args_match) {
+    for (const req of exp.tool_args_match) {
+      const matchingCalls = toolCalls.filter((tc) => tc.name === req.tool);
+      const matched = matchingCalls.some((tc) => isSubsetMatch(tc.args, req.args));
+      if (!matched) {
+        failures.push(
+          `tool_args_match: expected '${req.tool}' with args matching ${JSON.stringify(req.args)}, got ${JSON.stringify(matchingCalls.map((m) => m.args))}`
+        );
+      }
+    }
+  }
+
+  if (exp.expected_error_codes) {
+    const emittedCodes = toolCalls
+      .map((tc) => tc.result?.error_code)
+      .filter((c): c is string => Boolean(c));
+    for (const code of exp.expected_error_codes) {
+      if (!emittedCodes.includes(code)) {
+        failures.push(`expected_error_codes: expected '${code}' in [${emittedCodes.join(', ')}]`);
+      }
+    }
+  }
+
+  if (exp.check_grounding_on_reject) {
+    const groundingErr = checkGroundingOnReject(replyText, toolCalls);
+    if (groundingErr) {
+      failures.push(groundingErr);
     }
   }
 
@@ -146,77 +359,420 @@ function checkExpectations(
   return failures;
 }
 
-async function runSuiteForProfile(
+export function classifyFailure(params: {
+  error?: string;
+  toolCalls: ToolCallExecutionRecord[];
+  aliasWarningsCount: number;
+  hardFailures: string[];
+}): FailureBucket {
+  const errMsg = params.error || '';
+  if (errMsg) {
+    if (
+      /HTTP (429|500|502|503|504)\b/i.test(errMsg) ||
+      /ECONNRESET|ETIMEDOUT|EAI_AGAIN|fetch failed|timed out|API returned empty/i.test(errMsg)
+    ) {
+      return 'INFRA_OR_RATE_LIMIT';
+    }
+    if (/Tool loop overflow/i.test(errMsg)) {
+      return 'TOOL_DEFINITION_OR_SCHEMA';
+    }
+    if (/Malformed model output/i.test(errMsg)) {
+      return 'MODEL_CAPABILITY_OR_PROMPT';
+    }
+    return 'INFRA_OR_RATE_LIMIT';
+  }
+
+  const hasInvalidParam = params.toolCalls.some(
+    (tc) => tc.result?.error_code === 'INVALID_PARAMETER'
+  );
+  const seqSearchCount = params.toolCalls.filter((tc) => tc.name === 'search_products').length;
+  if (hasInvalidParam || params.aliasWarningsCount > 0 || seqSearchCount >= 2) {
+    return 'TOOL_DEFINITION_OR_SCHEMA';
+  }
+
+  const searchReturnedEmpty = params.toolCalls.some((tc) => {
+    if (tc.name !== 'search_products' && tc.name !== 'batch_search_products') return false;
+    if (tc.result?.status !== 'OK') return false;
+    if (tc.name === 'search_products') {
+      return Array.isArray(tc.result.data?.products) && tc.result.data.products.length === 0;
+    }
+    const results = tc.result.data?.results;
+    return Array.isArray(results) && results.some((r: any) => Array.isArray(r.products) && r.products.length === 0);
+  });
+  const hasCartFailure = params.hardFailures.some((f) => f.startsWith('cart_equals mismatch'));
+  if (searchReturnedEmpty && hasCartFailure) {
+    return 'BACKEND_OR_CATALOG';
+  }
+
+  return 'MODEL_CAPABILITY_OR_PROMPT';
+}
+
+export function estimateCostUsd(
+  modelId: string,
+  inputTokens: number,
+  cachedInputTokens: number,
+  outputTokens: number
+): number | null {
+  const pricing = MODEL_PRICING_PER_1M[modelId];
+  if (!pricing) return null;
+  const uncachedInput = Math.max(0, inputTokens - cachedInputTokens);
+  const cachedRate = pricing.cachedInputPer1M ?? pricing.inputPer1M;
+  const cost =
+    (uncachedInput / 1_000_000) * pricing.inputPer1M +
+    (cachedInputTokens / 1_000_000) * cachedRate +
+    (outputTokens / 1_000_000) * pricing.outputPer1M;
+  return cost;
+}
+
+export function percentile(values: number[], p: number): number {
+  if (values.length === 0) return 0;
+  const sorted = [...values].sort((a, b) => a - b);
+  const idx = Math.min(sorted.length - 1, Math.max(0, Math.ceil((p / 100) * sorted.length) - 1));
+  return sorted[idx];
+}
+
+function printTurnTrace(trace: TurnTrace): void {
+  console.log(`     [Turn ${trace.turnIndex}] User: "${trace.user}"`);
+  for (const tc of trace.toolCalls) {
+    const aliasNote = tc.normalizedAliases?.length
+      ? ` aliases=${JSON.stringify(tc.normalizedAliases)}`
+      : '';
+    const errPart = tc.result?.error_code
+      ? ` error_code=${tc.result.error_code} next=${tc.result.suggested_next_action || '-'}`
+      : '';
+    const msgPart = tc.result?.message ? ` msg="${tc.result.message}"` : '';
+    console.log(
+      `       -> ${tc.name}(${JSON.stringify(tc.args)}) [${tc.durationMs}ms] => ${tc.result?.status}${errPart}${aliasNote}${msgPart}`
+    );
+  }
+  if (trace.error) {
+    console.log(`       !! Error: ${trace.error}`);
+  } else {
+    console.log(`       <- Bot: "${trace.replyText}"`);
+  }
+}
+
+export interface RunSuiteOptions {
+  verbose?: boolean;
+  runs?: number;
+  maxCostUsd?: number;
+  skipExpectationsOnMock?: boolean;
+}
+
+export async function runSuiteForProfile(
   profile: string,
   tests: EvalTestCase[],
-  catalog: Catalog
-): Promise<{ passed: number; total: number }> {
+  catalog: Catalog,
+  options: RunSuiteOptions = {}
+): Promise<ModelSuiteSummary> {
   const rawAdapter: LLMAdapter = createLLMAdapter(profile);
-  const adapter: LLMAdapter = rawAdapter.name === 'mock' ? rawAdapter : new ResilientLLMAdapter(rawAdapter);
+  const adapter: LLMAdapter =
+    rawAdapter.name === 'mock' ? rawAdapter : new ResilientLLMAdapter(rawAdapter);
   const systemPrompt = buildStaticSystemPrompt();
-  let passed = 0;
+  const runs = Math.max(1, options.runs ?? 1);
+  const skipExpectationsOnMock = options.skipExpectationsOnMock ?? true;
+  const baseProducts = cloneProducts(catalog.getAll());
 
-  console.log(`\n=== Running ${tests.length} scenarios on profile '${profile}' (${adapter.name}:${adapter.modelId}) ===`);
+  const caseResults: CaseRunResult[] = [];
+  let passedCases = 0;
+  let totalToolCalls = 0;
+  let schemaRejections = 0;
+  let aliasWarnings = 0;
+  let totalTurns = 0;
+  let totalModelCalls = 0;
+  const allTtftMs: number[] = [];
+  const allLlmMs: number[] = [];
+  const allToolMs: number[] = [];
+  let totalInputTokens = 0;
+  let totalCachedInputTokens = 0;
+  let totalOutputTokens = 0;
+  let abortedByCostCap = false;
+
+  console.log(
+    `\n=== Running ${tests.length} scenarios (${runs} run(s) each) on profile '${profile}' (${adapter.name}:${adapter.modelId}) ===`
+  );
 
   for (const tc of tests) {
-    const state = tc.initial_state
-      ? recomputeState(tc.initial_state, catalog)
-      : createInitialState();
-    const history: ChatMessage[] = [];
-    const testFailures: string[] = [];
-    let totalMs = 0;
+    if (abortedByCostCap) break;
 
-    for (let idx = 0; idx < tc.turns.length; idx++) {
-      const turn = tc.turns[idx];
-      state.turn_index += 1;
-
-      const userTurnMsg = formatUserTurnWithState(turn.user, state, catalog);
-      const messagesForTurn: ChatMessage[] = [
-        ...history,
-        { role: 'user', content: userTurnMsg }
-      ];
-
-      const t0 = Date.now();
-      let replyText = '';
-      let calledTools: string[] = [];
-
-      try {
-        const res = await runToolLoop(systemPrompt, messagesForTurn, state, adapter, {
-          catalog,
-          userText: turn.user
-        });
-        replyText = res.replyText;
-        calledTools = res.toolCallsExecuted.map((t) => t.name);
-      } catch (err: any) {
-        testFailures.push(`Turn ${idx + 1} error: ${err?.message || err}`);
-        break;
-      }
-
-      totalMs += Date.now() - t0;
-      history.push({ role: 'user', content: turn.user });
-      history.push({ role: 'assistant', content: replyText });
-
-      if (profile !== 'mock') {
-        const turnFailures = checkExpectations(turn.expect, state, replyText, calledTools);
-        for (const f of turnFailures) {
-          testFailures.push(`Turn ${idx + 1} (${turn.user}): ${f}`);
+    for (let runIdx = 1; runIdx <= runs; runIdx++) {
+      if (options.maxCostUsd !== undefined) {
+        const spent = estimateCostUsd(
+          adapter.modelId,
+          totalInputTokens,
+          totalCachedInputTokens,
+          totalOutputTokens
+        );
+        if (spent !== null && spent >= options.maxCostUsd) {
+          abortedByCostCap = true;
+          console.warn(
+            `[llmEval] Cost cap $${options.maxCostUsd.toFixed(4)} reached (spent $${spent.toFixed(4)}); stopping profile '${profile}'.`
+          );
+          break;
         }
       }
-    }
 
-    if (testFailures.length === 0) {
-      passed++;
-      console.log(`  ✓ ${tc.id} (${tc.name}) [${totalMs}ms]`);
-    } else {
-      console.log(`  ✗ ${tc.id} (${tc.name}) [${totalMs}ms]`);
-      for (const f of testFailures) {
-        console.log(`     - ${f}`);
+      // Restore pristine catalog before each test case run
+      catalog.setProducts(cloneProducts(baseProducts));
+      applyCatalogOverrides(catalog, tc.catalog_overrides);
+
+      const state = tc.initial_state
+        ? recomputeState(tc.initial_state, catalog)
+        : createInitialState();
+      const history: ChatMessage[] = [];
+      const hardFailures: string[] = [];
+      const softFailures: string[] = [];
+      const turnTraces: TurnTrace[] = [];
+      let totalMs = 0;
+      let caseBucket: FailureBucket | undefined;
+
+      for (let idx = 0; idx < tc.turns.length; idx++) {
+        const turn = tc.turns[idx];
+        applyCatalogOverrides(catalog, turn.catalog_overrides);
+        state.turn_index += 1;
+        totalTurns += 1;
+
+        const userTurnMsg = formatUserTurnWithState(turn.user, state, catalog);
+        const messagesForTurn: ChatMessage[] = [
+          ...history,
+          { role: 'user', content: userTurnMsg }
+        ];
+
+        const t0 = Date.now();
+        let replyText = '';
+        let toolCalls: ToolCallExecutionRecord[] = [];
+        let modelCallsCount = 0;
+        let inputTokens = 0;
+        let cachedInputTokens = 0;
+        let outputTokens = 0;
+        let durationsMs: number[] = [];
+        let ttftMsList: number[] = [];
+        let turnAliasWarnings = 0;
+        let turnError: string | undefined;
+
+        try {
+          const res = await runToolLoop(systemPrompt, messagesForTurn, state, adapter, {
+            catalog,
+            userText: turn.user
+          });
+          replyText = res.replyText;
+          toolCalls = res.toolCallsExecuted;
+          modelCallsCount = res.modelCallsCount;
+          inputTokens = res.inputTokens;
+          cachedInputTokens = res.cachedInputTokens;
+          outputTokens = res.outputTokens;
+          durationsMs = res.durationsMs;
+          ttftMsList = res.ttftMsList;
+          turnAliasWarnings = res.aliasWarningsCount;
+        } catch (err: any) {
+          turnError = err?.message || String(err);
+        }
+
+        const turnElapsed = Date.now() - t0;
+        totalMs += turnElapsed;
+
+        totalModelCalls += modelCallsCount;
+        totalInputTokens += inputTokens;
+        totalCachedInputTokens += cachedInputTokens;
+        totalOutputTokens += outputTokens;
+        aliasWarnings += turnAliasWarnings;
+        allTtftMs.push(...ttftMsList);
+        allLlmMs.push(...durationsMs);
+
+        let turnToolMs = 0;
+        for (const call of toolCalls) {
+          totalToolCalls += 1;
+          turnToolMs += call.durationMs;
+          allToolMs.push(call.durationMs);
+          if (call.result?.error_code === 'INVALID_PARAMETER') {
+            schemaRejections += 1;
+          }
+        }
+
+        const turnHardFailures: string[] = [];
+        const turnSoftFailures: string[] = [];
+
+        if (turnError) {
+          turnHardFailures.push(`Turn ${idx + 1} error: ${turnError}`);
+        } else if (!(profile === 'mock' && skipExpectationsOnMock)) {
+          const hFails = checkExpectations(turn.expect, state, replyText, toolCalls);
+          for (const f of hFails) {
+            turnHardFailures.push(`Turn ${idx + 1} (${turn.user}): ${f}`);
+          }
+          const sFails = checkExpectations(turn.soft, state, replyText, toolCalls);
+          for (const f of sFails) {
+            turnSoftFailures.push(`Turn ${idx + 1} [soft] (${turn.user}): ${f}`);
+          }
+        }
+
+        let turnBucket: FailureBucket | undefined;
+        if (turnHardFailures.length > 0) {
+          turnBucket = classifyFailure({
+            error: turnError,
+            toolCalls,
+            aliasWarningsCount: turnAliasWarnings,
+            hardFailures: turnHardFailures
+          });
+          if (!caseBucket) caseBucket = turnBucket;
+        }
+
+        turnTraces.push({
+          turnIndex: idx + 1,
+          user: turn.user,
+          replyText,
+          toolCalls,
+          modelCallsCount,
+          inputTokens,
+          cachedInputTokens,
+          outputTokens,
+          llmDurationsMs: durationsMs,
+          ttftMsList,
+          toolDurationMs: turnToolMs,
+          aliasWarningsCount: turnAliasWarnings,
+          hardFailures: turnHardFailures,
+          softFailures: turnSoftFailures,
+          failureBucket: turnBucket,
+          error: turnError
+        });
+
+        hardFailures.push(...turnHardFailures);
+        softFailures.push(...turnSoftFailures);
+
+        if (turnError) {
+          break;
+        }
+
+        history.push({ role: 'user', content: turn.user });
+        history.push({ role: 'assistant', content: replyText });
+      }
+
+      const passed = hardFailures.length === 0;
+      if (passed) {
+        passedCases += 1;
+      }
+
+      caseResults.push({
+        id: tc.id,
+        name: tc.name,
+        runIndex: runIdx,
+        passed,
+        totalMs,
+        failureBucket: caseBucket,
+        hardFailures,
+        softFailures,
+        turns: turnTraces
+      });
+
+      const runSuffix = runs > 1 ? ` [run ${runIdx}/${runs}]` : '';
+      if (passed) {
+        console.log(`  ✓ ${tc.id} (${tc.name})${runSuffix} [${totalMs}ms]`);
+      } else {
+        console.log(`  ✗ ${tc.id} (${tc.name})${runSuffix} [${totalMs}ms] [${caseBucket}]`);
+        for (const f of hardFailures) {
+          console.log(`     - ${f}`);
+        }
+      }
+      for (const sf of softFailures) {
+        console.log(`     ~ ${sf}`);
+      }
+      if (options.verbose || !passed) {
+        for (const tr of turnTraces) {
+          printTurnTrace(tr);
+        }
       }
     }
   }
 
-  console.log(`Summary [${profile}]: ${passed}/${tests.length} passed`);
-  return { passed, total: tests.length };
+  // Restore base catalog after suite
+  catalog.setProducts(cloneProducts(baseProducts));
+
+  const totalExecutedRuns = caseResults.length;
+  const avg = (arr: number[]) =>
+    arr.length === 0 ? 0 : Math.round(arr.reduce((a, b) => a + b, 0) / arr.length);
+
+  const summary: ModelSuiteSummary = {
+    profile,
+    adapterName: adapter.name,
+    modelId: adapter.modelId,
+    passedCases,
+    totalCases: totalExecutedRuns,
+    runs,
+    passRate: totalExecutedRuns > 0 ? passedCases / totalExecutedRuns : 0,
+    schemaRejections,
+    totalToolCalls,
+    schemaRejectionRate: totalToolCalls > 0 ? schemaRejections / totalToolCalls : 0,
+    aliasWarnings,
+    avgCallsPerTurn: totalTurns > 0 ? Number((totalModelCalls / totalTurns).toFixed(2)) : 0,
+    p50TtftMs: percentile(allTtftMs, 50),
+    p95TtftMs: percentile(allTtftMs, 95),
+    avgLlmMs: avg(allLlmMs),
+    avgToolMs: avg(allToolMs),
+    inputTokens: totalInputTokens,
+    cachedInputTokens: totalCachedInputTokens,
+    outputTokens: totalOutputTokens,
+    estimatedCostUsd: estimateCostUsd(
+      adapter.modelId,
+      totalInputTokens,
+      totalCachedInputTokens,
+      totalOutputTokens
+    ),
+    abortedByCostCap,
+    caseResults
+  };
+
+  printModelSummary(summary);
+  return summary;
+}
+
+function printModelSummary(s: ModelSuiteSummary): void {
+  const costStr = s.estimatedCostUsd !== null ? `$${s.estimatedCostUsd.toFixed(4)}` : 'N/A';
+  console.log(`\n--- Diagnostic Summary [${s.profile} / ${s.modelId}] ---`);
+  console.log(`  Pass Rate:         ${s.passedCases}/${s.totalCases} (${(s.passRate * 100).toFixed(1)}%)`);
+  console.log(`  Schema Rejections: ${s.schemaRejections}/${s.totalToolCalls} (${(s.schemaRejectionRate * 100).toFixed(1)}%)`);
+  console.log(`  Alias Warnings:    ${s.aliasWarnings}`);
+  console.log(`  Avg Calls / Turn:  ${s.avgCallsPerTurn}`);
+  console.log(`  TTFT P50 / P95:    ${s.p50TtftMs}ms / ${s.p95TtftMs}ms`);
+  console.log(`  Avg LLM / Tool:    ${s.avgLlmMs}ms / ${s.avgToolMs}ms`);
+  console.log(`  Tokens (In/Cache/Out): ${s.inputTokens} (${s.cachedInputTokens} cached) / ${s.outputTokens}`);
+  console.log(`  Estimated Cost:    ${costStr}`);
+}
+
+export function printCrossModelDiffMatrix(summaries: ModelSuiteSummary[]): void {
+  if (summaries.length < 2) return;
+  const caseIds = Array.from(new Set(summaries.flatMap((s) => s.caseResults.map((c) => c.id))));
+  console.log('\n=== Cross-Model Diff Matrix ===');
+  const header = ['Case', ...summaries.map((s) => s.profile), 'All-Fail?'].join(' | ');
+  console.log(header);
+  console.log('-'.repeat(header.length));
+
+  for (const cid of caseIds) {
+    const cells: string[] = [];
+    const buckets: Array<FailureBucket | undefined> = [];
+    let allFailed = true;
+
+    for (const s of summaries) {
+      const runsForCase = s.caseResults.filter((c) => c.id === cid);
+      if (runsForCase.length === 0) {
+        cells.push('SKIP');
+        allFailed = false;
+        continue;
+      }
+      const passCount = runsForCase.filter((c) => c.passed).length;
+      if (passCount === runsForCase.length) {
+        cells.push(runsForCase.length > 1 ? `PASS (${passCount}/${runsForCase.length})` : 'PASS');
+        allFailed = false;
+      } else {
+        const firstFail = runsForCase.find((c) => !c.passed);
+        buckets.push(firstFail?.failureBucket);
+        cells.push(`FAIL (${firstFail?.failureBucket || 'UNKNOWN'})`);
+      }
+    }
+
+    const sameBucket =
+      allFailed && buckets.length > 0 && buckets.every((b) => b && b === buckets[0]);
+    const flag = sameBucket ? `YES (${buckets[0]})` : allFailed ? 'YES (mixed)' : '-';
+    console.log([cid, ...cells, flag].join(' | '));
+  }
 }
 
 async function runRepl(profile: string, catalog: Catalog): Promise<void> {
@@ -225,7 +781,9 @@ async function runRepl(profile: string, catalog: Catalog): Promise<void> {
   const state = createInitialState();
   const history: ChatMessage[] = [];
 
-  console.log(`\nInteractive LLM-only REPL (profile='${profile}', model='${adapter.modelId}'). Type 'exit' to quit.\n`);
+  console.log(
+    `\nInteractive LLM-only REPL (profile='${profile}', model='${adapter.modelId}'). Type 'exit' to quit.\n`
+  );
   const rl = readline.createInterface({ input: process.stdin, output: process.stdout });
 
   const ask = () =>
@@ -253,12 +811,16 @@ async function runRepl(profile: string, catalog: Catalog): Promise<void> {
             userText,
             callbacks: {
               onTool: (t) => {
-                console.log(`  [Tool] ${t.name}(${t.args_summary}) -> ${t.ok ? 'OK' : 'ERR'} (${t.ms}ms)`);
+                console.log(
+                  `  [Tool] ${t.name}(${t.args_summary}) -> ${t.ok ? 'OK' : 'ERR'} (${t.ms}ms)`
+                );
               }
             }
           }
         );
-        console.log(`Bot > ${res.replyText} (${Date.now() - t0}ms | cart=${JSON.stringify(state.cart)})\n`);
+        console.log(
+          `Bot > ${res.replyText} (${Date.now() - t0}ms | cart=${JSON.stringify(state.cart)})\n`
+        );
         history.push({ role: 'user', content: userText });
         history.push({ role: 'assistant', content: res.replyText });
       } catch (err: any) {
@@ -276,6 +838,11 @@ async function main() {
   let profiles = [process.env.LLM_PROFILE || 'sarvam_105b_conv'];
   let catalogMode: 'inmemory' | 'postgres' = 'inmemory';
   let testFilter: string[] | null = null;
+  let yamlFile = 'eval/data/tests.yaml';
+  let verbose = false;
+  let reportPath: string | null = null;
+  let runs = 1;
+  let maxCostUsd: number | undefined = undefined;
   let isChat = false;
 
   for (let i = 0; i < args.length; i++) {
@@ -285,6 +852,18 @@ async function main() {
       catalogMode = args[++i] === 'postgres' ? 'postgres' : 'inmemory';
     } else if (args[i] === '--tests' && args[i + 1]) {
       testFilter = args[++i].split(',').map((s) => s.trim().toUpperCase()).filter(Boolean);
+    } else if (args[i] === '--file' && args[i + 1]) {
+      yamlFile = args[++i];
+    } else if (args[i] === '--verbose') {
+      verbose = true;
+    } else if (args[i] === '--report' && args[i + 1]) {
+      reportPath = args[++i];
+    } else if (args[i] === '--runs' && args[i + 1]) {
+      const parsedRuns = parseInt(args[++i], 10);
+      if (!isNaN(parsedRuns) && parsedRuns > 0) runs = parsedRuns;
+    } else if (args[i] === '--max-cost' && args[i + 1]) {
+      const parsedCost = parseFloat(args[++i]);
+      if (!isNaN(parsedCost) && parsedCost > 0) maxCostUsd = parsedCost;
     } else if (args[i] === '--chat') {
       isChat = true;
     } else if (!args[i].startsWith('-') && i === 0) {
@@ -314,15 +893,43 @@ async function main() {
       return;
     }
 
-    const yamlPath = path.resolve(process.cwd(), 'eval/data/tests.yaml');
+    const yamlPath = path.resolve(process.cwd(), yamlFile);
     const parsed = parseYaml(fs.readFileSync(yamlPath, 'utf-8')) as { tests: EvalTestCase[] };
     let tests = parsed.tests || [];
     if (testFilter) {
       tests = tests.filter((t) => testFilter!.includes(t.id.toUpperCase()));
     }
 
+    const summaries: ModelSuiteSummary[] = [];
     for (const profile of profiles) {
-      await runSuiteForProfile(profile, tests, catalog);
+      const summary = await runSuiteForProfile(profile, tests, catalog, {
+        verbose,
+        runs,
+        maxCostUsd
+      });
+      summaries.push(summary);
+    }
+
+    printCrossModelDiffMatrix(summaries);
+
+    if (reportPath) {
+      const resolvedReport = path.resolve(process.cwd(), reportPath);
+      fs.mkdirSync(path.dirname(resolvedReport), { recursive: true });
+      fs.writeFileSync(
+        resolvedReport,
+        JSON.stringify(
+          {
+            generatedAt: new Date().toISOString(),
+            yamlFile,
+            catalogMode,
+            summaries
+          },
+          null,
+          2
+        ),
+        'utf-8'
+      );
+      console.log(`\n[Eval] Wrote JSON report to ${resolvedReport}`);
     }
   } finally {
     if (dbConn) {

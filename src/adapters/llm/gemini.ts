@@ -192,6 +192,7 @@ export class GeminiLLMAdapter implements LLMAdapter {
               yield {
                 type: 'usage',
                 input_tokens: data.usageMetadata.promptTokenCount,
+                cached_input_tokens: data.usageMetadata.cachedContentTokenCount ?? 0,
                 output_tokens: data.usageMetadata.candidatesTokenCount
               };
             }

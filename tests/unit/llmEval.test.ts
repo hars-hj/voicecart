@@ -1,0 +1,145 @@
+import { describe, it, expect } from 'vitest';
+import { validateToolArgs } from '../../src/tools/schemas';
+import { runToolLoop } from '../../src/core/llmLoop';
+import { MockLLMAdapter } from '../../src/adapters/llm/mock';
+import { createInitialState } from '../../src/core/state';
+import { Catalog, defaultCatalog } from '../../src/tools/catalog';
+import {
+  applyCatalogOverrides,
+  checkExpectations,
+  classifyFailure,
+  cloneProducts
+} from '../../scripts/llmEval';
+
+describe('Telemetry Hooks & llmEval Diagnostics', () => {
+  it('returns normalizedAliases metadata from validateToolArgs and surfaces it on ToolLoopResult', async () => {
+    const val = validateToolArgs('set_budget', { budget: '500' });
+    expect(val.ok).toBe(true);
+    if (val.ok) {
+      expect(val.args.amount_inr).toBe(500);
+      expect(val.normalizedAliases).toEqual([{ from: 'budget', to: 'amount_inr' }]);
+    }
+
+    const mock = new MockLLMAdapter();
+    mock.scriptResponse(undefined, [{ name: 'set_budget', args: { budget: 500 } }]);
+    mock.scriptResponse('Budget set to 500 rupees.');
+
+    const state = createInitialState();
+    const res = await runToolLoop('System', [{ role: 'user', content: 'Set budget 500' }], state, mock);
+
+    expect(res.aliasWarningsCount).toBe(1);
+    expect(res.ttftMsList).toHaveLength(2);
+    expect(res.ttftMsList.every((n) => typeof n === 'number' && n >= 0)).toBe(true);
+    expect(typeof res.cachedInputTokens).toBe('number');
+    expect(res.toolCallsExecuted[0].durationMs).toBeGreaterThanOrEqual(0);
+    expect(res.toolCallsExecuted[0].normalizedAliases).toEqual([{ from: 'budget', to: 'amount_inr' }]);
+  });
+
+  it('classifies failures into the 4 diagnostic buckets accurately', () => {
+    expect(
+      classifyFailure({
+        error: 'groq API returned HTTP 429: rate limit exceeded',
+        toolCalls: [],
+        aliasWarningsCount: 0,
+        hardFailures: ['Turn 1 error: HTTP 429']
+      })
+    ).toBe('INFRA_OR_RATE_LIMIT');
+
+    expect(
+      classifyFailure({
+        toolCalls: [
+          {
+            name: 'add_to_cart',
+            args: {},
+            durationMs: 1,
+            result: { status: 'REJECTED', error_code: 'INVALID_PARAMETER' }
+          }
+        ],
+        aliasWarningsCount: 0,
+        hardFailures: ['cart_equals mismatch']
+      })
+    ).toBe('TOOL_DEFINITION_OR_SCHEMA');
+
+    expect(
+      classifyFailure({
+        toolCalls: [
+          {
+            name: 'search_products',
+            args: { query: 'nonexistent' },
+            durationMs: 2,
+            result: { status: 'OK', data: { products: [] } }
+          }
+        ],
+        aliasWarningsCount: 0,
+        hardFailures: ['cart_equals mismatch: expected {"P001":1}, got {}']
+      })
+    ).toBe('BACKEND_OR_CATALOG');
+
+    expect(
+      classifyFailure({
+        toolCalls: [
+          {
+            name: 'search_products',
+            args: { query: 'rice' },
+            durationMs: 2,
+            result: { status: 'OK', data: { products: [{ id: 'P001' }] } }
+          }
+        ],
+        aliasWarningsCount: 0,
+        hardFailures: ['tool_called: expected add_to_cart']
+      })
+    ).toBe('MODEL_CAPABILITY_OR_PROMPT');
+  });
+
+  it('validates tool_args_match, expected_error_codes, and check_grounding_on_reject', () => {
+    const state = createInitialState();
+    const calls = [
+      {
+        name: 'add_to_cart',
+        args: { product_id: 'P013', quantity: 1.5, unit: 'l' },
+        durationMs: 1,
+        result: { status: 'REJECTED' as const, error_code: 'PACKAGING_MISMATCH' }
+      }
+    ];
+
+    const pass = checkExpectations(
+      {
+        tool_args_match: [{ tool: 'add_to_cart', args: { quantity: 1.5, unit: 'l' } }],
+        expected_error_codes: ['PACKAGING_MISMATCH'],
+        check_grounding_on_reject: true
+      },
+      state,
+      'We only have 500 ml and 1 litre milk packs. Which would you prefer?',
+      calls
+    );
+    expect(pass).toEqual([]);
+
+    const fail = checkExpectations(
+      {
+        check_grounding_on_reject: true
+      },
+      state,
+      'I have added 1.5 litres of milk to your cart.',
+      calls
+    );
+    expect(fail).toHaveLength(1);
+    expect(fail[0]).toContain('grounding_on_reject');
+  });
+
+  it('applies and restores per-turn catalog_overrides cleanly', () => {
+    const cat = new Catalog();
+    const original = cloneProducts(defaultCatalog.getAll());
+    cat.setProducts(cloneProducts(original));
+
+    applyCatalogOverrides(cat, [{ id: 'P001', stock: 0, price_inr: 999 }]);
+    const modified = cat.getById('P001')!;
+    expect(modified.in_stock).toBe(false);
+    expect(modified.attributes.stock_qty).toBe(0);
+    expect(modified.price_inr).toBe(999);
+
+    cat.setProducts(cloneProducts(original));
+    const restored = cat.getById('P001')!;
+    expect(restored.in_stock).toBe(true);
+    expect(restored.price_inr).toBe(original.find((p) => p.id === 'P001')!.price_inr);
+  });
+});

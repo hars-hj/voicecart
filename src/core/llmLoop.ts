@@ -1,7 +1,7 @@
 import { ShoppingState, ToolResult } from '../types';
 import { Catalog, defaultCatalog } from '../tools/catalog';
 import { TOOL_DEFINITIONS, executeToolAsync } from '../tools/registry';
-import { validateToolArgs } from '../tools/schemas';
+import { validateToolArgs, NormalizedAlias } from '../tools/schemas';
 import { buildConfirmedCartState, buildToolRejection } from '../tools/toolResponse';
 import { LLMAdapter, ChatMessage, LLMStreamEvent } from '../adapters/llm/types';
 import { throwIfAborted } from '../util/abort';
@@ -12,13 +12,24 @@ export interface ToolLoopCallbacks {
   onStatus?: (event: { phase: string }) => void;
 }
 
+export interface ToolCallExecutionRecord {
+  name: string;
+  args: Record<string, any>;
+  result: ToolResult;
+  durationMs: number;
+  normalizedAliases?: NormalizedAlias[];
+}
+
 export interface ToolLoopResult {
   replyText: string;
-  toolCallsExecuted: Array<{ name: string; args: Record<string, any>; result: ToolResult }>;
+  toolCallsExecuted: ToolCallExecutionRecord[];
   modelCallsCount: number;
   inputTokens: number;
+  cachedInputTokens: number;
   outputTokens: number;
   durationsMs: number[];
+  ttftMsList: number[];
+  aliasWarningsCount: number;
 }
 
 const TOOL_SYNTAX_LEAK_PATTERNS = [
@@ -55,12 +66,15 @@ export async function runToolLoop(
   const callbacks = options.callbacks || {};
 
   const loopMessages: ChatMessage[] = [...historyMessages];
-  const executedToolCalls: Array<{ name: string; args: Record<string, any>; result: ToolResult }> = [];
+  const executedToolCalls: ToolCallExecutionRecord[] = [];
 
   let modelCallsCount = 0;
   let totalInputTokens = 0;
+  let totalCachedInputTokens = 0;
   let totalOutputTokens = 0;
+  let aliasWarningsCount = 0;
   const durationsMs: number[] = [];
+  const ttftMsList: number[] = [];
 
   let retryAttempted = false;
 
@@ -70,6 +84,7 @@ export async function runToolLoop(
     callbacks.onStatus?.({ phase: 'thinking' });
 
     const callStart = Date.now();
+    let ttftMs: number | null = null;
     const textChunks: string[] = [];
     const turnToolCalls: Array<{ id: string; name: string; args: Record<string, any> }> = [];
 
@@ -79,6 +94,9 @@ export async function runToolLoop(
 
     for await (const ev of stream) {
       throwIfAborted(options.signal, 'Turn aborted during LLM stream');
+      if (ttftMs === null && (ev.type === 'text_delta' || ev.type === 'tool_call')) {
+        ttftMs = Date.now() - callStart;
+      }
       if (ev.type === 'text_delta' && ev.text) {
         textChunks.push(ev.text);
       } else if (ev.type === 'tool_call' && ev.tool_name) {
@@ -89,12 +107,14 @@ export async function runToolLoop(
         });
       } else if (ev.type === 'usage') {
         totalInputTokens += ev.input_tokens || 0;
+        totalCachedInputTokens += ev.cached_input_tokens || 0;
         totalOutputTokens += ev.output_tokens || 0;
       }
     }
 
     const callDuration = Date.now() - callStart;
     durationsMs.push(callDuration);
+    ttftMsList.push(ttftMs ?? callDuration);
 
     const generatedText = textChunks.join('');
     console.log(`[LLMLoop] Iteration ${modelCallsCount} completed in ${callDuration}ms. Output: "${generatedText.slice(0, 100)}${generatedText.length > 100 ? '...' : ''}" | Tool calls: ${turnToolCalls.length}`);
@@ -178,6 +198,10 @@ export async function runToolLoop(
         const t0 = Date.now();
         const validation = validateToolArgs(tc.name, tc.args);
         let res: ToolResult;
+        const normalizedAliases = validation.ok ? validation.normalizedAliases : undefined;
+        if (normalizedAliases && normalizedAliases.length > 0) {
+          aliasWarningsCount += normalizedAliases.length;
+        }
 
         if (!validation.ok) {
           console.warn(`[LLMLoop] ⚠ Invalid args for '${tc.name}': ${validation.message}`);
@@ -206,7 +230,9 @@ export async function runToolLoop(
         executedToolCalls.push({
           name: tc.name,
           args: tc.args,
-          result: res
+          result: res,
+          durationMs: tElapsed,
+          ...(normalizedAliases && normalizedAliases.length > 0 ? { normalizedAliases } : {})
         });
 
         callbacks.onTool?.({
@@ -269,8 +295,11 @@ export async function runToolLoop(
       toolCallsExecuted: executedToolCalls,
       modelCallsCount,
       inputTokens: totalInputTokens,
+      cachedInputTokens: totalCachedInputTokens,
       outputTokens: totalOutputTokens,
-      durationsMs
+      durationsMs,
+      ttftMsList,
+      aliasWarningsCount
     };
   }
 

@@ -240,8 +240,13 @@ export const TOOL_ARG_SCHEMAS: Record<string, z.ZodTypeAny> = {
   place_order: PlaceOrderSchema
 };
 
+export interface NormalizedAlias {
+  from: string;
+  to: string;
+}
+
 export type ToolValidationResult =
-  | { ok: true; args: Record<string, any> }
+  | { ok: true; args: Record<string, any>; normalizedAliases?: NormalizedAlias[] }
   | {
       ok: false;
       error_code: 'INVALID_PARAMETER';
@@ -279,47 +284,57 @@ function remapObjectAliases(
   toolName: string,
   obj: Record<string, any>,
   aliasMap: Record<string, string>
-): Record<string, any> {
+): { args: Record<string, any>; normalizedAliases: NormalizedAlias[] } {
   const out: Record<string, any> = { ...obj };
+  const normalizedAliases: NormalizedAlias[] = [];
   for (const [alias, canonical] of Object.entries(aliasMap)) {
     if (out[alias] !== undefined) {
       console.warn(`[ToolSchema] Normalized alias '${alias}' -> '${canonical}' for tool '${toolName}'.`);
+      normalizedAliases.push({ from: alias, to: canonical });
       if (out[canonical] === undefined) {
         out[canonical] = out[alias];
       }
       delete out[alias];
     }
   }
-  return out;
+  return { args: out, normalizedAliases };
 }
 
 /**
  * Pre-validation middleware normalization: remaps legacy parameter aliases
- * to canonical names and logs a warning before strict schema validation.
+ * to canonical names, logs a warning, and returns normalizedAliases metadata.
  */
 export function normalizeToolAliases(
   toolName: string,
   rawArgs: Record<string, any> | undefined
-): Record<string, any> {
+): { normalizedArgs: Record<string, any>; normalizedAliases: NormalizedAlias[] } {
   if (!rawArgs || typeof rawArgs !== 'object') {
-    return {};
+    return { normalizedArgs: {}, normalizedAliases: [] };
   }
 
   if (toolName === 'batch_search_products' && Array.isArray(rawArgs.items)) {
+    const allAliases: NormalizedAlias[] = [];
+    const items = rawArgs.items.map((item) => {
+      if (item && typeof item === 'object') {
+        const res = remapObjectAliases(toolName, item, SEARCH_ALIAS_MAP);
+        allAliases.push(...res.normalizedAliases);
+        return res.args;
+      }
+      return item;
+    });
     return {
-      ...rawArgs,
-      items: rawArgs.items.map((item) =>
-        item && typeof item === 'object' ? remapObjectAliases(toolName, item, SEARCH_ALIAS_MAP) : item
-      )
+      normalizedArgs: { ...rawArgs, items },
+      normalizedAliases: allAliases
     };
   }
 
   const aliasMap = TOOL_ALIAS_MAPS[toolName];
   if (!aliasMap) {
-    return rawArgs;
+    return { normalizedArgs: rawArgs, normalizedAliases: [] };
   }
 
-  return remapObjectAliases(toolName, rawArgs, aliasMap);
+  const res = remapObjectAliases(toolName, rawArgs, aliasMap);
+  return { normalizedArgs: res.args, normalizedAliases: res.normalizedAliases };
 }
 
 export function validateToolArgs(
@@ -347,7 +362,7 @@ export function validateToolArgs(
     };
   }
 
-  const normalizedArgs = normalizeToolAliases(toolName, rawArgs);
+  const { normalizedArgs, normalizedAliases } = normalizeToolAliases(toolName, rawArgs);
   const parsed = schema.safeParse(normalizedArgs);
   if (!parsed.success) {
     const issues = parsed.error.issues.map((iss) => {
@@ -364,5 +379,9 @@ export function validateToolArgs(
     };
   }
 
-  return { ok: true, args: parsed.data as Record<string, any> };
+  return {
+    ok: true,
+    args: parsed.data as Record<string, any>,
+    ...(normalizedAliases.length > 0 ? { normalizedAliases } : {})
+  };
 }

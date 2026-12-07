@@ -12,6 +12,7 @@ export interface LLMStreamEvent {
   tool_name?: string;
   tool_args?: Record<string, any>;
   input_tokens?: number;
+  cached_input_tokens?: number;
   output_tokens?: number;
   error?: any;
 }

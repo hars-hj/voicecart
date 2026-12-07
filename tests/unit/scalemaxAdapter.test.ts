@@ -114,7 +114,7 @@ describe('OpenAICompatibleLLMAdapter unit tests', () => {
     expect(events).toEqual([
       { type: 'text_delta', text: 'Hello! ' },
       { type: 'text_delta', text: 'How can I help you?' },
-      { type: 'usage', input_tokens: 15, output_tokens: 8 },
+      { type: 'usage', input_tokens: 15, cached_input_tokens: 0, output_tokens: 8 },
       { type: 'done' }
     ]);
 
