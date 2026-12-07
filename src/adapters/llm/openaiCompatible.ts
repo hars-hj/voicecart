@@ -1,40 +1,63 @@
 import { LLMAdapter, LLMAdapterOptions, LLMStreamEvent, ChatMessage } from './types';
 import { createLinkedAbortSignal, isAbortError, RequestAbortedError, throwIfAborted } from '../../util/abort';
 
-export class ScaleMaxLLMAdapter implements LLMAdapter {
-  public readonly name: string = 'scalemax';
+export interface OpenAICompatibleOptions {
+  name?: string;
+  apiKeyEnvName?: string;
+  modelId?: string;
+  apiKey?: string;
+  baseUrl?: string;
+  temperature?: number;
+  timeoutS?: number;
+  reasoningEffort?: string;
+  maxTokens?: number;
+}
+
+export class OpenAICompatibleLLMAdapter implements LLMAdapter {
+  public readonly name: string;
   public readonly modelId: string;
   private readonly apiKey: string;
+  private readonly apiKeyEnvName: string;
   private readonly baseUrl: string;
   private readonly temperature: number;
   private readonly timeoutMs: number;
   private readonly reasoningEffort: string;
   private readonly maxTokens: number;
 
-  constructor(options: {
-    modelId?: string;
-    apiKey?: string;
-    baseUrl?: string;
-    temperature?: number;
-    timeoutS?: number;
-    reasoningEffort?: string;
-    maxTokens?: number;
-  } = {}) {
-    this.modelId = options.modelId || process.env.GEMINI_MODEL || process.env.SCALEMAX_MODEL || 'gemini-3.8-flash';
-    const gptKey = process.env.SCALEMAX_APIKEY_gptmodels || process.env.SCALEMAX_APIKEY_GPT;
-    const isGptModel = this.modelId.toLowerCase().includes('gpt');
+  constructor(options: OpenAICompatibleOptions = {}) {
+    this.name = options.name || 'openai_compatible';
+    this.baseUrl = (
+      options.baseUrl ||
+      process.env.OPENAI_COMPATIBLE_BASE_URL ||
+      process.env.OPENAI_COMPAT_BASE_URL ||
+      'https://api.openai.com/v1'
+    ).replace(/\/+$/, '');
+
+    this.modelId =
+      options.modelId ||
+      process.env.OPENAI_COMPATIBLE_MODEL ||
+      process.env.OPENAI_COMPAT_MODEL ||
+      'gpt-4o-mini';
+
+    this.apiKeyEnvName = options.apiKeyEnvName || 'OPENAI_COMPATIBLE_API_KEY';
+
     this.apiKey = (
       options.apiKey ||
-      (isGptModel && gptKey ? gptKey : '') ||
-      process.env.SCALEMAX_APIKEY ||
-      process.env.SCALEMAX_API_KEY ||
-      gptKey ||
+      process.env.OPENAI_COMPATIBLE_API_KEY ||
+      process.env.OPENAI_COMPAT_API_KEY ||
+      process.env.OPENAI_API_KEY ||
       ''
     ).trim();
-    this.baseUrl = (options.baseUrl || process.env.SCALEMAX_BASE_URL || 'https://api.scalemax.pro/v1').replace(/\/+$/, '');
+
     this.temperature = options.temperature ?? 0.3;
     this.timeoutMs = (options.timeoutS ?? 30) * 1000;
-    this.reasoningEffort = options.reasoningEffort || process.env.GEMINI_REASONING_EFFORT || process.env.SCALEMAX_THINKING_LEVEL || 'low';
+    this.reasoningEffort =
+      options.reasoningEffort !== undefined
+        ? options.reasoningEffort
+        : process.env.OPENAI_COMPATIBLE_REASONING_EFFORT ||
+          process.env.OPENAI_COMPATIBLE_THINKING_LEVEL ||
+          process.env.OPENAI_COMPAT_REASONING_EFFORT ||
+          'none';
     this.maxTokens = options.maxTokens ?? 1024;
   }
 
@@ -62,9 +85,10 @@ export class ScaleMaxLLMAdapter implements LLMAdapter {
             type: 'function',
             function: {
               name: tc.function.name,
-              arguments: typeof tc.function.arguments === 'string'
-                ? tc.function.arguments
-                : JSON.stringify(tc.function.arguments)
+              arguments:
+                typeof tc.function.arguments === 'string'
+                  ? tc.function.arguments
+                  : JSON.stringify(tc.function.arguments)
             }
           }));
         }
@@ -88,7 +112,7 @@ export class ScaleMaxLLMAdapter implements LLMAdapter {
   ): AsyncIterable<LLMStreamEvent> {
     throwIfAborted(options?.signal);
     if (!this.apiKey) {
-      throw new Error('SCALEMAX_APIKEY is not configured.');
+      throw new Error(`${this.apiKeyEnvName} is not configured.`);
     }
 
     const payload: any = {
@@ -114,7 +138,7 @@ export class ScaleMaxLLMAdapter implements LLMAdapter {
       : `${this.baseUrl}/chat/completions`;
     endpointsToTry.push(chatPath);
 
-    // If using default /v1, also prepare /token/v1 fallback for token-budget keys
+    // If using default ScaleMax /v1, also prepare /token/v1 fallback for token-budget keys
     if (this.baseUrl.includes('scalemax.pro') && !this.baseUrl.includes('/token/v1')) {
       endpointsToTry.push('https://api.scalemax.pro/token/v1/chat/completions');
     }
@@ -124,7 +148,9 @@ export class ScaleMaxLLMAdapter implements LLMAdapter {
     for (let attempt = 0; attempt < endpointsToTry.length; attempt++) {
       throwIfAborted(options?.signal);
       const endpoint = endpointsToTry[attempt];
-      console.log(`[ScaleMaxLLM] 📤 Calling ${endpoint} (model: ${this.modelId}, reasoning_effort: ${payload.reasoning_effort || 'none'}, messages: ${payload.messages.length}, tools: ${payload.tools?.length || 0})...`);
+      console.log(
+        `[OpenAICompatibleLLM:${this.name}] 📤 Calling ${endpoint} (model: ${this.modelId}, reasoning_effort: ${payload.reasoning_effort || 'none'}, messages: ${payload.messages.length}, tools: ${payload.tools?.length || 0})...`
+      );
 
       const linked = createLinkedAbortSignal(options?.signal, this.timeoutMs);
 
@@ -143,9 +169,9 @@ export class ScaleMaxLLMAdapter implements LLMAdapter {
         linked.cleanup();
         if (isAbortError(err)) {
           if (options?.signal?.aborted) {
-            throw new RequestAbortedError('ScaleMax LLM aborted by caller');
+            throw new RequestAbortedError(`${this.name} LLM aborted by caller`);
           }
-          throw new Error(`ScaleMax LLM timed out after ${this.timeoutMs / 1000}s`);
+          throw new Error(`${this.name} LLM timed out after ${this.timeoutMs / 1000}s`);
         }
         throw err;
       }
@@ -153,14 +179,14 @@ export class ScaleMaxLLMAdapter implements LLMAdapter {
       // If token key was used on /v1 and returned 401, retry on /token/v1
       if (response.status === 401 && attempt === 0 && endpointsToTry.length > 1) {
         linked.cleanup();
-        console.log(`[ScaleMaxLLM] 401 on primary endpoint, retrying with token budget endpoint...`);
+        console.log(`[OpenAICompatibleLLM:${this.name}] 401 on primary endpoint, retrying with token budget endpoint...`);
         continue;
       }
 
       if (!response.ok) {
         linked.cleanup();
         const errText = await response.text();
-        lastError = new Error(`ScaleMax API returned HTTP ${response.status}: ${errText}`);
+        lastError = new Error(`${this.name} API returned HTTP ${response.status}: ${errText}`);
         if (attempt < endpointsToTry.length - 1) {
           continue;
         }
@@ -169,7 +195,7 @@ export class ScaleMaxLLMAdapter implements LLMAdapter {
 
       if (!response.body) {
         linked.cleanup();
-        throw new Error('ScaleMax API returned empty response body.');
+        throw new Error(`${this.name} API returned empty response body.`);
       }
 
       const reader = response.body.getReader();
@@ -241,10 +267,10 @@ export class ScaleMaxLLMAdapter implements LLMAdapter {
       } catch (err: any) {
         if (isAbortError(err)) {
           if (options?.signal?.aborted) {
-            throw new RequestAbortedError('ScaleMax LLM stream aborted by caller');
+            throw new RequestAbortedError(`${this.name} LLM stream aborted by caller`);
           }
           if (linked.didTimeout()) {
-            throw new Error(`ScaleMax LLM timed out after ${this.timeoutMs / 1000}s`);
+            throw new Error(`${this.name} LLM timed out after ${this.timeoutMs / 1000}s`);
           }
         }
         throw err;

@@ -64,10 +64,10 @@ export interface AppConfig {
   embedding: EmbeddingConfig;
   sarvamApiKey?: string;
   geminiApiKey?: string;
-  scalemaxApiKey?: string;
-  scalemaxGptApiKey?: string;
-  scalemaxBaseUrl?: string;
-  geminiReasoningEffort?: string;
+  openaiCompatApiKey?: string;
+  openaiCompatBaseUrl?: string;
+  openaiCompatModel?: string;
+  openaiCompatReasoningEffort?: string;
   llm: LlmConfig;
   stt: SttConfig;
   tts: TtsConfig;
@@ -184,17 +184,24 @@ export function loadConfig(): AppConfig {
 
   const sarvamApiKey = process.env.SARVAM_API_KEY || '';
   const geminiApiKey = process.env.GEMINI_API_KEY || '';
-  const scalemaxGptApiKey =
-    process.env.SCALEMAX_APIKEY_gptmodels ||
-    process.env.SCALEMAX_APIKEY_GPT ||
-    process.env.SCALEMAX_APIKEY ||
-    process.env.SCALEMAX_API_KEY ||
+  const openaiCompatApiKey =
+    process.env.OPENAI_COMPATIBLE_API_KEY ||
+    process.env.OPENAI_COMPAT_API_KEY ||
+    process.env.OPENAI_API_KEY ||
     '';
-  const scalemaxApiKey =
-    process.env.SCALEMAX_APIKEY || process.env.SCALEMAX_API_KEY || scalemaxGptApiKey || '';
-  const scalemaxBaseUrl = process.env.SCALEMAX_BASE_URL || 'https://api.scalemax.pro/v1';
-  const geminiReasoningEffort =
-    process.env.GEMINI_REASONING_EFFORT || process.env.SCALEMAX_THINKING_LEVEL || 'low';
+  const openaiCompatBaseUrl =
+    process.env.OPENAI_COMPATIBLE_BASE_URL ||
+    process.env.OPENAI_COMPAT_BASE_URL ||
+    'https://api.openai.com/v1';
+  const openaiCompatModel =
+    process.env.OPENAI_COMPATIBLE_MODEL ||
+    process.env.OPENAI_COMPAT_MODEL ||
+    'gpt-4o-mini';
+  const openaiCompatReasoningEffort =
+    process.env.OPENAI_COMPATIBLE_REASONING_EFFORT ||
+    process.env.OPENAI_COMPATIBLE_THINKING_LEVEL ||
+    process.env.OPENAI_COMPAT_REASONING_EFFORT ||
+    'none';
 
   return {
     port,
@@ -215,10 +222,10 @@ export function loadConfig(): AppConfig {
     },
     sarvamApiKey,
     geminiApiKey,
-    scalemaxApiKey,
-    scalemaxGptApiKey,
-    scalemaxBaseUrl,
-    geminiReasoningEffort,
+    openaiCompatApiKey,
+    openaiCompatBaseUrl,
+    openaiCompatModel,
+    openaiCompatReasoningEffort,
     llm: {
       profile: process.env.LLM_PROFILE || fileConfig.llm.profile,
       temperature: process.env.LLM_TEMPERATURE

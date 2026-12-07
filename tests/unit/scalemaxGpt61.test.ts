@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { createLLMAdapter } from '../../src/adapters/llm/index';
-import { ScaleMaxLLMAdapter } from '../../src/adapters/llm/scalemax';
+import { OpenAICompatibleLLMAdapter } from '../../src/adapters/llm/openaiCompatible';
 
 describe('ScaleMax gpt-6.1-terra Adapter', () => {
   const originalFetch = global.fetch;
@@ -13,28 +13,25 @@ describe('ScaleMax gpt-6.1-terra Adapter', () => {
     global.fetch = originalFetch;
   });
 
-  it('creates a ScaleMaxLLMAdapter with model gpt-6.1-terra', () => {
-    const adapter = createLLMAdapter('gpt-6.1-terra');
-    expect(adapter).toBeInstanceOf(ScaleMaxLLMAdapter);
-    expect((adapter as ScaleMaxLLMAdapter).modelId).toBe('gpt-6.1-terra');
+  it('creates an OpenAICompatibleLLMAdapter with model gpt-6.1-terra', () => {
+    const adapter = createLLMAdapter('openai_compatible:gpt-6.1-terra');
+    expect(adapter).toBeInstanceOf(OpenAICompatibleLLMAdapter);
+    expect((adapter as OpenAICompatibleLLMAdapter).modelId).toBe('gpt-6.1-terra');
   });
 
-  it('prioritizes SCALEMAX_APIKEY_gptmodels for gpt-6.1-terra', () => {
-    const origGptKey = process.env.SCALEMAX_APIKEY_gptmodels;
-    const origStdKey = process.env.SCALEMAX_APIKEY;
+  it('reads OPENAI_COMPATIBLE_API_KEY from environment', () => {
+    const origKey = process.env.OPENAI_COMPATIBLE_API_KEY;
 
     try {
-      process.env.SCALEMAX_APIKEY_gptmodels = 'key_from_gptmodels';
-      process.env.SCALEMAX_APIKEY = 'key_standard';
+      process.env.OPENAI_COMPATIBLE_API_KEY = 'key_from_openai_compatible';
 
-      const adapter = new ScaleMaxLLMAdapter({
+      const adapter = new OpenAICompatibleLLMAdapter({
         modelId: 'gpt-6.1-terra'
       });
 
-      expect((adapter as any).apiKey).toBe('key_from_gptmodels');
+      expect((adapter as any).apiKey).toBe('key_from_openai_compatible');
     } finally {
-      process.env.SCALEMAX_APIKEY_gptmodels = origGptKey;
-      process.env.SCALEMAX_APIKEY = origStdKey;
+      process.env.OPENAI_COMPATIBLE_API_KEY = origKey;
     }
   });
 
@@ -65,7 +62,7 @@ describe('ScaleMax gpt-6.1-terra Adapter', () => {
       } as any;
     });
 
-    const adapter = new ScaleMaxLLMAdapter({
+    const adapter = new OpenAICompatibleLLMAdapter({
       modelId: 'gpt-6.1-terra',
       apiKey: 'test-scalemax-key',
       reasoningEffort: 'none'

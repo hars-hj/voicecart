@@ -1,5 +1,5 @@
 import { config } from '../src/config';
-import { ScaleMaxLLMAdapter } from '../src/adapters/llm/scalemax';
+import { OpenAICompatibleLLMAdapter } from '../src/adapters/llm/openaiCompatible';
 import { TOOL_DEFINITIONS } from '../src/tools/registry';
 import { loadBaseSystemPrompt } from '../src/core/prompt';
 
@@ -8,16 +8,17 @@ async function runBenchmark() {
   console.log(`🚀 Benchmarking ScaleMax gpt-6.1-terra Latency`);
   console.log(`======================================================`);
 
-  const apiKey = config.scalemaxGptApiKey || config.scalemaxApiKey;
-  console.log(`Model: gpt-6.1-terra`);
-  console.log(`Base URL: ${config.scalemaxBaseUrl}`);
+  const apiKey = config.openaiCompatApiKey;
+  console.log(`Model: ${config.openaiCompatModel}`);
+  console.log(`Base URL: ${config.openaiCompatBaseUrl}`);
   console.log(`API Key configured: ${apiKey ? `Yes (length: ${apiKey.length})` : 'NO'}`);
 
-  const llm = new ScaleMaxLLMAdapter({
-    modelId: 'gpt-6.1-terra',
+  const llm = new OpenAICompatibleLLMAdapter({
+    name: 'openai_compatible',
+    modelId: config.openaiCompatModel,
     apiKey,
-    baseUrl: config.scalemaxBaseUrl,
-    reasoningEffort: 'none'
+    baseUrl: config.openaiCompatBaseUrl,
+    reasoningEffort: config.openaiCompatReasoningEffort
   });
 
   const systemPrompt = loadBaseSystemPrompt() + '\n\nCURRENT_STATE: {"cart":[],"cart_total":0,"budget":null,"remaining_budget":null,"preferences":{},"instructions":[],"last_shown":[],"pending_order":null}';

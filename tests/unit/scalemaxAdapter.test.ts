@@ -1,9 +1,9 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { ScaleMaxLLMAdapter } from '../../src/adapters/llm/scalemax';
+import { OpenAICompatibleLLMAdapter } from '../../src/adapters/llm/openaiCompatible';
 import { createLLMAdapter } from '../../src/adapters/llm';
 import { config } from '../../src/config';
 
-describe('ScaleMax Gemini 3.8 Flash Adapter unit tests', () => {
+describe('OpenAICompatibleLLMAdapter unit tests', () => {
   const originalFetch = global.fetch;
 
   afterEach(() => {
@@ -11,14 +11,14 @@ describe('ScaleMax Gemini 3.8 Flash Adapter unit tests', () => {
     vi.restoreAllMocks();
   });
 
-  it('initializes with gemini-3.8-flash and reasoning_effort=low by default', () => {
-    const adapter = new ScaleMaxLLMAdapter({ apiKey: 'sm-test-key' });
-    expect(adapter.name).toBe('scalemax');
-    expect(adapter.modelId).toBe('gemini-3.8-flash');
+  it('initializes with gpt-4o-mini and reasoning_effort=none by default', () => {
+    const adapter = new OpenAICompatibleLLMAdapter({ apiKey: 'sm-test-key' });
+    expect(adapter.name).toBe('openai_compatible');
+    expect(adapter.modelId).toBe('gpt-4o-mini');
   });
 
   it('converts tools to OpenAI function calling format', () => {
-    const adapter = new ScaleMaxLLMAdapter({ apiKey: 'sm-test-key' });
+    const adapter = new OpenAICompatibleLLMAdapter({ apiKey: 'sm-test-key' });
     const tools = [
       {
         name: 'search_products',
@@ -49,7 +49,7 @@ describe('ScaleMax Gemini 3.8 Flash Adapter unit tests', () => {
   });
 
   it('converts system prompt, user, assistant tool calls, and tool outputs', () => {
-    const adapter = new ScaleMaxLLMAdapter({ apiKey: 'sm-test-key' });
+    const adapter = new OpenAICompatibleLLMAdapter({ apiKey: 'sm-test-key' });
     const messages = [
       { role: 'user' as const, content: 'I want milk' },
       {
@@ -105,7 +105,7 @@ describe('ScaleMax Gemini 3.8 Flash Adapter unit tests', () => {
       body: stream
     });
 
-    const adapter = new ScaleMaxLLMAdapter({ apiKey: 'sm-test-key' });
+    const adapter = new OpenAICompatibleLLMAdapter({ apiKey: 'sm-test-key', reasoningEffort: 'low' });
     const events: any[] = [];
     for await (const ev of adapter.generateStream('System prompt', [{ role: 'user', content: 'Hello' }], [])) {
       events.push(ev);
@@ -121,7 +121,7 @@ describe('ScaleMax Gemini 3.8 Flash Adapter unit tests', () => {
     // Verify request payload had reasoning_effort: 'low'
     const fetchCall = (global.fetch as any).mock.calls[0];
     const body = JSON.parse(fetchCall[1].body);
-    expect(body.model).toBe('gemini-3.8-flash');
+    expect(body.model).toBe('gpt-4o-mini');
     expect(body.reasoning_effort).toBe('low');
     expect(body.stream).toBe(true);
   });
@@ -147,7 +147,7 @@ describe('ScaleMax Gemini 3.8 Flash Adapter unit tests', () => {
       body: stream
     });
 
-    const adapter = new ScaleMaxLLMAdapter({ apiKey: 'sm-test-key' });
+    const adapter = new OpenAICompatibleLLMAdapter({ apiKey: 'sm-test-key' });
     const events: any[] = [];
     for await (const ev of adapter.generateStream('System', [{ role: 'user', content: 'Add milk' }], [{ name: 'add_to_cart' }])) {
       events.push(ev);
@@ -186,7 +186,7 @@ describe('ScaleMax Gemini 3.8 Flash Adapter unit tests', () => {
 
     global.fetch = fetchMock;
 
-    const adapter = new ScaleMaxLLMAdapter({
+    const adapter = new OpenAICompatibleLLMAdapter({
       apiKey: 'sm-token-key-abc',
       baseUrl: 'https://api.scalemax.pro/v1'
     });
@@ -202,15 +202,58 @@ describe('ScaleMax Gemini 3.8 Flash Adapter unit tests', () => {
     expect(events.some((e) => e.type === 'text_delta' && e.text === 'Token budget success!')).toBe(true);
   });
 
-  it('factory createLLMAdapter correctly instantiates ScaleMaxLLMAdapter for gemini-3.8-flash and scalemax profiles', () => {
-    const adapter1 = createLLMAdapter('gemini-3.8-flash');
-    expect(adapter1.name).toBe('scalemax');
-    expect(adapter1.modelId).toBe('gemini-3.8-flash');
+  it('factory createLLMAdapter correctly instantiates OpenAICompatibleLLMAdapter for openai_compatible and openai_compat:<model> profiles', () => {
+    const compatDefault = createLLMAdapter('openai_compat');
+    expect(compatDefault).toBeInstanceOf(OpenAICompatibleLLMAdapter);
+    expect(compatDefault.name).toBe('openai_compatible');
+    expect(compatDefault.modelId).toBe('gpt-4o-mini');
 
-    const adapter2 = createLLMAdapter('gemini_scalemax');
-    expect(adapter2.name).toBe('scalemax');
+    const compatCustom = createLLMAdapter('openai_compatible:openai/gpt-oss-120b');
+    expect(compatCustom).toBeInstanceOf(OpenAICompatibleLLMAdapter);
+    expect(compatCustom.name).toBe('openai_compatible');
+    expect(compatCustom.modelId).toBe('openai/gpt-oss-120b');
+  });
 
-    const adapter3 = createLLMAdapter('scalemax');
-    expect(adapter3.name).toBe('scalemax');
+  it('omits reasoning_effort by default and uses OPENAI_COMPATIBLE_API_KEY when pointing to Groq', async () => {
+    const origKey = process.env.OPENAI_COMPATIBLE_API_KEY;
+    const origBase = process.env.OPENAI_COMPATIBLE_BASE_URL;
+    process.env.OPENAI_COMPATIBLE_API_KEY = 'gsk-test-key';
+    process.env.OPENAI_COMPATIBLE_BASE_URL = 'https://api.groq.com/openai/v1';
+
+    try {
+      const encoder = new TextEncoder();
+      const stream = new ReadableStream({
+        start(controller) {
+          controller.enqueue(encoder.encode('data: {"choices": [{"delta": {"content": "Hi from Groq"}}]}\n\ndata: [DONE]\n\n'));
+          controller.close();
+        }
+      });
+
+      global.fetch = vi.fn().mockResolvedValue({
+        ok: true,
+        status: 200,
+        body: stream
+      });
+
+      const adapter = new OpenAICompatibleLLMAdapter({
+        modelId: 'openai/gpt-oss-120b'
+      });
+
+      const events: any[] = [];
+      for await (const ev of adapter.generateStream('System', [{ role: 'user', content: 'Hi' }], [])) {
+        events.push(ev);
+      }
+
+      expect(events[0]).toEqual({ type: 'text_delta', text: 'Hi from Groq' });
+      const fetchCall = (global.fetch as any).mock.calls[0];
+      expect(fetchCall[0]).toBe('https://api.groq.com/openai/v1/chat/completions');
+      expect(fetchCall[1].headers.Authorization).toBe('Bearer gsk-test-key');
+      const body = JSON.parse(fetchCall[1].body);
+      expect(body.model).toBe('openai/gpt-oss-120b');
+      expect(body.reasoning_effort).toBeUndefined();
+    } finally {
+      process.env.OPENAI_COMPATIBLE_API_KEY = origKey;
+      process.env.OPENAI_COMPATIBLE_BASE_URL = origBase;
+    }
   });
 });
