@@ -24,7 +24,7 @@ describe('Telemetry Hooks & llmEval Diagnostics', () => {
     const mock = new MockLLMAdapter();
     mock.scriptResponse(undefined, [
       { name: 'set_budget', args: { budget: 500 } },
-      { name: 'search_products', args: { query: 'milk', max_price: 0, brand: '' } }
+      { name: 'search_products', args: { query: 'milk', filter_by_price: false, max_price: 0.03, brand: '' } }
     ]);
     mock.scriptResponse('Budget set to 500 rupees.');
 
@@ -39,7 +39,7 @@ describe('Telemetry Hooks & llmEval Diagnostics', () => {
     expect(res.toolCallsExecuted[0].durationMs).toBeGreaterThanOrEqual(0);
     expect(res.toolCallsExecuted[0].normalizedAliases).toEqual([{ from: 'budget', to: 'amount_inr' }]);
     expect(res.toolCallsExecuted[1].sanitizedSentinels).toEqual([
-      { field: 'max_price', value: 0 },
+      { field: 'max_price', value: 0.03 },
       { field: 'brand', value: '' }
     ]);
   });

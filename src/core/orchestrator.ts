@@ -127,12 +127,12 @@ export async function processTurn(
         const sttRes = await sttAdapter.transcribe(payload.audioBuffer, { signal: options.signal });
         userText = (sttRes.text || '').trim();
         sttDurationMs = sttRes.duration_ms;
-        console.log(`[Pipeline:STT] ✓ Transcribed: "${userText}" (duration: ${sttDurationMs}ms)`);
+        console.log(`[Pipeline:STT] Transcribed: "${userText}" (duration: ${sttDurationMs}ms)`);
       } catch (sttErr: any) {
         if (options.signal?.aborted || isAbortError(sttErr)) {
           throw sttErr;
         }
-        console.error(`[Pipeline:STT] ✗ Error: ${sttErr?.message}`);
+        console.error(`[Pipeline:STT] [ERROR] Error: ${sttErr?.message}`);
         callbacks.onError?.({
           code: 'stt_error',
           recoverable: true,
@@ -145,7 +145,7 @@ export async function processTurn(
       // Check for empty or garbage transcript (< 2 letters per Section 9)
       const letters = userText.match(/\p{L}/gu) || [];
       if (letters.length < 2) {
-        console.warn(`[Pipeline:STT] ⚠ Empty or unintelligible speech detected (letters count: ${letters.length}).`);
+        console.warn(`[Pipeline:STT] [WARN] Empty or unintelligible speech detected (letters count: ${letters.length}).`);
         callbacks.onError?.({
           code: 'empty_transcript',
           recoverable: true,
@@ -163,7 +163,7 @@ export async function processTurn(
     });
 
     if (!userText) {
-      console.warn(`[Pipeline] ⚠ No user text available for turn.`);
+      console.warn(`[Pipeline] [WARN] No user text available for turn.`);
       callbacks.onError?.({
         code: 'empty_input',
         recoverable: true,
@@ -236,7 +236,7 @@ export async function processTurn(
       }
     );
 
-    console.log(`[Pipeline:LLM] ✓ LLM finished in ${loopResult.durationsMs.reduce((a, b) => a + b, 0)}ms. Tools executed: ${loopResult.toolCallsExecuted.length}. Reply: "${loopResult.replyText.slice(0, 120)}..."`);
+    console.log(`[Pipeline:LLM] LLM finished in ${loopResult.durationsMs.reduce((a, b) => a + b, 0)}ms. Tools executed: ${loopResult.toolCallsExecuted.length}. Reply: "${loopResult.replyText.slice(0, 120)}..."`);
 
     // Intent-gated auto-discovery fallback for product inquiries (if no tool was executed)
     const isNonDiscoveryIntent = (text: string): boolean => {
@@ -289,7 +289,7 @@ export async function processTurn(
       const ordEvent = tc.result.data?.order_event ?? tc.result.order_event;
       if (tc.name === 'place_order' && tc.result.status === 'OK' && ordEvent) {
         orderEvent = ordEvent;
-        console.log(`[Pipeline:Order] 🎉 Order placed! ID: ${orderEvent.order_id}, Total: ₹${orderEvent.total}`);
+        console.log(`[Pipeline:Order] Order placed! ID: ${orderEvent.order_id}, Total: INR ${orderEvent.total}`);
         break;
       }
     }
@@ -385,24 +385,24 @@ export async function processTurn(
             signal: options.signal
           });
           audioB64 = ttsRes.audio_b64;
-          console.log(`[Pipeline:TTS] ✓ Sentence ${idx + 1}/${sentences.length} synthesized in ${Date.now() - t0}ms (en)`);
+          console.log(`[Pipeline:TTS] Sentence ${idx + 1}/${sentences.length} synthesized in ${Date.now() - t0}ms (en)`);
         } catch (errFirst: any) {
           if (options.signal?.aborted || isAbortError(errFirst)) {
             return { aborted: true as const };
           }
-          console.warn(`[Pipeline:TTS] ⚠ Sentence ${idx + 1} initial synthesis failed: ${errFirst?.message}. Retrying...`);
+          console.warn(`[Pipeline:TTS] [WARN] Sentence ${idx + 1} initial synthesis failed: ${errFirst?.message}. Retrying...`);
           // Retry once on failure (Section 14.3)
           try {
             const ttsRes = await ttsAdapter.synthesize(normalizedSentence, 'en-IN', speaker, pace, {
               signal: options.signal
             });
             audioB64 = ttsRes.audio_b64;
-            console.log(`[Pipeline:TTS] ✓ Sentence ${idx + 1} retry succeeded in ${Date.now() - t0}ms`);
+            console.log(`[Pipeline:TTS] Sentence ${idx + 1} retry succeeded in ${Date.now() - t0}ms`);
           } catch (errRetry: any) {
             if (options.signal?.aborted || isAbortError(errRetry)) {
               return { aborted: true as const };
             }
-            console.error(`[Pipeline:TTS] ✗ Sentence ${idx + 1} persistent failure: ${errRetry?.message}. Falling back to empty audio.`);
+            console.error(`[Pipeline:TTS] [ERROR] Sentence ${idx + 1} persistent failure: ${errRetry?.message}. Falling back to empty audio.`);
             // Fall back to empty audio so text still displays
             audioB64 = '';
           }
@@ -442,7 +442,7 @@ export async function processTurn(
 
     // 10. Emit done event
     const totalMs = Date.now() - turnStart;
-    console.log(`[Pipeline] 🏁 Turn ${turnId} complete in ${totalMs}ms (STT: ${sttDurationMs}ms, First TTS: ${ttsFirstMs}ms)`);
+    console.log(`[Pipeline] Turn ${turnId} complete in ${totalMs}ms (STT: ${sttDurationMs}ms, First TTS: ${ttsFirstMs}ms)`);
     console.log(`========================================\n`);
     callbacks.onDone?.({
       turn_id: turnId,

@@ -30,7 +30,7 @@ export class SarvamSTTAdapter implements STTAdapter {
     }
 
     const t0 = Date.now();
-    console.log(`[SarvamSTT] 📤 Sending ${wavBuffer.length} bytes to ${this.baseUrl} (model: ${this.model}, mode: transcribe, language_code: en-IN)...`);
+    console.log(`[SarvamSTT] Sending ${wavBuffer.length} bytes to ${this.baseUrl} (model: ${this.model}, mode: transcribe, language_code: en-IN)...`);
 
     const formData = new FormData();
     const blob = new Blob([new Uint8Array(wavBuffer)], { type: 'audio/wav' });

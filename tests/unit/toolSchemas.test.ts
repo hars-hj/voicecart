@@ -302,7 +302,7 @@ describe('Tool Schemas, Self-Correction & Rank Resolution', () => {
     }
   });
 
-  it('strips sentinel max_price <= 0 and empty string filters for read-only search tools and returns normal products', async () => {
+  it('strips un-gated max_price and empty string filters when filter_by_price is false/omitted, and enforces max_price > 0 when filter_by_price is true', async () => {
     const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
     try {
       const searchVal = validateToolArgs('search_products', {
@@ -313,6 +313,7 @@ describe('Tool Schemas, Self-Correction & Rank Resolution', () => {
       });
       expect(searchVal.ok).toBe(true);
       if (searchVal.ok) {
+        expect(searchVal.args.filter_by_price).toBe(false);
         expect(searchVal.args.max_price).toBeUndefined();
         expect(searchVal.args.brand).toBeUndefined();
         expect(searchVal.args.category).toBeUndefined();
@@ -328,10 +329,25 @@ describe('Tool Schemas, Self-Correction & Rank Resolution', () => {
         expect(execRes.data!.products.length).toBeGreaterThan(0);
       }
 
+      const decimalVal = validateToolArgs('search_products', {
+        query: 'milk',
+        filter_by_price: false,
+        max_price: 0.03
+      });
+      expect(decimalVal.ok).toBe(true);
+      if (decimalVal.ok) {
+        expect(decimalVal.args.max_price).toBeUndefined();
+        expect(decimalVal.sanitizedSentinels).toEqual([{ field: 'max_price', value: 0.03 }]);
+        const state = createInitialState();
+        const execRes = await executeToolAsync(state, 'search_products', decimalVal.args, defaultCatalog);
+        expect(execRes.status).toBe('OK');
+        expect(execRes.data!.products.length).toBeGreaterThan(0);
+      }
+
       const batchVal = validateToolArgs('batch_search_products', {
         items: [
           { query: 'milk', max_price: 0, brand: '' },
-          { query: 'onions', max_price: -5, brand: ' ' }
+          { query: 'onions', filter_by_price: false, max_price: 0.03, brand: ' ' }
         ]
       });
       expect(batchVal.ok).toBe(true);
@@ -348,6 +364,35 @@ describe('Tool Schemas, Self-Correction & Rank Resolution', () => {
         expect(execBatch.data!.results[0].products.length).toBeGreaterThan(0);
         expect(execBatch.data!.results[1].products.length).toBeGreaterThan(0);
       }
+
+      const gatedOk = validateToolArgs('search_products', {
+        query: 'rice',
+        filter_by_price: true,
+        max_price: 150
+      });
+      expect(gatedOk.ok).toBe(true);
+      if (gatedOk.ok) {
+        const state = createInitialState();
+        const execGated = await executeToolAsync(state, 'search_products', gatedOk.args, defaultCatalog);
+        expect(execGated.status).toBe('OK');
+        expect(execGated.data!.products.length).toBeGreaterThan(0);
+        expect(execGated.data!.products.every((p: any) => p.price_inr <= 150)).toBe(true);
+      }
+
+      const gatedZero = validateToolArgs('search_products', {
+        query: 'rice',
+        filter_by_price: true,
+        max_price: 0
+      });
+      expect(gatedZero.ok).toBe(false);
+      if (!gatedZero.ok) expect(gatedZero.error_code).toBe('INVALID_PARAMETER');
+
+      const gatedMissing = validateToolArgs('search_products', {
+        query: 'rice',
+        filter_by_price: true
+      });
+      expect(gatedMissing.ok).toBe(false);
+      if (!gatedMissing.ok) expect(gatedMissing.error_code).toBe('INVALID_PARAMETER');
     } finally {
       warnSpy.mockRestore();
     }

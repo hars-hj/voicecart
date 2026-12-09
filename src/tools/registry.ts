@@ -37,10 +37,13 @@ export const TOOL_DEFINITIONS = [
           type: 'string',
           description: 'Product name, alias, keyword, or tag to search for'
         },
+        filter_by_price: {
+          type: 'boolean',
+          description: "Set to true ONLY when the customer explicitly asks to filter search results under a specific price cap (e.g., 'rice under 150 rupees'). Leave false for normal searches."
+        },
         max_price: {
           type: 'number',
-          exclusiveMinimum: 0,
-          description: 'Maximum price in INR. Omit unless the user explicitly specifies a price cap.'
+          description: 'Maximum price in INR. Only applied when filter_by_price is true; ignored otherwise.'
         },
         in_stock_only: {
           type: 'boolean',
@@ -161,10 +164,13 @@ export const TOOL_DEFINITIONS = [
                 type: 'string',
                 description: 'Product name, alias, keyword, or tag to search for'
               },
+              filter_by_price: {
+                type: 'boolean',
+                description: "Set to true ONLY when the customer explicitly asks to filter search results under a specific price cap (e.g., 'rice under 150 rupees'). Leave false for normal searches."
+              },
               max_price: {
                 type: 'number',
-                exclusiveMinimum: 0,
-                description: 'Maximum price in INR. Omit unless the user explicitly specifies a price cap.'
+                description: 'Maximum price in INR. Only applied when filter_by_price is true; ignored otherwise.'
               },
               in_stock_only: {
                 type: 'boolean',
@@ -435,13 +441,15 @@ export interface ToolExecutionContext {
 }
 
 function extractSearchOptions(item: Record<string, any>) {
+  const filterByPrice = item?.filter_by_price === true;
   let maxPrice: number | undefined = undefined;
-  if (item?.max_price !== undefined && item?.max_price !== null) {
+  if (filterByPrice && item?.max_price !== undefined && item?.max_price !== null) {
     const num = parseFloat(String(item.max_price));
-    if (!isNaN(num)) maxPrice = num;
+    if (!isNaN(num) && num > 0) maxPrice = num;
   }
 
   return {
+    filter_by_price: filterByPrice,
     max_price: maxPrice,
     in_stock_only: item?.in_stock_only === true,
     diet: item?.diet,

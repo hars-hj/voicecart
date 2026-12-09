@@ -39,7 +39,7 @@ export class Gemma2OnnxEmbeddingAdapter implements EmbeddingAdapter {
         const extractor = await transformers.pipeline('feature-extraction', this.modelId, {
           dtype: this.dtype
         });
-        console.log(`[Embedding:Gemma2] ✓ Pipeline ready`);
+        console.log(`[Embedding:Gemma2] Pipeline ready`);
         return extractor;
       })().catch((err) => {
         this.extractorPromise = null;

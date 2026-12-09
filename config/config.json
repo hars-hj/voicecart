@@ -1,7 +1,7 @@
 {
   "llm": {
     "profile": "sarvam_105b_conv",
-    "temperature": 0.3,
+    "temperature": 0,
     "maxCallsPerTurn": 6,
     "timeoutS": 60
   },

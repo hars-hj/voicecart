@@ -40,7 +40,7 @@ export async function runMigrations(conn?: DbConnection): Promise<void> {
         await tx.unsafe(migrationSql);
         await tx`INSERT INTO schema_migrations (filename) VALUES (${file})`;
       });
-      console.log(`[DB:Migrate] ✓ Applied ${file}`);
+      console.log(`[DB:Migrate] Applied ${file}`);
     }
   } finally {
     if (ownsConn) {

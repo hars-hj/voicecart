@@ -675,9 +675,9 @@ export async function runSuiteForProfile(
 
       const runSuffix = runs > 1 ? ` [run ${runIdx}/${runs}]` : '';
       if (passed) {
-        console.log(`  ✓ ${tc.id} (${tc.name})${runSuffix} [${totalMs}ms]`);
+        console.log(`  [PASS] ${tc.id} (${tc.name})${runSuffix} [${totalMs}ms]`);
       } else {
-        console.log(`  ✗ ${tc.id} (${tc.name})${runSuffix} [${totalMs}ms] [${caseBucket}]`);
+        console.log(`  [FAIL] ${tc.id} (${tc.name})${runSuffix} [${totalMs}ms] [${caseBucket}]`);
         for (const f of hardFailures) {
           console.log(`     - ${f}`);
         }

@@ -143,6 +143,7 @@ function matchesToken(target: string, token: string): boolean {
 }
 
 export interface SearchOptions {
+  filter_by_price?: boolean;
   max_price?: number;
   in_stock_only?: boolean;
   diet?: string;
@@ -370,7 +371,12 @@ export class Catalog {
       }
 
       // Stage 4: Basic static filters
-      if (options.max_price !== undefined && p.price_inr > options.max_price) {
+      if (
+        options.filter_by_price === true &&
+        options.max_price !== undefined &&
+        options.max_price > 0 &&
+        p.price_inr > options.max_price
+      ) {
         continue;
       }
       if (options.diet !== undefined && p.diet !== options.diet) {
@@ -562,6 +568,7 @@ export class Catalog {
 
       if (ignoredFilters.length > 0) {
         const fallbackRes = this.search(rawQ, {
+          filter_by_price: options.filter_by_price,
           max_price: options.max_price,
           in_stock_only: options.in_stock_only,
           diet: options.diet,

@@ -80,7 +80,7 @@ const ConfigJsonSchema = z.object({
   llm: z
     .object({
       profile: z.string().default('sarvam_105b_conv'),
-      temperature: z.number().min(0).max(2).default(0.3),
+      temperature: z.number().min(0).max(2).default(0),
       maxCallsPerTurn: z.number().int().positive().default(6),
       timeoutS: z.number().positive().default(60)
     })

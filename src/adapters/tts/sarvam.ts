@@ -93,7 +93,7 @@ export class SarvamTTSAdapter implements TTSAdapter {
       speech_sample_rate: 22050
     };
 
-    console.log(`[SarvamTTS] 📤 Synthesizing "${text.slice(0, 60)}..." (lang: ${languageCode}, speaker: ${chosenSpeaker}, model: ${this.model})...`);
+    console.log(`[SarvamTTS] Synthesizing "${text.slice(0, 60)}..." (lang: ${languageCode}, speaker: ${chosenSpeaker}, model: ${this.model})...`);
 
     const linked = createLinkedAbortSignal(options?.signal, this.timeoutMs);
 

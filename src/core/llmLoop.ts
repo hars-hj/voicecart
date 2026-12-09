@@ -211,7 +211,7 @@ export async function runToolLoop(
         }
 
         if (!validation.ok) {
-          console.warn(`[LLMLoop] ⚠ Invalid args for '${tc.name}': ${validation.message}`);
+          console.warn(`[LLMLoop] [WARN] Invalid args for '${tc.name}': ${validation.message}`);
           res = buildToolRejection({
             error_code: 'INVALID_PARAMETER',
             message: validation.message,
@@ -223,7 +223,7 @@ export async function runToolLoop(
             confirmed_cart_state: buildConfirmedCartState(state, catalog)
           });
         } else {
-          console.log(`[LLMLoop] ⚙ Executing tool '${tc.name}' with args:`, JSON.stringify(validation.args));
+          console.log(`[LLMLoop] Executing tool '${tc.name}' with args:`, JSON.stringify(validation.args));
           res = await executeToolAsync(state, tc.name, validation.args, catalog, {
             userText: options.userText,
             sessionId: options.sessionId,
@@ -232,7 +232,7 @@ export async function runToolLoop(
           });
         }
         const tElapsed = Date.now() - t0;
-        console.log(`[LLMLoop] ✓ Tool '${tc.name}' result status: '${res.status}' (${tElapsed}ms):`, res.message || (res.status === 'OK' ? 'OK' : 'Rejected'));
+        console.log(`[LLMLoop] Tool '${tc.name}' result status: '${res.status}' (${tElapsed}ms):`, res.message || (res.status === 'OK' ? 'OK' : 'Rejected'));
 
         executedToolCalls.push({
           name: tc.name,

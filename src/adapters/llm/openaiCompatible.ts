@@ -49,7 +49,7 @@ export class OpenAICompatibleLLMAdapter implements LLMAdapter {
       ''
     ).trim();
 
-    this.temperature = options.temperature ?? 0.3;
+    this.temperature = options.temperature ?? 0;
     this.timeoutMs = (options.timeoutS ?? 30) * 1000;
     this.reasoningEffort =
       options.reasoningEffort !== undefined
@@ -150,7 +150,7 @@ export class OpenAICompatibleLLMAdapter implements LLMAdapter {
       throwIfAborted(options?.signal);
       const endpoint = endpointsToTry[attempt];
       console.log(
-        `[OpenAICompatibleLLM:${this.name}] 📤 Calling ${endpoint} (model: ${this.modelId}, reasoning_effort: ${payload.reasoning_effort || 'none'}, messages: ${payload.messages.length}, tools: ${payload.tools?.length || 0})...`
+        `[OpenAICompatibleLLM:${this.name}] Calling ${endpoint} (model: ${this.modelId}, reasoning_effort: ${payload.reasoning_effort || 'none'}, messages: ${payload.messages.length}, tools: ${payload.tools?.length || 0})...`
       );
 
       const linked = createLinkedAbortSignal(options?.signal, this.timeoutMs);

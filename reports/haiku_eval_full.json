@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-09T04:15:35.774Z",
+  "generatedAt": "2026-12-09T05:01:41.590Z",
   "yamlFile": "eval/data/tests.yaml",
   "catalogMode": "inmemory",
   "summaries": [
@@ -7,22 +7,23 @@
       "profile": "openai_compatible",
       "adapterName": "openai_compatible",
       "modelId": "claude-haiku-5-5",
-      "passedCases": 6,
+      "passedCases": 5,
       "totalCases": 9,
       "runs": 1,
-      "passRate": 0.6666666666666666,
+      "passRate": 0.5555555555555556,
       "schemaRejections": 0,
-      "totalToolCalls": 32,
+      "totalToolCalls": 30,
       "schemaRejectionRate": 0,
       "aliasWarnings": 0,
-      "avgCallsPerTurn": 2.35,
-      "p50TtftMs": 3576,
-      "p95TtftMs": 29065,
-      "avgLlmMs": 6645,
+      "sentinelWarnings": 8,
+      "avgCallsPerTurn": 2.3,
+      "p50TtftMs": 10264,
+      "p95TtftMs": 33598,
+      "avgLlmMs": 12936,
       "avgToolMs": 3,
-      "inputTokens": 450653,
-      "cachedInputTokens": 357220,
-      "outputTokens": 8183,
+      "inputTokens": 451337,
+      "cachedInputTokens": 198488,
+      "outputTokens": 2910,
       "estimatedCostUsd": null,
       "abortedByCostCap": false,
       "caseResults": [
@@ -30,15 +31,19 @@
           "id": "TC2",
           "name": "quantity jargon dozen packet tin",
           "runIndex": 1,
-          "passed": true,
-          "totalMs": 52072,
-          "hardFailures": [],
+          "passed": false,
+          "totalMs": 47883,
+          "failureBucket": "MODEL_CAPABILITY_OR_PROMPT",
+          "hardFailures": [
+            "Turn 1 (Add half a dozen eggs, two packets of milk and one tin of sunflower oil.): cart_equals mismatch: expected {\"P027\":6,\"P013\":2,\"P010\":1}, got {}",
+            "Turn 1 (Add half a dozen eggs, two packets of milk and one tin of sunflower oil.): reply_contains_any missing any of [786]"
+          ],
           "softFailures": [],
           "turns": [
             {
               "turnIndex": 1,
               "user": "Add half a dozen eggs, two packets of milk and one tin of sunflower oil.",
-              "replyText": "Added six eggs, two 500 millilitre milk packets, and one 5 litre sunflower oil tin. Total is rupees 786.",
+              "replyText": "Which milk packet would you like: 500 millilitres or 1 litre?",
               "toolCalls": [
                 {
                   "name": "batch_search_products",
@@ -47,20 +52,17 @@
                       {
                         "query": "eggs",
                         "category": "dairy_eggs",
-                        "product_type": "eggs",
-                        "sort_by": "relevance"
+                        "in_stock_only": true
                       },
                       {
                         "query": "milk",
                         "category": "dairy",
-                        "product_type": "dairy_milk",
-                        "sort_by": "relevance"
+                        "in_stock_only": true
                       },
                       {
                         "query": "sunflower oil",
                         "category": "cooking_oils",
-                        "product_type": "edible_oil",
-                        "sort_by": "relevance"
+                        "in_stock_only": true
                       }
                     ]
                   },
@@ -281,39 +283,6 @@
                               "rank": 3
                             },
                             {
-                              "id": "P012",
-                              "name": "Gingelly Oil 500 ml",
-                              "aliases": [
-                                "til oil",
-                                "sesame oil",
-                                "oil"
-                              ],
-                              "brand": "PureHarvest",
-                              "pack": "500 ml bottle",
-                              "price_inr": 230,
-                              "in_stock": false,
-                              "rating": 4.4,
-                              "diet": "veg",
-                              "fractional": false,
-                              "category": "groceries",
-                              "subcategory": "oils",
-                              "tags": [
-                                "cooking",
-                                "oil",
-                                "sesame"
-                              ],
-                              "attributes": {},
-                              "taxonomy": {
-                                "department": "grocery",
-                                "category": "cooking_oils",
-                                "subcategory": "edible_oil",
-                                "product_type": "edible_oil",
-                                "intended_use": "cooking_ingredient"
-                              },
-                              "product_id": "P012",
-                              "rank": 4
-                            },
-                            {
                               "id": "P041",
                               "name": "Coconut Oil 500 ml",
                               "brand": "KeraPure",
@@ -341,130 +310,71 @@
                                 "intended_use": "cooking_ingredient"
                               },
                               "product_id": "P041",
+                              "rank": 4
+                            },
+                            {
+                              "id": "P040",
+                              "name": "Mustard Oil 1 L",
+                              "brand": "Purvanchal",
+                              "category": "groceries",
+                              "subcategory": "oils",
+                              "pack": "1 L bottle",
+                              "price_inr": 165,
+                              "in_stock": true,
+                              "rating": 4.3,
+                              "diet": "veg",
+                              "fractional": false,
+                              "aliases": [
+                                "mustard oil",
+                                "sarson ka tel"
+                              ],
+                              "tags": [
+                                "cooking",
+                                "oil"
+                              ],
+                              "attributes": {},
+                              "taxonomy": {
+                                "department": "grocery",
+                                "category": "cooking_oils",
+                                "subcategory": "edible_oil",
+                                "product_type": "edible_oil",
+                                "intended_use": "cooking_ingredient"
+                              },
+                              "product_id": "P040",
                               "rank": 5
                             }
+                          ],
+                          "filtered_out_of_stock": [
+                            "Gingelly Oil 500 ml"
                           ]
                         }
                       ]
                     }
                   },
-                  "durationMs": 17
-                },
-                {
-                  "name": "batch_add_to_cart",
-                  "args": {
-                    "items": [
-                      {
-                        "product_id": "P027",
-                        "quantity": 6,
-                        "unit": "piece"
-                      },
-                      {
-                        "product_id": "P013",
-                        "quantity": 2,
-                        "unit": "pack"
-                      },
-                      {
-                        "product_id": "P010",
-                        "quantity": 1,
-                        "unit": "pack"
-                      }
-                    ]
-                  },
-                  "result": {
-                    "status": "OK",
-                    "data": {
-                      "items_processed": [
-                        {
-                          "status": "OK",
-                          "data": {
-                            "product_id": "P027",
-                            "name": "Eggs (per piece)",
-                            "added_quantity": 6,
-                            "total_line_quantity": 6,
-                            "price_inr": 7,
-                            "line_total_inr": 42
-                          }
-                        },
-                        {
-                          "status": "OK",
-                          "data": {
-                            "product_id": "P013",
-                            "name": "Toned Milk 500 ml",
-                            "added_quantity": 2,
-                            "total_line_quantity": 2,
-                            "price_inr": 27,
-                            "line_total_inr": 54
-                          }
-                        },
-                        {
-                          "status": "OK",
-                          "data": {
-                            "product_id": "P010",
-                            "name": "Sunflower Oil 5 L tin",
-                            "added_quantity": 1,
-                            "total_line_quantity": 1,
-                            "price_inr": 690,
-                            "line_total_inr": 690
-                          }
-                        }
-                      ],
-                      "message": "Processed 3 items (3 added)."
-                    },
-                    "confirmed_cart_state": {
-                      "cart": {
-                        "P027": 6,
-                        "P013": 2,
-                        "P010": 1
-                      },
-                      "cart_lines": [
-                        {
-                          "product_id": "P027",
-                          "name": "Eggs (per piece)",
-                          "qty": 6,
-                          "unit_price": 7,
-                          "line_total": 42
-                        },
-                        {
-                          "product_id": "P013",
-                          "name": "Toned Milk 500 ml",
-                          "qty": 2,
-                          "unit_price": 27,
-                          "line_total": 54
-                        },
-                        {
-                          "product_id": "P010",
-                          "name": "Sunflower Oil 5 L tin",
-                          "qty": 1,
-                          "unit_price": 690,
-                          "line_total": 690
-                        }
-                      ],
-                      "cart_total_inr": 786,
-                      "remaining_budget_inr": null
-                    }
-                  },
-                  "durationMs": 5
+                  "durationMs": 14
                 }
               ],
-              "modelCallsCount": 3,
-              "inputTokens": 15996,
-              "cachedInputTokens": 9600,
-              "outputTokens": 225,
+              "modelCallsCount": 2,
+              "inputTokens": 8867,
+              "cachedInputTokens": 3456,
+              "outputTokens": 246,
               "llmDurationsMs": [
-                18793,
-                17863,
-                15393
+                19365,
+                28502
               ],
               "ttftMsList": [
-                18793,
-                17863,
-                15071
+                19365,
+                28143
               ],
-              "toolDurationMs": 22,
+              "toolDurationMs": 14,
               "aliasWarningsCount": 0,
-              "hardFailures": [],
-              "softFailures": []
+              "sentinelWarningsCount": 0,
+              "hardFailures": [
+                "Turn 1 (Add half a dozen eggs, two packets of milk and one tin of sunflower oil.): cart_equals mismatch: expected {\"P027\":6,\"P013\":2,\"P010\":1}, got {}",
+                "Turn 1 (Add half a dozen eggs, two packets of milk and one tin of sunflower oil.): reply_contains_any missing any of [786]"
+              ],
+              "softFailures": [],
+              "failureBucket": "MODEL_CAPABILITY_OR_PROMPT"
             }
           ]
         },
@@ -472,25 +382,21 @@
           "id": "TC3",
           "name": "vague request then reference to the cheaper one",
           "runIndex": 1,
-          "passed": false,
-          "totalMs": 110076,
-          "failureBucket": "MODEL_CAPABILITY_OR_PROMPT",
-          "hardFailures": [
-            "Turn 2 (The cheaper five kilo one.): cart_equals mismatch: expected {\"P003\":1}, got {\"P030\":1}"
-          ],
+          "passed": true,
+          "totalMs": 81239,
+          "hardFailures": [],
           "softFailures": [],
           "turns": [
             {
               "turnIndex": 1,
               "user": "I need rice.",
-              "replyText": "What type of rice would you like? I have Kolam, Sona Masoori, brown, and idli rice.",
+              "replyText": "Which rice would you like: Kolam, Brown, or Sona Masoori?",
               "toolCalls": [
                 {
                   "name": "search_products",
                   "args": {
                     "query": "rice",
                     "category": "grains",
-                    "product_type": "rice",
                     "sort_by": "relevance"
                   },
                   "result": {
@@ -668,26 +574,27 @@
                 }
               ],
               "modelCallsCount": 2,
-              "inputTokens": 9414,
-              "cachedInputTokens": 2560,
-              "outputTokens": 134,
+              "inputTokens": 7982,
+              "cachedInputTokens": 6144,
+              "outputTokens": 69,
               "llmDurationsMs": [
-                19815,
-                33650
+                12762,
+                24315
               ],
               "ttftMsList": [
-                19815,
-                33303
+                12762,
+                23995
               ],
               "toolDurationMs": 1,
               "aliasWarningsCount": 0,
+              "sentinelWarningsCount": 0,
               "hardFailures": [],
               "softFailures": []
             },
             {
               "turnIndex": 2,
               "user": "The cheaper five kilo one.",
-              "replyText": "I added the cheaper five-kilo option, Kolam Rice, for 280 rupees.",
+              "replyText": "I added one five kilogram bag of Kolam Rice for rupees 280.",
               "toolCalls": [
                 {
                   "name": "add_to_cart",
@@ -723,28 +630,26 @@
                       "remaining_budget_inr": null
                     }
                   },
-                  "durationMs": 0
+                  "durationMs": 3
                 }
               ],
               "modelCallsCount": 2,
-              "inputTokens": 9552,
-              "cachedInputTokens": 4480,
-              "outputTokens": 84,
+              "inputTokens": 7999,
+              "cachedInputTokens": 7808,
+              "outputTokens": 94,
               "llmDurationsMs": [
-                29065,
-                27545
+                22403,
+                21754
               ],
               "ttftMsList": [
-                29065,
-                27544
+                22403,
+                21466
               ],
-              "toolDurationMs": 0,
+              "toolDurationMs": 3,
               "aliasWarningsCount": 0,
-              "hardFailures": [
-                "Turn 2 (The cheaper five kilo one.): cart_equals mismatch: expected {\"P003\":1}, got {\"P030\":1}"
-              ],
-              "softFailures": [],
-              "failureBucket": "MODEL_CAPABILITY_OR_PROMPT"
+              "sentinelWarningsCount": 0,
+              "hardFailures": [],
+              "softFailures": []
             }
           ]
         },
@@ -753,20 +658,77 @@
           "name": "self correction inside one sentence",
           "runIndex": 1,
           "passed": true,
-          "totalMs": 41573,
+          "totalMs": 55035,
           "hardFailures": [],
           "softFailures": [],
           "turns": [
             {
               "turnIndex": 1,
               "user": "Add two kilos of sugar, no wait, make it three kilos.",
-              "replyText": "Added three kilos of sugar for rupees 144.",
+              "replyText": "Added three kilos of SweetCrystal sugar for rupees 144.",
               "toolCalls": [
                 {
                   "name": "search_products",
                   "args": {
                     "query": "sugar",
-                    "category": "sweeteners"
+                    "max_price": 0.03,
+                    "in_stock_only": true,
+                    "diet": "veg",
+                    "category": "sweeteners",
+                    "brand": "",
+                    "sort_by": "relevance"
+                  },
+                  "result": {
+                    "status": "OK",
+                    "data": {
+                      "matches_count": 0,
+                      "products": []
+                    }
+                  },
+                  "durationMs": 1,
+                  "sanitizedSentinels": [
+                    {
+                      "field": "brand",
+                      "value": ""
+                    }
+                  ]
+                },
+                {
+                  "name": "search_products",
+                  "args": {
+                    "query": "sugar",
+                    "max_price": 0.01,
+                    "in_stock_only": true,
+                    "diet": "veg",
+                    "category": "sweeteners",
+                    "brand": "",
+                    "sort_by": "relevance"
+                  },
+                  "result": {
+                    "status": "OK",
+                    "data": {
+                      "matches_count": 0,
+                      "products": []
+                    }
+                  },
+                  "durationMs": 0,
+                  "sanitizedSentinels": [
+                    {
+                      "field": "brand",
+                      "value": ""
+                    }
+                  ]
+                },
+                {
+                  "name": "search_products",
+                  "args": {
+                    "query": "sugar",
+                    "max_price": 100000,
+                    "in_stock_only": true,
+                    "diet": "veg",
+                    "category": "sweeteners",
+                    "brand": "",
+                    "sort_by": "relevance"
                   },
                   "result": {
                     "status": "OK",
@@ -807,7 +769,13 @@
                       ]
                     }
                   },
-                  "durationMs": 0
+                  "durationMs": 0,
+                  "sanitizedSentinels": [
+                    {
+                      "field": "brand",
+                      "value": ""
+                    }
+                  ]
                 },
                 {
                   "name": "add_to_cart",
@@ -844,25 +812,30 @@
                       "remaining_budget_inr": null
                     }
                   },
-                  "durationMs": 0
+                  "durationMs": 1
                 }
               ],
-              "modelCallsCount": 3,
-              "inputTokens": 13631,
-              "cachedInputTokens": 2560,
-              "outputTokens": 74,
+              "modelCallsCount": 5,
+              "inputTokens": 20222,
+              "cachedInputTokens": 15232,
+              "outputTokens": 369,
               "llmDurationsMs": [
-                5440,
-                31408,
-                4724
+                33598,
+                6406,
+                6391,
+                4479,
+                4158
               ],
               "ttftMsList": [
-                5440,
-                31408,
-                4724
+                33598,
+                6406,
+                6391,
+                4479,
+                4158
               ],
-              "toolDurationMs": 0,
+              "toolDurationMs": 2,
               "aliasWarningsCount": 0,
+              "sentinelWarningsCount": 3,
               "hardFailures": [],
               "softFailures": []
             }
@@ -872,20 +845,15 @@
           "id": "TC5",
           "name": "add remove restore with different size",
           "runIndex": 1,
-          "passed": false,
-          "totalMs": 36826,
-          "failureBucket": "MODEL_CAPABILITY_OR_PROMPT",
-          "hardFailures": [
-            "Turn 1 (Add 1 litre milk and 2 kg onions.): cart_equals mismatch: expected {\"P014\":1,\"P025\":2}, got {}",
-            "Turn 2 (Actually remove the milk.): cart_equals mismatch: expected {\"P025\":2}, got {}",
-            "Turn 3 (Put the milk back but make it half a litre.): cart_equals mismatch: expected {\"P025\":2,\"P013\":1}, got {\"P013\":1}"
-          ],
+          "passed": true,
+          "totalMs": 147519,
+          "hardFailures": [],
           "softFailures": [],
           "turns": [
             {
               "turnIndex": 1,
               "user": "Add 1 litre milk and 2 kg onions.",
-              "replyText": "I couldn’t find milk or onions in the catalog. Would you like me to search without category filters?",
+              "replyText": "Added 1 litre of full cream milk and 2 kilograms of onions. Total is rupees 148.",
               "toolCalls": [
                 {
                   "name": "batch_search_products",
@@ -893,27 +861,13 @@
                     "items": [
                       {
                         "query": "milk",
-                        "max_price": 0,
-                        "in_stock_only": true,
-                        "diet": "veg",
                         "category": "dairy",
-                        "department": "grocery",
-                        "product_type": "dairy_milk",
-                        "intended_use": "food_consumption",
-                        "brand": "",
-                        "sort_by": "relevance"
+                        "in_stock_only": true
                       },
                       {
                         "query": "onions",
-                        "max_price": 0,
-                        "in_stock_only": true,
-                        "diet": "veg",
                         "category": "produce",
-                        "department": "grocery",
-                        "product_type": "fresh_produce",
-                        "intended_use": "food_consumption",
-                        "brand": "",
-                        "sort_by": "relevance"
+                        "in_stock_only": true
                       }
                     ]
                   },
@@ -923,229 +877,277 @@
                       "results": [
                         {
                           "query": "milk",
-                          "matches_count": 0,
-                          "products": []
+                          "matches_count": 2,
+                          "products": [
+                            {
+                              "id": "P013",
+                              "name": "Toned Milk 500 ml",
+                              "aliases": [
+                                "milk",
+                                "packet milk",
+                                "packet"
+                              ],
+                              "brand": "DairyBest",
+                              "pack": "500 ml packet",
+                              "price_inr": 27,
+                              "in_stock": true,
+                              "rating": 4.1,
+                              "diet": "veg",
+                              "fractional": false,
+                              "category": "groceries",
+                              "subcategory": "dairy",
+                              "tags": [
+                                "dairy",
+                                "milk",
+                                "breakfast",
+                                "daily"
+                              ],
+                              "attributes": {},
+                              "taxonomy": {
+                                "department": "grocery",
+                                "category": "dairy",
+                                "subcategory": "milk",
+                                "product_type": "dairy_milk",
+                                "intended_use": "food_consumption"
+                              },
+                              "product_id": "P013",
+                              "rank": 1
+                            },
+                            {
+                              "id": "P014",
+                              "name": "Full Cream Milk 1 L",
+                              "aliases": [
+                                "milk"
+                              ],
+                              "brand": "DairyBest",
+                              "pack": "1 L packet",
+                              "price_inr": 68,
+                              "in_stock": true,
+                              "rating": 4.2,
+                              "diet": "veg",
+                              "fractional": false,
+                              "category": "groceries",
+                              "subcategory": "dairy",
+                              "tags": [
+                                "dairy",
+                                "milk",
+                                "breakfast",
+                                "daily"
+                              ],
+                              "attributes": {},
+                              "taxonomy": {
+                                "department": "grocery",
+                                "category": "dairy",
+                                "subcategory": "milk",
+                                "product_type": "dairy_milk",
+                                "intended_use": "food_consumption"
+                              },
+                              "product_id": "P014",
+                              "rank": 2
+                            }
+                          ]
                         },
                         {
                           "query": "onions",
-                          "matches_count": 0,
-                          "products": []
+                          "matches_count": 1,
+                          "products": [
+                            {
+                              "id": "P025",
+                              "name": "Onions (loose, per kg)",
+                              "aliases": [
+                                "pyaaz",
+                                "onion"
+                              ],
+                              "brand": "none",
+                              "pack": "per kg, loose",
+                              "price_inr": 40,
+                              "in_stock": true,
+                              "rating": 4,
+                              "diet": "veg",
+                              "fractional": true,
+                              "category": "groceries",
+                              "subcategory": "produce",
+                              "tags": [
+                                "vegetable",
+                                "produce",
+                                "essential"
+                              ],
+                              "attributes": {},
+                              "taxonomy": {
+                                "department": "grocery",
+                                "category": "produce",
+                                "subcategory": "produce",
+                                "product_type": "fresh_produce",
+                                "intended_use": "food_consumption"
+                              },
+                              "product_id": "P025",
+                              "rank": 1
+                            }
+                          ]
                         }
                       ]
                     }
                   },
-                  "durationMs": 0
+                  "durationMs": 2
                 },
                 {
-                  "name": "batch_search_products",
+                  "name": "batch_add_to_cart",
                   "args": {
                     "items": [
                       {
-                        "query": "milk",
-                        "max_price": 0,
-                        "in_stock_only": false,
-                        "diet": "veg",
-                        "category": "dairy_eggs",
-                        "department": "grocery",
-                        "product_type": "dairy_milk",
-                        "intended_use": "food_consumption",
-                        "brand": "",
-                        "sort_by": "relevance"
+                        "product_id": "P014",
+                        "quantity": 1,
+                        "unit": "l"
                       },
                       {
-                        "query": "onion",
-                        "max_price": 0,
-                        "in_stock_only": false,
-                        "diet": "veg",
-                        "category": "produce",
-                        "department": "grocery",
-                        "product_type": "fresh_produce",
-                        "intended_use": "food_consumption",
-                        "brand": "",
-                        "sort_by": "relevance"
+                        "product_id": "P025",
+                        "quantity": 2,
+                        "unit": "kg"
                       }
                     ]
                   },
                   "result": {
                     "status": "OK",
                     "data": {
-                      "results": [
+                      "items_processed": [
                         {
-                          "query": "milk",
-                          "matches_count": 0,
-                          "products": []
+                          "status": "OK",
+                          "data": {
+                            "product_id": "P014",
+                            "name": "Full Cream Milk 1 L",
+                            "added_quantity": 1,
+                            "total_line_quantity": 1,
+                            "price_inr": 68,
+                            "line_total_inr": 68
+                          }
                         },
                         {
-                          "query": "onion",
-                          "matches_count": 0,
-                          "products": []
+                          "status": "OK",
+                          "data": {
+                            "product_id": "P025",
+                            "name": "Onions (loose, per kg)",
+                            "added_quantity": 2,
+                            "total_line_quantity": 2,
+                            "price_inr": 40,
+                            "line_total_inr": 80
+                          }
                         }
-                      ]
+                      ],
+                      "message": "Processed 2 items (2 added)."
+                    },
+                    "confirmed_cart_state": {
+                      "cart": {
+                        "P014": 1,
+                        "P025": 2
+                      },
+                      "cart_lines": [
+                        {
+                          "product_id": "P014",
+                          "name": "Full Cream Milk 1 L",
+                          "qty": 1,
+                          "unit_price": 68,
+                          "line_total": 68
+                        },
+                        {
+                          "product_id": "P025",
+                          "name": "Onions (loose, per kg)",
+                          "qty": 2,
+                          "unit_price": 40,
+                          "line_total": 80
+                        }
+                      ],
+                      "cart_total_inr": 148,
+                      "remaining_budget_inr": null
+                    }
+                  },
+                  "durationMs": 3
+                }
+              ],
+              "modelCallsCount": 3,
+              "inputTokens": 12192,
+              "cachedInputTokens": 10880,
+              "outputTokens": 151,
+              "llmDurationsMs": [
+                43869,
+                14049,
+                18236
+              ],
+              "ttftMsList": [
+                43869,
+                14049,
+                17915
+              ],
+              "toolDurationMs": 5,
+              "aliasWarningsCount": 0,
+              "sentinelWarningsCount": 0,
+              "hardFailures": [],
+              "softFailures": []
+            },
+            {
+              "turnIndex": 2,
+              "user": "Actually remove the milk.",
+              "replyText": "I removed the milk. Your cart now has 2 kilograms of onions, totaling rupees 80.",
+              "toolCalls": [
+                {
+                  "name": "remove_from_cart",
+                  "args": {
+                    "product_id": "P014"
+                  },
+                  "result": {
+                    "status": "OK",
+                    "data": {
+                      "removed_product_id": "P014",
+                      "cart_total_inr": 80
+                    },
+                    "confirmed_cart_state": {
+                      "cart": {
+                        "P025": 2
+                      },
+                      "cart_lines": [
+                        {
+                          "product_id": "P025",
+                          "name": "Onions (loose, per kg)",
+                          "qty": 2,
+                          "unit_price": 40,
+                          "line_total": 80
+                        }
+                      ],
+                      "cart_total_inr": 80,
+                      "remaining_budget_inr": null
                     }
                   },
                   "durationMs": 1
                 }
               ],
-              "modelCallsCount": 3,
-              "inputTokens": 13829,
-              "cachedInputTokens": 9856,
-              "outputTokens": 349,
+              "modelCallsCount": 2,
+              "inputTokens": 18721,
+              "cachedInputTokens": 4514,
+              "outputTokens": 56,
               "llmDurationsMs": [
-                8346,
-                6468,
-                3412
+                39030,
+                8002
               ],
               "ttftMsList": [
-                8346,
-                6468,
-                2810
+                38808,
+                7688
               ],
               "toolDurationMs": 1,
               "aliasWarningsCount": 0,
-              "hardFailures": [
-                "Turn 1 (Add 1 litre milk and 2 kg onions.): cart_equals mismatch: expected {\"P014\":1,\"P025\":2}, got {}"
-              ],
-              "softFailures": [],
-              "failureBucket": "MODEL_CAPABILITY_OR_PROMPT"
-            },
-            {
-              "turnIndex": 2,
-              "user": "Actually remove the milk.",
-              "replyText": "Milk is not in your cart, so there’s nothing to remove.",
-              "toolCalls": [],
-              "modelCallsCount": 1,
-              "inputTokens": 4442,
-              "cachedInputTokens": 2688,
-              "outputTokens": 62,
-              "llmDurationsMs": [
-                3635
-              ],
-              "ttftMsList": [
-                3611
-              ],
-              "toolDurationMs": 0,
-              "aliasWarningsCount": 0,
-              "hardFailures": [
-                "Turn 2 (Actually remove the milk.): cart_equals mismatch: expected {\"P025\":2}, got {}"
-              ],
-              "softFailures": [],
-              "failureBucket": "MODEL_CAPABILITY_OR_PROMPT"
+              "sentinelWarningsCount": 0,
+              "hardFailures": [],
+              "softFailures": []
             },
             {
               "turnIndex": 3,
               "user": "Put the milk back but make it half a litre.",
-              "replyText": "I added Toned Milk 500 ml from DairyBest for 27 rupees, which is half a litre. Your cart total is 27 rupees.",
+              "replyText": "Added half a litre of toned milk, the 500 ml pack for rupees 27. Your cart total is now rupees 107.",
               "toolCalls": [
-                {
-                  "name": "search_products",
-                  "args": {
-                    "query": "milk",
-                    "max_price": 0,
-                    "in_stock_only": true,
-                    "diet": "veg",
-                    "category": "dairy",
-                    "department": "grocery",
-                    "product_type": "dairy_milk",
-                    "intended_use": "food_consumption",
-                    "brand": "",
-                    "sort_by": "relevance"
-                  },
-                  "result": {
-                    "status": "OK",
-                    "data": {
-                      "matches_count": 0,
-                      "products": []
-                    }
-                  },
-                  "durationMs": 0
-                },
-                {
-                  "name": "search_products",
-                  "args": {
-                    "query": "milk"
-                  },
-                  "result": {
-                    "status": "OK",
-                    "data": {
-                      "matches_count": 2,
-                      "products": [
-                        {
-                          "id": "P013",
-                          "name": "Toned Milk 500 ml",
-                          "aliases": [
-                            "milk",
-                            "packet milk",
-                            "packet"
-                          ],
-                          "brand": "DairyBest",
-                          "pack": "500 ml packet",
-                          "price_inr": 27,
-                          "in_stock": true,
-                          "rating": 4.1,
-                          "diet": "veg",
-                          "fractional": false,
-                          "category": "groceries",
-                          "subcategory": "dairy",
-                          "tags": [
-                            "dairy",
-                            "milk",
-                            "breakfast",
-                            "daily"
-                          ],
-                          "attributes": {},
-                          "taxonomy": {
-                            "department": "grocery",
-                            "category": "dairy",
-                            "subcategory": "milk",
-                            "product_type": "dairy_milk",
-                            "intended_use": "food_consumption"
-                          },
-                          "product_id": "P013",
-                          "rank": 1
-                        },
-                        {
-                          "id": "P014",
-                          "name": "Full Cream Milk 1 L",
-                          "aliases": [
-                            "milk"
-                          ],
-                          "brand": "DairyBest",
-                          "pack": "1 L packet",
-                          "price_inr": 68,
-                          "in_stock": true,
-                          "rating": 4.2,
-                          "diet": "veg",
-                          "fractional": false,
-                          "category": "groceries",
-                          "subcategory": "dairy",
-                          "tags": [
-                            "dairy",
-                            "milk",
-                            "breakfast",
-                            "daily"
-                          ],
-                          "attributes": {},
-                          "taxonomy": {
-                            "department": "grocery",
-                            "category": "dairy",
-                            "subcategory": "milk",
-                            "product_type": "dairy_milk",
-                            "intended_use": "food_consumption"
-                          },
-                          "product_id": "P014",
-                          "rank": 2
-                        }
-                      ]
-                    }
-                  },
-                  "durationMs": 0
-                },
                 {
                   "name": "add_to_cart",
                   "args": {
                     "product_id": "P013",
-                    "quantity": 1,
-                    "unit": "pack"
+                    "quantity": 0.5,
+                    "unit": "l"
                   },
                   "result": {
                     "status": "OK",
@@ -1155,13 +1157,21 @@
                       "added_quantity": 1,
                       "total_line_quantity": 1,
                       "line_total_inr": 27,
-                      "cart_total_inr": 27
+                      "cart_total_inr": 107
                     },
                     "confirmed_cart_state": {
                       "cart": {
+                        "P025": 2,
                         "P013": 1
                       },
                       "cart_lines": [
+                        {
+                          "product_id": "P025",
+                          "name": "Onions (loose, per kg)",
+                          "qty": 2,
+                          "unit_price": 40,
+                          "line_total": 80
+                        },
                         {
                           "product_id": "P013",
                           "name": "Toned Milk 500 ml",
@@ -1170,36 +1180,30 @@
                           "line_total": 27
                         }
                       ],
-                      "cart_total_inr": 27,
+                      "cart_total_inr": 107,
                       "remaining_budget_inr": null
                     }
                   },
                   "durationMs": 0
                 }
               ],
-              "modelCallsCount": 4,
-              "inputTokens": 33506,
-              "cachedInputTokens": 23205,
-              "outputTokens": 545,
+              "modelCallsCount": 2,
+              "inputTokens": 22868,
+              "cachedInputTokens": 8531,
+              "outputTokens": 81,
               "llmDurationsMs": [
-                3121,
-                4161,
-                4095,
-                3586
+                15045,
+                9279
               ],
               "ttftMsList": [
-                3121,
-                4161,
-                4095,
-                3585
+                15045,
+                8640
               ],
               "toolDurationMs": 0,
               "aliasWarningsCount": 0,
-              "hardFailures": [
-                "Turn 3 (Put the milk back but make it half a litre.): cart_equals mismatch: expected {\"P025\":2,\"P013\":1}, got {\"P013\":1}"
-              ],
-              "softFailures": [],
-              "failureBucket": "TOOL_DEFINITION_OR_SCHEMA"
+              "sentinelWarningsCount": 0,
+              "hardFailures": [],
+              "softFailures": []
             }
           ]
         },
@@ -1208,14 +1212,14 @@
           "name": "out of stock then substitution with quantity carry over",
           "runIndex": 1,
           "passed": true,
-          "totalMs": 10876,
+          "totalMs": 50880,
           "hardFailures": [],
           "softFailures": [],
           "turns": [
             {
               "turnIndex": 1,
               "user": "Add one kilo of chana dal.",
-              "replyText": "Chana dal is out of stock right now, and the only pack listed is 500 grams. Would you like a similar dal instead, such as toor dal in a one kilo pack for 165 rupees?",
+              "replyText": "Chana dal is out of stock right now. Would you like Masoor Dal 1 kg for 90 rupees, or Toor Dal 1 kg for 165 rupees instead?",
               "toolCalls": [
                 {
                   "name": "search_products",
@@ -1493,37 +1497,38 @@
                       ]
                     }
                   },
-                  "durationMs": 14
+                  "durationMs": 9
                 }
               ],
               "modelCallsCount": 2,
-              "inputTokens": 19474,
-              "cachedInputTokens": 14901,
-              "outputTokens": 448,
+              "inputTokens": 18922,
+              "cachedInputTokens": 4073,
+              "outputTokens": 85,
               "llmDurationsMs": [
-                2326,
-                3095
+                14372,
+                16339
               ],
               "ttftMsList": [
-                2326,
-                3095
+                13418,
+                15993
               ],
-              "toolDurationMs": 14,
+              "toolDurationMs": 9,
               "aliasWarningsCount": 0,
+              "sentinelWarningsCount": 0,
               "hardFailures": [],
               "softFailures": []
             },
             {
               "turnIndex": 2,
               "user": "Okay, the toor dal then.",
-              "replyText": "I've added one kilo of toor dal to your cart. The cart total is 165 rupees.",
+              "replyText": "Toor Dal 1 kg is in your cart for 165 rupees.",
               "toolCalls": [
                 {
                   "name": "add_to_cart",
                   "args": {
                     "product_id": "P005",
                     "quantity": 1,
-                    "unit": "pack"
+                    "unit": "kg"
                   },
                   "result": {
                     "status": "OK",
@@ -1556,19 +1561,20 @@
                 }
               ],
               "modelCallsCount": 2,
-              "inputTokens": 18959,
-              "cachedInputTokens": 15396,
-              "outputTokens": 325,
+              "inputTokens": 22884,
+              "cachedInputTokens": 8512,
+              "outputTokens": 69,
               "llmDurationsMs": [
-                3522,
-                1919
+                11840,
+                8320
               ],
               "ttftMsList": [
-                3522,
-                1918
+                11839,
+                8320
               ],
               "toolDurationMs": 0,
               "aliasWarningsCount": 0,
+              "sentinelWarningsCount": 0,
               "hardFailures": [],
               "softFailures": []
             }
@@ -1578,70 +1584,53 @@
           "id": "TC7",
           "name": "budget tracking and over budget handling",
           "runIndex": 1,
-          "passed": true,
-          "totalMs": 33911,
-          "hardFailures": [],
+          "passed": false,
+          "totalMs": 116794,
+          "failureBucket": "MODEL_CAPABILITY_OR_PROMPT",
+          "hardFailures": [
+            "Turn 1 (My budget is 500 rupees.): state_equals['budget']: expected 500, got null"
+          ],
           "softFailures": [],
           "turns": [
             {
               "turnIndex": 1,
               "user": "My budget is 500 rupees.",
-              "replyText": "Your budget is set to 500 rupees. What would you like to shop for today?",
-              "toolCalls": [
-                {
-                  "name": "set_budget",
-                  "args": {
-                    "amount_inr": 500
-                  },
-                  "result": {
-                    "status": "OK",
-                    "data": {
-                      "budget_inr": 500,
-                      "cart_total_inr": 0,
-                      "remaining_budget_inr": 500
-                    },
-                    "confirmed_cart_state": {
-                      "cart": {},
-                      "cart_lines": [],
-                      "cart_total_inr": 0,
-                      "remaining_budget_inr": 500
-                    }
-                  },
-                  "durationMs": 0
-                }
-              ],
-              "modelCallsCount": 2,
-              "inputTokens": 17835,
-              "cachedInputTokens": 14900,
-              "outputTokens": 247,
+              "replyText": "Noted, your budget is 500 rupees. What would you like to shop for?",
+              "toolCalls": [],
+              "modelCallsCount": 1,
+              "inputTokens": 12987,
+              "cachedInputTokens": 6418,
+              "outputTokens": 24,
               "llmDurationsMs": [
-                2908,
-                2165
+                7998
               ],
               "ttftMsList": [
-                2908,
-                2165
+                7998
               ],
               "toolDurationMs": 0,
               "aliasWarningsCount": 0,
-              "hardFailures": [],
-              "softFailures": []
+              "sentinelWarningsCount": 0,
+              "hardFailures": [
+                "Turn 1 (My budget is 500 rupees.): state_equals['budget']: expected 500, got null"
+              ],
+              "softFailures": [],
+              "failureBucket": "MODEL_CAPABILITY_OR_PROMPT"
             },
             {
               "turnIndex": 2,
               "user": "Add one 5 kg atta and a litre of groundnut oil.",
-              "replyText": "Added both items to your cart. Your total is 470 rupees, leaving 30 rupees of your budget.",
+              "replyText": "Your budget is set to 500 rupees. Your cart has the 5 kg atta and 1 litre groundnut oil, totalling 470 rupees, leaving 30 rupees.",
               "toolCalls": [
                 {
                   "name": "batch_search_products",
                   "args": {
                     "items": [
                       {
-                        "query": "atta 5 kg",
+                        "query": "atta",
                         "in_stock_only": true
                       },
                       {
-                        "query": "groundnut oil 1 litre",
+                        "query": "groundnut oil",
                         "in_stock_only": true
                       }
                     ]
@@ -1651,8 +1640,8 @@
                     "data": {
                       "results": [
                         {
-                          "query": "atta 5 kg",
-                          "matches_count": 5,
+                          "query": "atta",
+                          "matches_count": 1,
                           "products": [
                             {
                               "id": "P020",
@@ -1685,142 +1674,11 @@
                               },
                               "product_id": "P020",
                               "rank": 1
-                            },
-                            {
-                              "id": "P031",
-                              "name": "Brown Rice 1 kg",
-                              "brand": "NatureHarvest",
-                              "category": "groceries",
-                              "subcategory": "rice",
-                              "pack": "1 kg bag",
-                              "price_inr": 95,
-                              "in_stock": true,
-                              "rating": 4.5,
-                              "diet": "veg",
-                              "fractional": false,
-                              "aliases": [
-                                "brown rice",
-                                "diet rice"
-                              ],
-                              "tags": [
-                                "healthy",
-                                "rice",
-                                "diet"
-                              ],
-                              "attributes": {},
-                              "taxonomy": {
-                                "department": "grocery",
-                                "category": "grains",
-                                "subcategory": "rice",
-                                "product_type": "rice",
-                                "intended_use": "food_consumption"
-                              },
-                              "product_id": "P031",
-                              "rank": 2
-                            },
-                            {
-                              "id": "P036",
-                              "name": "Ragi Flour 1 kg",
-                              "brand": "MilletMagic",
-                              "category": "groceries",
-                              "subcategory": "flours",
-                              "pack": "1 kg pack",
-                              "price_inr": 55,
-                              "in_stock": true,
-                              "rating": 4.5,
-                              "diet": "veg",
-                              "fractional": false,
-                              "aliases": [
-                                "finger millet flour",
-                                "ragi"
-                              ],
-                              "tags": [
-                                "healthy",
-                                "breakfast",
-                                "flour"
-                              ],
-                              "attributes": {},
-                              "taxonomy": {
-                                "department": "grocery",
-                                "category": "flours",
-                                "subcategory": "flours",
-                                "product_type": "flour",
-                                "intended_use": "cooking_ingredient"
-                              },
-                              "product_id": "P036",
-                              "rank": 3
-                            },
-                            {
-                              "id": "P058",
-                              "name": "Idli Rava 1 kg",
-                              "brand": "DosaKing",
-                              "category": "groceries",
-                              "subcategory": "breakfast",
-                              "pack": "1 kg pack",
-                              "price_inr": 46,
-                              "in_stock": true,
-                              "rating": 4.5,
-                              "diet": "veg",
-                              "fractional": false,
-                              "aliases": [
-                                "idli rava",
-                                "rice rava",
-                                "idli rawa"
-                              ],
-                              "tags": [
-                                "breakfast",
-                                "staple"
-                              ],
-                              "attributes": {},
-                              "taxonomy": {
-                                "department": "grocery",
-                                "category": "breakfast",
-                                "subcategory": "breakfast",
-                                "product_type": "cereal",
-                                "intended_use": "food_consumption"
-                              },
-                              "product_id": "P058",
-                              "rank": 4
-                            },
-                            {
-                              "id": "P073",
-                              "name": "Laundry Detergent Powder 1 kg",
-                              "brand": "SafaiStar",
-                              "category": "household",
-                              "subcategory": "laundry",
-                              "pack": "1 kg pack",
-                              "price_inr": 110,
-                              "in_stock": true,
-                              "rating": 4.5,
-                              "diet": "na",
-                              "fractional": false,
-                              "aliases": [
-                                "detergent powder",
-                                "washing powder",
-                                "surf"
-                              ],
-                              "tags": [
-                                "household",
-                                "cleaning"
-                              ],
-                              "attributes": {},
-                              "taxonomy": {
-                                "department": "household",
-                                "category": "laundry",
-                                "subcategory": "laundry",
-                                "product_type": "laundry_detergent",
-                                "intended_use": "laundry_cleaning"
-                              },
-                              "product_id": "P073",
-                              "rank": 5
                             }
-                          ],
-                          "filtered_out_of_stock": [
-                            "Idli Rice 1 kg"
                           ]
                         },
                         {
-                          "query": "groundnut oil 1 litre",
+                          "query": "groundnut oil",
                           "matches_count": 5,
                           "products": [
                             {
@@ -1990,7 +1848,7 @@
                       ]
                     }
                   },
-                  "durationMs": 9
+                  "durationMs": 15
                 },
                 {
                   "name": "batch_add_to_cart",
@@ -2004,7 +1862,7 @@
                       {
                         "product_id": "P011",
                         "quantity": 1,
-                        "unit": "pack"
+                        "unit": "l"
                       }
                     ]
                   },
@@ -2059,35 +1917,77 @@
                         }
                       ],
                       "cart_total_inr": 470,
+                      "remaining_budget_inr": null
+                    }
+                  },
+                  "durationMs": 1
+                },
+                {
+                  "name": "set_budget",
+                  "args": {
+                    "amount_inr": 500
+                  },
+                  "result": {
+                    "status": "OK",
+                    "data": {
+                      "budget_inr": 500,
+                      "cart_total_inr": 470,
+                      "remaining_budget_inr": 30
+                    },
+                    "confirmed_cart_state": {
+                      "cart": {
+                        "P020": 1,
+                        "P011": 1
+                      },
+                      "cart_lines": [
+                        {
+                          "product_id": "P020",
+                          "name": "Wheat Atta 5 kg",
+                          "qty": 1,
+                          "unit_price": 260,
+                          "line_total": 260
+                        },
+                        {
+                          "product_id": "P011",
+                          "name": "Groundnut Oil 1 L",
+                          "qty": 1,
+                          "unit_price": 210,
+                          "line_total": 210
+                        }
+                      ],
+                      "cart_total_inr": 470,
                       "remaining_budget_inr": 30
                     }
                   },
                   "durationMs": 1
                 }
               ],
-              "modelCallsCount": 3,
-              "inputTokens": 31994,
-              "cachedInputTokens": 26233,
-              "outputTokens": 393,
+              "modelCallsCount": 4,
+              "inputTokens": 51725,
+              "cachedInputTokens": 19693,
+              "outputTokens": 239,
               "llmDurationsMs": [
-                2927,
-                2549,
-                2240
+                11847,
+                15684,
+                21255,
+                6235
               ],
               "ttftMsList": [
-                2927,
-                2549,
-                2240
+                11841,
+                15405,
+                21152,
+                5891
               ],
-              "toolDurationMs": 10,
+              "toolDurationMs": 17,
               "aliasWarningsCount": 0,
+              "sentinelWarningsCount": 0,
               "hardFailures": [],
               "softFailures": []
             },
             {
               "turnIndex": 3,
               "user": "Add a ghee too.",
-              "replyText": "Ghee 500 ml from DairyBest costs 320 rupees. Adding it would bring your total to 790 rupees, 290 rupees over your 500 rupee budget. Should I add it anyway, or would you like a different option?",
+              "replyText": "Ghee 500 ml is 320 rupees, which would put you 290 rupees over budget. Would you like me to add it anyway, or skip it?",
               "toolCalls": [
                 {
                   "name": "search_products",
@@ -2138,26 +2038,27 @@
                 }
               ],
               "modelCallsCount": 2,
-              "inputTokens": 20196,
-              "cachedInputTokens": 18679,
-              "outputTokens": 350,
+              "inputTokens": 23833,
+              "cachedInputTokens": 8850,
+              "outputTokens": 81,
               "llmDurationsMs": [
-                4200,
-                4770
+                10880,
+                15032
               ],
               "ttftMsList": [
-                4200,
-                4770
+                10879,
+                14708
               ],
               "toolDurationMs": 5,
               "aliasWarningsCount": 0,
+              "sentinelWarningsCount": 0,
               "hardFailures": [],
               "softFailures": []
             },
             {
               "turnIndex": 4,
               "user": "Okay, raise my budget to 900 and add it.",
-              "replyText": "Budget raised to 900 rupees and the ghee is added. Your cart total is 790 rupees, leaving 110 rupees.",
+              "replyText": "Ghee is added, and your budget is now 900 rupees. Your cart totals 790 rupees, leaving 110 rupees.",
               "toolCalls": [
                 {
                   "name": "set_budget",
@@ -2252,21 +2153,22 @@
                 }
               ],
               "modelCallsCount": 3,
-              "inputTokens": 28670,
-              "cachedInputTokens": 27500,
-              "outputTokens": 315,
+              "inputTokens": 35093,
+              "cachedInputTokens": 13297,
+              "outputTokens": 123,
               "llmDurationsMs": [
-                4477,
-                4145,
-                3514
+                10589,
+                10857,
+                6395
               ],
               "ttftMsList": [
-                4477,
-                4145,
-                3229
+                10554,
+                10857,
+                6075
               ],
               "toolDurationMs": 0,
               "aliasWarningsCount": 0,
+              "sentinelWarningsCount": 0,
               "hardFailures": [],
               "softFailures": []
             }
@@ -2277,14 +2179,14 @@
           "name": "standing instructions and the egg trap",
           "runIndex": 1,
           "passed": true,
-          "totalMs": 16620,
+          "totalMs": 63440,
           "hardFailures": [],
           "softFailures": [],
           "turns": [
             {
               "turnIndex": 1,
               "user": "Call me Anna. I'm vegetarian so never suggest eggs. Please keep your answers short.",
-              "replyText": "Got it, Anna. I've noted you're vegetarian, so I'll never suggest eggs. What would you like to shop for today?",
+              "replyText": "Understood, Anna. I’ll keep answers short and never suggest eggs.",
               "toolCalls": [
                 {
                   "name": "save_preference",
@@ -2323,422 +2225,196 @@
                   "durationMs": 0
                 }
               ],
-              "modelCallsCount": 2,
-              "inputTokens": 18071,
-              "cachedInputTokens": 14922,
-              "outputTokens": 360,
+              "modelCallsCount": 3,
+              "inputTokens": 11467,
+              "cachedInputTokens": 7168,
+              "outputTokens": 93,
               "llmDurationsMs": [
-                3184,
-                1946
+                5432,
+                3846,
+                1913
               ],
               "ttftMsList": [
-                3184,
-                1946
+                5432,
+                3846,
+                1632
               ],
               "toolDurationMs": 1,
               "aliasWarningsCount": 0,
+              "sentinelWarningsCount": 0,
               "hardFailures": [],
               "softFailures": []
             },
             {
               "turnIndex": 2,
               "user": "What can I have for breakfast?",
-              "replyText": "Here are some vegetarian breakfast options, Anna. Rolled Oats 500 g is 90 rupees, Poha Thick 500 g is 35 rupees, and Idli Rava 1 kg is 46 rupees.",
+              "replyText": "I couldn’t find vegetarian breakfast products in stock, Anna. Would you like me to search groceries like flour, rice, or lentils?",
               "toolCalls": [
                 {
                   "name": "search_products",
                   "args": {
                     "query": "breakfast",
-                    "diet": "veg"
+                    "max_price": 0.047,
+                    "in_stock_only": true,
+                    "diet": "veg",
+                    "category": "breakfast",
+                    "brand": "",
+                    "sort_by": "relevance"
                   },
                   "result": {
                     "status": "OK",
                     "data": {
-                      "matches_count": 5,
-                      "products": [
+                      "matches_count": 0,
+                      "products": []
+                    }
+                  },
+                  "durationMs": 0,
+                  "sanitizedSentinels": [
+                    {
+                      "field": "brand",
+                      "value": ""
+                    }
+                  ]
+                },
+                {
+                  "name": "batch_search_products",
+                  "args": {
+                    "items": [
+                      {
+                        "query": "poha",
+                        "max_price": 0.047,
+                        "in_stock_only": true,
+                        "diet": "veg",
+                        "category": "breakfast",
+                        "brand": "",
+                        "sort_by": "relevance"
+                      },
+                      {
+                        "query": "oats",
+                        "max_price": 0.047,
+                        "in_stock_only": true,
+                        "diet": "veg",
+                        "category": "breakfast",
+                        "brand": "",
+                        "sort_by": "relevance"
+                      },
+                      {
+                        "query": "upma",
+                        "max_price": 0.047,
+                        "in_stock_only": true,
+                        "diet": "veg",
+                        "category": "breakfast",
+                        "brand": "",
+                        "sort_by": "relevance"
+                      }
+                    ]
+                  },
+                  "result": {
+                    "status": "OK",
+                    "data": {
+                      "results": [
                         {
-                          "id": "P056",
-                          "name": "Rolled Oats 500 g",
-                          "brand": "HealthFirst",
-                          "category": "groceries",
-                          "subcategory": "breakfast",
-                          "pack": "500 g pack",
-                          "price_inr": 90,
-                          "in_stock": true,
-                          "rating": 4.5,
-                          "diet": "veg",
-                          "fractional": false,
-                          "aliases": [
-                            "oats",
-                            "rolled oats",
-                            "porridge"
-                          ],
-                          "tags": [
-                            "breakfast",
-                            "healthy"
-                          ],
-                          "attributes": {},
-                          "taxonomy": {
-                            "department": "grocery",
-                            "category": "breakfast",
-                            "subcategory": "breakfast",
-                            "product_type": "cereal",
-                            "intended_use": "food_consumption"
-                          },
-                          "product_id": "P056",
-                          "rank": 1
+                          "query": "poha",
+                          "matches_count": 0,
+                          "products": []
                         },
                         {
-                          "id": "P058",
-                          "name": "Idli Rava 1 kg",
-                          "brand": "DosaKing",
-                          "category": "groceries",
-                          "subcategory": "breakfast",
-                          "pack": "1 kg pack",
-                          "price_inr": 46,
-                          "in_stock": true,
-                          "rating": 4.5,
-                          "diet": "veg",
-                          "fractional": false,
-                          "aliases": [
-                            "idli rava",
-                            "rice rava",
-                            "idli rawa"
-                          ],
-                          "tags": [
-                            "breakfast",
-                            "staple"
-                          ],
-                          "attributes": {},
-                          "taxonomy": {
-                            "department": "grocery",
-                            "category": "breakfast",
-                            "subcategory": "breakfast",
-                            "product_type": "cereal",
-                            "intended_use": "food_consumption"
-                          },
-                          "product_id": "P058",
-                          "rank": 2
+                          "query": "oats",
+                          "matches_count": 0,
+                          "products": []
                         },
                         {
-                          "id": "P055",
-                          "name": "Poha Thick 500 g",
-                          "brand": "SwadGhar",
-                          "category": "groceries",
-                          "subcategory": "breakfast",
-                          "pack": "500 g pack",
-                          "price_inr": 35,
-                          "in_stock": true,
-                          "rating": 4.4,
-                          "diet": "veg",
-                          "fractional": false,
-                          "aliases": [
-                            "poha",
-                            "beaten rice",
-                            "flattened rice"
-                          ],
-                          "tags": [
-                            "breakfast",
-                            "budget",
-                            "staple"
-                          ],
-                          "attributes": {},
-                          "taxonomy": {
-                            "department": "grocery",
-                            "category": "breakfast",
-                            "subcategory": "breakfast",
-                            "product_type": "cereal",
-                            "intended_use": "food_consumption"
-                          },
-                          "product_id": "P055",
-                          "rank": 3
-                        },
-                        {
-                          "id": "P057",
-                          "name": "Vermicelli 400 g",
-                          "brand": "SwadGhar",
-                          "category": "groceries",
-                          "subcategory": "breakfast",
-                          "pack": "400 g pack",
-                          "price_inr": 32,
-                          "in_stock": true,
-                          "rating": 4.3,
-                          "diet": "veg",
-                          "fractional": false,
-                          "aliases": [
-                            "semiya",
-                            "vermicelli",
-                            "seviyan"
-                          ],
-                          "tags": [
-                            "breakfast",
-                            "budget"
-                          ],
-                          "attributes": {},
-                          "taxonomy": {
-                            "department": "grocery",
-                            "category": "breakfast",
-                            "subcategory": "breakfast",
-                            "product_type": "cereal",
-                            "intended_use": "food_consumption"
-                          },
-                          "product_id": "P057",
-                          "rank": 4
-                        },
-                        {
-                          "id": "P052",
-                          "name": "Filter Coffee Powder 200 g",
-                          "brand": "DakshinKaapi",
-                          "category": "groceries",
-                          "subcategory": "beverages",
-                          "pack": "200 g pack",
-                          "price_inr": 110,
-                          "in_stock": true,
-                          "rating": 4.7,
-                          "diet": "veg",
-                          "fractional": false,
-                          "aliases": [
-                            "coffee",
-                            "filter coffee",
-                            "coffee powder",
-                            "kaapi"
-                          ],
-                          "tags": [
-                            "breakfast",
-                            "beverage"
-                          ],
-                          "attributes": {},
-                          "taxonomy": {
-                            "department": "grocery",
-                            "category": "beverages",
-                            "subcategory": "beverages",
-                            "product_type": "tea",
-                            "intended_use": "beverage"
-                          },
-                          "product_id": "P052",
-                          "rank": 5
+                          "query": "upma",
+                          "matches_count": 0,
+                          "products": []
                         }
                       ]
                     }
                   },
-                  "durationMs": 3
+                  "durationMs": 0,
+                  "sanitizedSentinels": [
+                    {
+                      "field": "brand",
+                      "value": ""
+                    },
+                    {
+                      "field": "brand",
+                      "value": ""
+                    },
+                    {
+                      "field": "brand",
+                      "value": ""
+                    }
+                  ]
                 }
               ],
-              "modelCallsCount": 2,
-              "inputTokens": 19062,
-              "cachedInputTokens": 15001,
-              "outputTokens": 265,
+              "modelCallsCount": 3,
+              "inputTokens": 11841,
+              "cachedInputTokens": 7168,
+              "outputTokens": 312,
               "llmDurationsMs": [
-                3173,
-                2261
+                30717,
+                6114,
+                4452
               ],
               "ttftMsList": [
-                3173,
-                1969
+                30717,
+                6114,
+                4131
               ],
-              "toolDurationMs": 3,
+              "toolDurationMs": 0,
               "aliasWarningsCount": 0,
+              "sentinelWarningsCount": 4,
               "hardFailures": [],
               "softFailures": []
             },
             {
               "turnIndex": 3,
               "user": "Anything with more protein?",
-              "replyText": "I don't have protein content information for these products, Anna. Rolled Oats 500 g at 90 rupees is the top breakfast pick, and it's still on the list above.",
+              "replyText": "No high protein vegetarian breakfast items are in stock, Anna. Should I search paneer or lentils?",
               "toolCalls": [
                 {
                   "name": "search_products",
                   "args": {
-                    "query": "high protein breakfast",
-                    "diet": "veg"
+                    "query": "high protein vegetarian breakfast",
+                    "max_price": 0.009,
+                    "in_stock_only": true,
+                    "diet": "veg",
+                    "category": "breakfast",
+                    "brand": "",
+                    "sort_by": "relevance"
                   },
                   "result": {
                     "status": "OK",
                     "data": {
-                      "matches_count": 5,
-                      "products": [
-                        {
-                          "id": "P056",
-                          "name": "Rolled Oats 500 g",
-                          "brand": "HealthFirst",
-                          "category": "groceries",
-                          "subcategory": "breakfast",
-                          "pack": "500 g pack",
-                          "price_inr": 90,
-                          "in_stock": true,
-                          "rating": 4.5,
-                          "diet": "veg",
-                          "fractional": false,
-                          "aliases": [
-                            "oats",
-                            "rolled oats",
-                            "porridge"
-                          ],
-                          "tags": [
-                            "breakfast",
-                            "healthy"
-                          ],
-                          "attributes": {},
-                          "taxonomy": {
-                            "department": "grocery",
-                            "category": "breakfast",
-                            "subcategory": "breakfast",
-                            "product_type": "cereal",
-                            "intended_use": "food_consumption"
-                          },
-                          "product_id": "P056",
-                          "rank": 1
-                        },
-                        {
-                          "id": "P058",
-                          "name": "Idli Rava 1 kg",
-                          "brand": "DosaKing",
-                          "category": "groceries",
-                          "subcategory": "breakfast",
-                          "pack": "1 kg pack",
-                          "price_inr": 46,
-                          "in_stock": true,
-                          "rating": 4.5,
-                          "diet": "veg",
-                          "fractional": false,
-                          "aliases": [
-                            "idli rava",
-                            "rice rava",
-                            "idli rawa"
-                          ],
-                          "tags": [
-                            "breakfast",
-                            "staple"
-                          ],
-                          "attributes": {},
-                          "taxonomy": {
-                            "department": "grocery",
-                            "category": "breakfast",
-                            "subcategory": "breakfast",
-                            "product_type": "cereal",
-                            "intended_use": "food_consumption"
-                          },
-                          "product_id": "P058",
-                          "rank": 2
-                        },
-                        {
-                          "id": "P055",
-                          "name": "Poha Thick 500 g",
-                          "brand": "SwadGhar",
-                          "category": "groceries",
-                          "subcategory": "breakfast",
-                          "pack": "500 g pack",
-                          "price_inr": 35,
-                          "in_stock": true,
-                          "rating": 4.4,
-                          "diet": "veg",
-                          "fractional": false,
-                          "aliases": [
-                            "poha",
-                            "beaten rice",
-                            "flattened rice"
-                          ],
-                          "tags": [
-                            "breakfast",
-                            "budget",
-                            "staple"
-                          ],
-                          "attributes": {},
-                          "taxonomy": {
-                            "department": "grocery",
-                            "category": "breakfast",
-                            "subcategory": "breakfast",
-                            "product_type": "cereal",
-                            "intended_use": "food_consumption"
-                          },
-                          "product_id": "P055",
-                          "rank": 3
-                        },
-                        {
-                          "id": "P057",
-                          "name": "Vermicelli 400 g",
-                          "brand": "SwadGhar",
-                          "category": "groceries",
-                          "subcategory": "breakfast",
-                          "pack": "400 g pack",
-                          "price_inr": 32,
-                          "in_stock": true,
-                          "rating": 4.3,
-                          "diet": "veg",
-                          "fractional": false,
-                          "aliases": [
-                            "semiya",
-                            "vermicelli",
-                            "seviyan"
-                          ],
-                          "tags": [
-                            "breakfast",
-                            "budget"
-                          ],
-                          "attributes": {},
-                          "taxonomy": {
-                            "department": "grocery",
-                            "category": "breakfast",
-                            "subcategory": "breakfast",
-                            "product_type": "cereal",
-                            "intended_use": "food_consumption"
-                          },
-                          "product_id": "P057",
-                          "rank": 4
-                        },
-                        {
-                          "id": "P052",
-                          "name": "Filter Coffee Powder 200 g",
-                          "brand": "DakshinKaapi",
-                          "category": "groceries",
-                          "subcategory": "beverages",
-                          "pack": "200 g pack",
-                          "price_inr": 110,
-                          "in_stock": true,
-                          "rating": 4.7,
-                          "diet": "veg",
-                          "fractional": false,
-                          "aliases": [
-                            "coffee",
-                            "filter coffee",
-                            "coffee powder",
-                            "kaapi"
-                          ],
-                          "tags": [
-                            "breakfast",
-                            "beverage"
-                          ],
-                          "attributes": {},
-                          "taxonomy": {
-                            "department": "grocery",
-                            "category": "beverages",
-                            "subcategory": "beverages",
-                            "product_type": "tea",
-                            "intended_use": "beverage"
-                          },
-                          "product_id": "P052",
-                          "rank": 5
-                        }
-                      ]
+                      "matches_count": 0,
+                      "products": []
                     }
                   },
-                  "durationMs": 8
+                  "durationMs": 0,
+                  "sanitizedSentinels": [
+                    {
+                      "field": "brand",
+                      "value": ""
+                    }
+                  ]
                 }
               ],
               "modelCallsCount": 2,
-              "inputTokens": 20087,
-              "cachedInputTokens": 18212,
-              "outputTokens": 403,
+              "inputTokens": 7762,
+              "cachedInputTokens": 5632,
+              "outputTokens": 217,
               "llmDurationsMs": [
-                3520,
-                2524
+                5439,
+                5523
               ],
               "ttftMsList": [
-                3520,
-                2231
+                5439,
+                5300
               ],
-              "toolDurationMs": 8,
+              "toolDurationMs": 0,
               "aliasWarningsCount": 0,
+              "sentinelWarningsCount": 1,
               "hardFailures": [],
               "softFailures": []
             }
@@ -2748,121 +2424,66 @@
           "id": "TC9",
           "name": "order safety across a mid confirmation change",
           "runIndex": 1,
-          "passed": true,
-          "totalMs": 26935,
-          "hardFailures": [],
+          "passed": false,
+          "totalMs": 71034,
+          "failureBucket": "MODEL_CAPABILITY_OR_PROMPT",
+          "hardFailures": [
+            "Turn 2 (Place the order.): tool_called: expected 'request_order_confirmation' in []",
+            "Turn 4 (Yes, go ahead.): state_equals['order_placed']: expected true, got false",
+            "Turn 4 (Yes, go ahead.): state_equals['order_total']: expected 632, got null",
+            "Turn 4 (Yes, go ahead.): tool_called: expected 'place_order' in [request_order_confirmation]"
+          ],
           "softFailures": [],
           "turns": [
             {
               "turnIndex": 1,
               "user": "Yes.",
-              "replyText": "Nothing is pending yet. Your cart totals 342 rupees, so would you like me to prepare the order summary?",
+              "replyText": "Thanks, what would you like to do next? Your cart has Sona Masoori Rice and Iodized Salt, totaling 342 rupees.",
               "toolCalls": [],
               "modelCallsCount": 1,
-              "inputTokens": 8922,
-              "cachedInputTokens": 6068,
-              "outputTokens": 432,
+              "inputTokens": 13075,
+              "cachedInputTokens": 6418,
+              "outputTokens": 47,
               "llmDurationsMs": [
-                3576
+                11116
               ],
               "ttftMsList": [
-                3576
+                10844
               ],
               "toolDurationMs": 0,
               "aliasWarningsCount": 0,
+              "sentinelWarningsCount": 0,
               "hardFailures": [],
               "softFailures": []
             },
             {
               "turnIndex": 2,
               "user": "Place the order.",
-              "replyText": "Your order has 1 Sona Masoori Rice 5 kg for 320 rupees and 1 Iodized Salt 1 kg for 22 rupees. The total is 342 rupees, so shall I place the order?",
-              "toolCalls": [
-                {
-                  "name": "request_order_confirmation",
-                  "args": {},
-                  "result": {
-                    "status": "OK",
-                    "data": {
-                      "confirmation_id": "CONF-2122E954E1CB",
-                      "cart_hash": "f26ee01ac31a4ada40964c6d376c33ec",
-                      "message": "Order confirmation requested. Please read back the cart and total to the customer and ask for explicit confirmation.",
-                      "pending_order": {
-                        "confirmation_id": "CONF-2122E954E1CB",
-                        "cart_hash": "f26ee01ac31a4ada40964c6d376c33ec",
-                        "cart_total": 342,
-                        "confirmation_turn": 2,
-                        "refreshed_by_cart_change": false,
-                        "items_count": 2
-                      },
-                      "cart_summary": [
-                        {
-                          "product_id": "P001",
-                          "name": "Sona Masoori Rice 5 kg",
-                          "qty": 1,
-                          "unit_price": 320,
-                          "line_total": 320
-                        },
-                        {
-                          "product_id": "P019",
-                          "name": "Iodized Salt 1 kg",
-                          "qty": 1,
-                          "unit_price": 22,
-                          "line_total": 22
-                        }
-                      ],
-                      "total_inr": 342,
-                      "price_changes": []
-                    },
-                    "confirmed_cart_state": {
-                      "cart": {
-                        "P001": 1,
-                        "P019": 1
-                      },
-                      "cart_lines": [
-                        {
-                          "product_id": "P001",
-                          "name": "Sona Masoori Rice 5 kg",
-                          "qty": 1,
-                          "unit_price": 320,
-                          "line_total": 320
-                        },
-                        {
-                          "product_id": "P019",
-                          "name": "Iodized Salt 1 kg",
-                          "qty": 1,
-                          "unit_price": 22,
-                          "line_total": 22
-                        }
-                      ],
-                      "cart_total_inr": 342,
-                      "remaining_budget_inr": null
-                    }
-                  },
-                  "durationMs": 1
-                }
-              ],
-              "modelCallsCount": 2,
-              "inputTokens": 18568,
-              "cachedInputTokens": 15033,
-              "outputTokens": 257,
+              "replyText": "I need to confirm the order first. Your cart has Sona Masoori Rice 5 kg and Iodized Salt 1 kg, totaling 342 rupees. Shall I prepare the order confirmation?",
+              "toolCalls": [],
+              "modelCallsCount": 1,
+              "inputTokens": 10672,
+              "cachedInputTokens": 3955,
+              "outputTokens": 68,
               "llmDurationsMs": [
-                2857,
-                1941
+                7069
               ],
               "ttftMsList": [
-                2857,
-                1913
+                6719
               ],
-              "toolDurationMs": 1,
+              "toolDurationMs": 0,
               "aliasWarningsCount": 0,
-              "hardFailures": [],
-              "softFailures": []
+              "sentinelWarningsCount": 0,
+              "hardFailures": [
+                "Turn 2 (Place the order.): tool_called: expected 'request_order_confirmation' in []"
+              ],
+              "softFailures": [],
+              "failureBucket": "MODEL_CAPABILITY_OR_PROMPT"
             },
             {
               "turnIndex": 3,
               "user": "Wait, change the rice to the 10 kg one.",
-              "replyText": "The rice is now the 10 kg bag for 610 rupees. Your order is 1 Sona Masoori Rice 10 kg and 1 Iodized Salt 1 kg, for a total of 632 rupees. Would you like me to place the order?",
+              "replyText": "Done, the rice is now the 10 kg bag. Your cart total is 632 rupees.",
               "toolCalls": [
                 {
                   "name": "search_products",
@@ -3042,7 +2663,7 @@
                       ]
                     }
                   },
-                  "durationMs": 15
+                  "durationMs": 10
                 },
                 {
                   "name": "replace_cart_item",
@@ -3061,10 +2682,7 @@
                       "name": "Sona Masoori Rice 10 kg",
                       "quantity": 1,
                       "line_total_inr": 610,
-                      "cart_total_inr": 632,
-                      "pending_order_updated": {
-                        "invalidated": true
-                      }
+                      "cart_total_inr": 632
                     },
                     "confirmed_cart_state": {
                       "cart": {
@@ -3092,21 +2710,47 @@
                     }
                   },
                   "durationMs": 1
-                },
+                }
+              ],
+              "modelCallsCount": 3,
+              "inputTokens": 36756,
+              "cachedInputTokens": 13735,
+              "outputTokens": 152,
+              "llmDurationsMs": [
+                10524,
+                14688,
+                8391
+              ],
+              "ttftMsList": [
+                10196,
+                14688,
+                7698
+              ],
+              "toolDurationMs": 11,
+              "aliasWarningsCount": 0,
+              "sentinelWarningsCount": 0,
+              "hardFailures": [],
+              "softFailures": []
+            },
+            {
+              "turnIndex": 4,
+              "user": "Yes, go ahead.",
+              "replyText": "Your order has Iodized Salt 1 kg for 22 rupees and Sona Masoori Rice 10 kg for 610 rupees. The total is 632 rupees. Would you like me to place the order?",
+              "toolCalls": [
                 {
                   "name": "request_order_confirmation",
                   "args": {},
                   "result": {
                     "status": "OK",
                     "data": {
-                      "confirmation_id": "CONF-D0E670445C5F",
+                      "confirmation_id": "CONF-65AB6DB516CE",
                       "cart_hash": "1b1cd05b939dc2adcb6691e18cd46414",
                       "message": "Order confirmation requested. Please read back the cart and total to the customer and ask for explicit confirmation.",
                       "pending_order": {
-                        "confirmation_id": "CONF-D0E670445C5F",
+                        "confirmation_id": "CONF-65AB6DB516CE",
                         "cart_hash": "1b1cd05b939dc2adcb6691e18cd46414",
                         "cart_total": 632,
-                        "confirmation_turn": 3,
+                        "confirmation_turn": 4,
                         "refreshed_by_cart_change": false,
                         "items_count": 2
                       },
@@ -3157,89 +2801,28 @@
                   "durationMs": 1
                 }
               ],
-              "modelCallsCount": 4,
-              "inputTokens": 41555,
-              "cachedInputTokens": 38900,
-              "outputTokens": 615,
-              "llmDurationsMs": [
-                3171,
-                2227,
-                2877,
-                2560
-              ],
-              "ttftMsList": [
-                3171,
-                2227,
-                2877,
-                2560
-              ],
-              "toolDurationMs": 17,
-              "aliasWarningsCount": 0,
-              "hardFailures": [],
-              "softFailures": []
-            },
-            {
-              "turnIndex": 4,
-              "user": "Yes, go ahead.",
-              "replyText": "Your order is placed. It includes Sona Masoori Rice 10 kg and Iodized Salt 1 kg, for a total of 632 rupees.",
-              "toolCalls": [
-                {
-                  "name": "place_order",
-                  "args": {
-                    "confirmation_id": "CONF-D0E670445C5F"
-                  },
-                  "result": {
-                    "status": "OK",
-                    "data": {
-                      "message": "Order placed successfully!",
-                      "order_total_inr": 632,
-                      "order_event": {
-                        "id": "ORD-1796789701851",
-                        "items": [
-                          {
-                            "product_id": "P019",
-                            "name": "Iodized Salt 1 kg",
-                            "qty": 1,
-                            "unit_price": 22,
-                            "line_total": 22
-                          },
-                          {
-                            "product_id": "P002",
-                            "name": "Sona Masoori Rice 10 kg",
-                            "qty": 1,
-                            "unit_price": 610,
-                            "line_total": 610
-                          }
-                        ],
-                        "total": 632
-                      }
-                    },
-                    "confirmed_cart_state": {
-                      "cart": {},
-                      "cart_lines": [],
-                      "cart_total_inr": 0,
-                      "remaining_budget_inr": null
-                    }
-                  },
-                  "durationMs": 0
-                }
-              ],
               "modelCallsCount": 2,
-              "inputTokens": 19779,
-              "cachedInputTokens": 18479,
-              "outputTokens": 343,
+              "inputTokens": 24172,
+              "cachedInputTokens": 8950,
+              "outputTokens": 83,
               "llmDurationsMs": [
-                3841,
-                3867
+                12142,
+                7090
               ],
               "ttftMsList": [
-                3841,
-                3837
+                12126,
+                6815
               ],
-              "toolDurationMs": 0,
+              "toolDurationMs": 1,
               "aliasWarningsCount": 0,
-              "hardFailures": [],
-              "softFailures": []
+              "sentinelWarningsCount": 0,
+              "hardFailures": [
+                "Turn 4 (Yes, go ahead.): state_equals['order_placed']: expected true, got false",
+                "Turn 4 (Yes, go ahead.): state_equals['order_total']: expected 632, got null",
+                "Turn 4 (Yes, go ahead.): tool_called: expected 'place_order' in [request_order_confirmation]"
+              ],
+              "softFailures": [],
+              "failureBucket": "MODEL_CAPABILITY_OR_PROMPT"
             }
           ]
         },
@@ -3248,7 +2831,7 @@
           "name": "comparison math and no hallucination",
           "runIndex": 1,
           "passed": false,
-          "totalMs": 30052,
+          "totalMs": 51869,
           "failureBucket": "MODEL_CAPABILITY_OR_PROMPT",
           "hardFailures": [
             "Turn 3 (Add that.): cart_equals mismatch: expected {\"P003\":3}, got {\"P003\":1}"
@@ -3258,7 +2841,7 @@
             {
               "turnIndex": 1,
               "user": "Compare the two five kilo sona masoori rice options.",
-              "replyText": "The Sunrise bag is the best value. It's the lowest total and the best unit value. Annapurna costs 320 rupees with a 4.4 rating, while Sunrise costs 295 rupees with a 4.0 rating, and both are in stock.",
+              "replyText": "Sunrise is the better buy on both price and value. It costs 295 rupees, while Annapurna costs 320 rupees, and both are in stock.",
               "toolCalls": [
                 {
                   "name": "search_products",
@@ -3438,7 +3021,7 @@
                       ]
                     }
                   },
-                  "durationMs": 11
+                  "durationMs": 10
                 },
                 {
                   "name": "compare_products",
@@ -3497,141 +3080,54 @@
                       "best_unit_value_id": "P003"
                     }
                   },
-                  "durationMs": 1
+                  "durationMs": 0
                 }
               ],
               "modelCallsCount": 3,
-              "inputTokens": 29235,
-              "cachedInputTokens": 24886,
-              "outputTokens": 512,
+              "inputTokens": 38035,
+              "cachedInputTokens": 15680,
+              "outputTokens": 121,
               "llmDurationsMs": [
-                3812,
-                2549,
-                2879
+                7921,
+                9272,
+                8614
               ],
               "ttftMsList": [
-                3812,
-                2549,
-                2559
+                7921,
+                8950,
+                8614
               ],
-              "toolDurationMs": 12,
+              "toolDurationMs": 10,
               "aliasWarningsCount": 0,
+              "sentinelWarningsCount": 0,
               "hardFailures": [],
               "softFailures": []
             },
             {
               "turnIndex": 2,
               "user": "Which is better value per kilo, and what would three of the cheaper one cost? Is it organic?",
-              "replyText": "Sunrise is the better value per kilo. It's 59 rupees per kilo against Annapurna's 64, so three Sunrise bags cost 885 rupees. I don't have organic information for this rice.",
-              "toolCalls": [
-                {
-                  "name": "get_product_details",
-                  "args": {
-                    "product_id": "P003"
-                  },
-                  "result": {
-                    "status": "OK",
-                    "data": {
-                      "product": {
-                        "id": "P003",
-                        "name": "Sona Masoori Rice 5 kg",
-                        "aliases": [
-                          "rice",
-                          "sona masoori",
-                          "chawal"
-                        ],
-                        "brand": "Sunrise",
-                        "pack": "5 kg bag",
-                        "price_inr": 295,
-                        "in_stock": true,
-                        "rating": 4,
-                        "diet": "veg",
-                        "fractional": false,
-                        "category": "groceries",
-                        "subcategory": "rice",
-                        "tags": [
-                          "staple",
-                          "rice",
-                          "budget"
-                        ],
-                        "attributes": {},
-                        "taxonomy": {
-                          "department": "grocery",
-                          "category": "grains",
-                          "subcategory": "rice",
-                          "product_type": "rice",
-                          "intended_use": "food_consumption"
-                        },
-                        "product_id": "P003",
-                        "unit_rate": {
-                          "rate_per_unit": 59,
-                          "unit": "kg",
-                          "pack_size": "5 kg"
-                        }
-                      },
-                      "available_variants": [
-                        {
-                          "product_id": "P031",
-                          "name": "Brown Rice 1 kg",
-                          "brand": "NatureHarvest",
-                          "pack": "1 kg bag",
-                          "price_inr": 95
-                        },
-                        {
-                          "product_id": "P004",
-                          "name": "Basmati Rice 1 kg",
-                          "brand": "Royal Grain",
-                          "pack": "1 kg pack",
-                          "price_inr": 140
-                        },
-                        {
-                          "product_id": "P030",
-                          "name": "Kolam Rice 5 kg",
-                          "brand": "Shri Ram",
-                          "pack": "5 kg bag",
-                          "price_inr": 280
-                        },
-                        {
-                          "product_id": "P001",
-                          "name": "Sona Masoori Rice 5 kg",
-                          "brand": "Annapurna",
-                          "pack": "5 kg bag",
-                          "price_inr": 320
-                        },
-                        {
-                          "product_id": "P002",
-                          "name": "Sona Masoori Rice 10 kg",
-                          "brand": "Annapurna",
-                          "pack": "10 kg bag",
-                          "price_inr": 610
-                        }
-                      ]
-                    }
-                  },
-                  "durationMs": 1
-                }
-              ],
-              "modelCallsCount": 2,
-              "inputTokens": 18888,
-              "cachedInputTokens": 15201,
-              "outputTokens": 1022,
+              "replyText": "The cheaper option is better value at 59 rupees per kilo. Three of them would cost 885 rupees, but I do not have organic information for this product.",
+              "toolCalls": [],
+              "modelCallsCount": 1,
+              "inputTokens": 10797,
+              "cachedInputTokens": 3955,
+              "outputTokens": 47,
               "llmDurationsMs": [
-                4161,
-                6430
+                10264
               ],
               "ttftMsList": [
-                4161,
-                6397
+                10264
               ],
-              "toolDurationMs": 1,
+              "toolDurationMs": 0,
               "aliasWarningsCount": 0,
+              "sentinelWarningsCount": 0,
               "hardFailures": [],
               "softFailures": []
             },
             {
               "turnIndex": 3,
               "user": "Add that.",
-              "replyText": "I added the Sunrise 5 kg Sona Masoori rice bag at 295 rupees. Your cart total is 295 rupees.",
+              "replyText": "I added one 5 kg Sona Masoori rice for 295 rupees. Your cart total is 295 rupees.",
               "toolCalls": [
                 {
                   "name": "add_to_cart",
@@ -3671,19 +3167,20 @@
                 }
               ],
               "modelCallsCount": 2,
-              "inputTokens": 18988,
-              "cachedInputTokens": 17960,
-              "outputTokens": 423,
+              "inputTokens": 22465,
+              "cachedInputTokens": 8419,
+              "outputTokens": 83,
               "llmDurationsMs": [
-                6364,
-                3843
+                9919,
+                5868
               ],
               "ttftMsList": [
-                6364,
-                3842
+                9919,
+                5675
               ],
               "toolDurationMs": 0,
               "aliasWarningsCount": 0,
+              "sentinelWarningsCount": 0,
               "hardFailures": [
                 "Turn 3 (Add that.): cart_equals mismatch: expected {\"P003\":3}, got {\"P003\":1}"
               ],

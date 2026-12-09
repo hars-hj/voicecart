@@ -12,9 +12,8 @@ const coerceNumber = z.union([z.number(), z.string().trim().min(1)]).transform((
 });
 
 const SearchFilterFields = {
-  max_price: coerceNumber
-    .refine((n) => n > 0, { message: 'max_price must be greater than 0' })
-    .optional(),
+  filter_by_price: z.boolean().optional().default(false),
+  max_price: coerceNumber.optional(),
   in_stock_only: z.boolean().optional(),
   diet: z.enum(['veg', 'non_veg']).optional(),
   category: z.enum(VALID_SEARCH_CATEGORIES).optional(),
@@ -279,14 +278,11 @@ function sanitizeSearchItemSentinels(
   const out: Record<string, any> = { ...obj };
   const sanitizedSentinels: SanitizedSentinel[] = [];
 
-  if (out.max_price !== undefined) {
+  if (out.filter_by_price !== true && out.max_price !== undefined) {
     const raw = out.max_price;
-    const num = typeof raw === 'number' ? raw : raw === null || raw === '' ? NaN : Number(raw);
-    if (raw === null || (Number.isFinite(num) && num <= 0)) {
-      console.warn(`[ToolSchema] Stripped sentinel max_price=${JSON.stringify(raw)} for read-only tool '${toolName}'.`);
-      sanitizedSentinels.push({ field: 'max_price', value: raw });
-      delete out.max_price;
-    }
+    console.warn(`[ToolSchema] Stripped un-gated max_price=${JSON.stringify(raw)} (filter_by_price !== true) for read-only tool '${toolName}'.`);
+    sanitizedSentinels.push({ field: 'max_price', value: raw });
+    delete out.max_price;
   }
 
   for (const field of SEARCH_STRING_FILTER_FIELDS) {
@@ -452,9 +448,49 @@ export function validateToolArgs(
     };
   }
 
+  const parsedData = parsed.data as Record<string, any>;
+
+  // Enforce max_price > 0 when filter_by_price === true on search tools
+  if (toolName === 'search_products') {
+    if (
+      parsedData.filter_by_price === true &&
+      (typeof parsedData.max_price !== 'number' || !Number.isFinite(parsedData.max_price) || parsedData.max_price <= 0)
+    ) {
+      const issues = ['max_price: max_price must be a number greater than 0 when filter_by_price is true'];
+      return {
+        ok: false,
+        error_code: 'INVALID_PARAMETER',
+        suggested_next_action: 'ASK_CLARIFICATION',
+        message: `Invalid arguments for '${toolName}': ${issues.join('; ')}`,
+        details: { tool: toolName, issues },
+        issues
+      };
+    }
+  } else if (toolName === 'batch_search_products' && Array.isArray(parsedData.items)) {
+    const issues: string[] = [];
+    parsedData.items.forEach((item: any, idx: number) => {
+      if (
+        item?.filter_by_price === true &&
+        (typeof item.max_price !== 'number' || !Number.isFinite(item.max_price) || item.max_price <= 0)
+      ) {
+        issues.push(`items.${idx}.max_price: max_price must be a number greater than 0 when filter_by_price is true`);
+      }
+    });
+    if (issues.length > 0) {
+      return {
+        ok: false,
+        error_code: 'INVALID_PARAMETER',
+        suggested_next_action: 'ASK_CLARIFICATION',
+        message: `Invalid arguments for '${toolName}': ${issues.join('; ')}`,
+        details: { tool: toolName, issues },
+        issues
+      };
+    }
+  }
+
   return {
     ok: true,
-    args: parsed.data as Record<string, any>,
+    args: parsedData,
     ...(normalizedAliases.length > 0 ? { normalizedAliases } : {}),
     ...(sanitizedSentinels.length > 0 ? { sanitizedSentinels } : {})
   };

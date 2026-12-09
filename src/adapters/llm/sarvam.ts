@@ -88,7 +88,7 @@ export class SarvamLLMAdapter implements LLMAdapter {
       payload.tool_choice = 'auto';
     }
 
-    console.log(`[SarvamLLM] 📤 Calling ${this.baseUrl} (model: ${this.modelId}, messages: ${payload.messages.length}, tools: ${payload.tools?.length || 0})...`);
+    console.log(`[SarvamLLM] Calling ${this.baseUrl} (model: ${this.modelId}, messages: ${payload.messages.length}, tools: ${payload.tools?.length || 0})...`);
 
     const linked = createLinkedAbortSignal(options?.signal, this.timeoutMs);
 

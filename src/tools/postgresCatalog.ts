@@ -238,7 +238,14 @@ export class PostgresCatalog extends Catalog {
       const taxCheck = validateRecommendation(p, intent);
       if (!taxCheck.allowed) continue;
 
-      if (options.max_price !== undefined && p.price_inr > options.max_price) continue;
+      if (
+        options.filter_by_price === true &&
+        options.max_price !== undefined &&
+        options.max_price > 0 &&
+        p.price_inr > options.max_price
+      ) {
+        continue;
+      }
       if (options.diet !== undefined && p.diet !== options.diet) continue;
       if (
         options.category !== undefined &&
@@ -290,6 +297,7 @@ export class PostgresCatalog extends Catalog {
 
       if (ignoredFilters.length > 0) {
         const fallbackRes = await this.searchAsync(rawQ, {
+          filter_by_price: options.filter_by_price,
           max_price: options.max_price,
           in_stock_only: options.in_stock_only,
           diet: options.diet,
