@@ -120,7 +120,8 @@ export class OpenAICompatibleLLMAdapter implements LLMAdapter {
       messages: this.convertMessages(systemPrompt, messages),
       temperature: this.temperature,
       max_tokens: this.maxTokens,
-      stream: true
+      stream: true,
+      stream_options: { include_usage: true }
     };
 
     if (this.reasoningEffort && !['none', 'off', '0', 'false'].includes(this.reasoningEffort.toLowerCase())) {
@@ -186,6 +187,16 @@ export class OpenAICompatibleLLMAdapter implements LLMAdapter {
       if (!response.ok) {
         linked.cleanup();
         const errText = await response.text();
+        if (
+          (response.status === 400 || response.status === 422) &&
+          payload.stream_options &&
+          /stream_options|include_usage|unknown|unrecognized|extra_forbidden/i.test(errText)
+        ) {
+          console.warn(`[OpenAICompatibleLLM:${this.name}] Endpoint rejected stream_options; retrying without stream_options.`);
+          delete payload.stream_options;
+          attempt--;
+          continue;
+        }
         lastError = new Error(`${this.name} API returned HTTP ${response.status}: ${errText}`);
         if (attempt < endpointsToTry.length - 1) {
           continue;

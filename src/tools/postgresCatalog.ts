@@ -279,6 +279,35 @@ export class PostgresCatalog extends Catalog {
         : ranked.map((r) => r.product);
 
     const matches = orderedProducts.slice(0, limit);
+
+    if (matches.length === 0 && rawQ) {
+      const ignoredFilters: string[] = [];
+      if (options.category !== undefined) ignoredFilters.push('category');
+      if (options.department !== undefined) ignoredFilters.push('department');
+      if (options.product_type !== undefined) ignoredFilters.push('product_type');
+      if (options.intended_use !== undefined) ignoredFilters.push('intended_use');
+      if (options.brand_preference !== undefined) ignoredFilters.push('brand');
+
+      if (ignoredFilters.length > 0) {
+        const fallbackRes = await this.searchAsync(rawQ, {
+          max_price: options.max_price,
+          in_stock_only: options.in_stock_only,
+          diet: options.diet,
+          sort_by: options.sort_by,
+          limit: options.limit
+        });
+        if (fallbackRes.products.length > 0) {
+          return {
+            ...fallbackRes,
+            filter_fallback: {
+              ignored_filters: ignoredFilters,
+              reason: 'No matches with strict filter; returned unfiltered query matches'
+            }
+          };
+        }
+      }
+    }
+
     const result: SearchResult = {
       products: matches,
       matches_count: matches.length

@@ -1,6 +1,96 @@
 import { CatalogProduct, ProductTaxonomy, ShoppingIntent } from '../types';
 import { normalizeText } from '../util/text';
 
+export const VALID_SEARCH_CATEGORIES = [
+  'groceries',
+  'grocery',
+  'staples',
+  'grains',
+  'pulses',
+  'cooking_oils',
+  'dairy',
+  'sweeteners',
+  'flours',
+  'spices',
+  'produce',
+  'dairy_eggs',
+  'beverages',
+  'bakery',
+  'snacks',
+  'breakfast',
+  'bath_soap',
+  'hair_care',
+  'oral_care',
+  'laundry',
+  'dishwash',
+  'household_cleaning',
+  'pest_control',
+  'tissues',
+  'accessories',
+  'power',
+  'audio',
+  'wearables',
+  'computing',
+  'gifts',
+  'pantry_extras'
+] as const;
+
+export const VALID_PRODUCT_TYPES = [
+  'rice',
+  'dal',
+  'edible_oil',
+  'dairy_milk',
+  'dairy_product',
+  'sweetener',
+  'staple',
+  'flour',
+  'spices',
+  'fresh_produce',
+  'eggs',
+  'tea',
+  'bread',
+  'snack',
+  'cereal',
+  'body_soap',
+  'hair_shampoo',
+  'hair_oil',
+  'hair_care',
+  'oral_care',
+  'laundry_detergent',
+  'detergent_bar',
+  'dishwash',
+  'surface_cleaner',
+  'toilet_cleaner',
+  'pest_control',
+  'tissue',
+  'cable',
+  'charger',
+  'power_bank',
+  'audio',
+  'wearable',
+  'phone_accessory',
+  'computing',
+  'gift_set',
+  'pantry_extra',
+  'drink_mix'
+] as const;
+
+export const VALID_INTENDED_USES = [
+  'food_consumption',
+  'cooking_ingredient',
+  'beverage',
+  'body_cleansing',
+  'hair_cleaning',
+  'hair_care',
+  'oral_hygiene',
+  'laundry_cleaning',
+  'dish_cleaning',
+  'household_cleaning',
+  'personal_care',
+  'electronics',
+  'gifting'
+] as const;
+
 /**
  * Subcategory to default taxonomy mapping.
  */

@@ -222,5 +222,15 @@ describe('Category-Aware Product Discovery & Recommendations (tests/unit/taxonom
         expect(p.name.toLowerCase()).not.toContain('boiled');
       }
     });
+
+    it('Test 18: Falls back to unfiltered query matches with filter_fallback when strict category yields 0 matches', () => {
+      const res = catalog.search('tea powder', { category: 'tea' });
+      expect(res.matches_count).toBeGreaterThan(0);
+      expect(res.products.some((p) => p.id === 'P028')).toBe(true);
+      expect(res.filter_fallback).toEqual({
+        ignored_filters: ['category'],
+        reason: 'No matches with strict filter; returned unfiltered query matches'
+      });
+    });
   });
 });

@@ -11,10 +11,10 @@ describe('OpenAICompatibleLLMAdapter unit tests', () => {
     vi.restoreAllMocks();
   });
 
-  it('initializes with gpt-4o-mini and reasoning_effort=none by default', () => {
+  it('initializes with default model from config/env and reasoning_effort=none by default', () => {
     const adapter = new OpenAICompatibleLLMAdapter({ apiKey: 'sm-test-key' });
     expect(adapter.name).toBe('openai_compatible');
-    expect(adapter.modelId).toBe('gpt-4o-mini');
+    expect(adapter.modelId).toBe(config.openaiCompatModel || 'gpt-4o-mini');
   });
 
   it('converts tools to OpenAI function calling format', () => {
@@ -121,9 +121,45 @@ describe('OpenAICompatibleLLMAdapter unit tests', () => {
     // Verify request payload had reasoning_effort: 'low'
     const fetchCall = (global.fetch as any).mock.calls[0];
     const body = JSON.parse(fetchCall[1].body);
-    expect(body.model).toBe('gpt-4o-mini');
+    expect(body.model).toBe(config.openaiCompatModel || 'gpt-4o-mini');
     expect(body.reasoning_effort).toBe('low');
     expect(body.stream).toBe(true);
+    expect(body.stream_options).toEqual({ include_usage: true });
+  });
+
+  it('falls back safely without stream_options if endpoint returns HTTP 400 rejecting it', async () => {
+    const encoder = new TextEncoder();
+    const fetchMock = vi.fn()
+      .mockResolvedValueOnce({
+        ok: false,
+        status: 400,
+        text: () => Promise.resolve('Unknown parameter: stream_options')
+      })
+      .mockResolvedValueOnce({
+        ok: true,
+        status: 200,
+        body: new ReadableStream({
+          start(controller) {
+            controller.enqueue(encoder.encode('data: {"choices": [{"delta": {"content": "Recovered"}}]}\n\ndata: [DONE]\n\n'));
+            controller.close();
+          }
+        })
+      });
+
+    global.fetch = fetchMock;
+
+    const adapter = new OpenAICompatibleLLMAdapter({ apiKey: 'sm-test-key' });
+    const events: any[] = [];
+    for await (const ev of adapter.generateStream('System', [{ role: 'user', content: 'Hi' }], [])) {
+      events.push(ev);
+    }
+
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    const firstBody = JSON.parse(fetchMock.mock.calls[0][1].body);
+    const secondBody = JSON.parse(fetchMock.mock.calls[1][1].body);
+    expect(firstBody.stream_options).toEqual({ include_usage: true });
+    expect(secondBody.stream_options).toBeUndefined();
+    expect(events[0]).toEqual({ type: 'text_delta', text: 'Recovered' });
   });
 
   it('accumulates split streaming tool call arguments and emits tool_call event', async () => {
@@ -206,7 +242,7 @@ describe('OpenAICompatibleLLMAdapter unit tests', () => {
     const compatDefault = createLLMAdapter('openai_compat');
     expect(compatDefault).toBeInstanceOf(OpenAICompatibleLLMAdapter);
     expect(compatDefault.name).toBe('openai_compatible');
-    expect(compatDefault.modelId).toBe('gpt-4o-mini');
+    expect(compatDefault.modelId).toBe(config.openaiCompatModel || 'gpt-4o-mini');
 
     const compatCustom = createLLMAdapter('openai_compatible:openai/gpt-oss-120b');
     expect(compatCustom).toBeInstanceOf(OpenAICompatibleLLMAdapter);

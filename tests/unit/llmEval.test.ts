@@ -4,6 +4,7 @@ import { runToolLoop } from '../../src/core/llmLoop';
 import { MockLLMAdapter } from '../../src/adapters/llm/mock';
 import { createInitialState } from '../../src/core/state';
 import { Catalog, defaultCatalog } from '../../src/tools/catalog';
+import { executeTool } from '../../src/tools/registry';
 import {
   applyCatalogOverrides,
   checkExpectations,
@@ -141,5 +142,26 @@ describe('Telemetry Hooks & llmEval Diagnostics', () => {
     const restored = cat.getById('P001')!;
     expect(restored.in_stock).toBe(true);
     expect(restored.price_inr).toBe(original.find((p) => p.id === 'P001')!.price_inr);
+  });
+
+  it('emits disclosure_required, suggested_next_action, and price_change_summary on price shifts in request_order_confirmation', () => {
+    const cat = new Catalog();
+    const original = cloneProducts(defaultCatalog.getAll());
+    cat.setProducts(cloneProducts(original));
+
+    const state = createInitialState();
+    state.turn_index = 1;
+    state.cart = { P004: 1 };
+    state.cart_unit_prices = { P004: 140 };
+
+    applyCatalogOverrides(cat, [{ id: 'P004', price_inr: 155 }]);
+
+    const res = executeTool(state, 'request_order_confirmation', {}, cat);
+    expect(res.status).toBe('OK');
+    expect(res.data!.disclosure_required).toBe(true);
+    expect(res.data!.suggested_next_action).toBe('DISCLOSE_PRICE_CHANGE_AND_ASK_CONFIRMATION');
+    expect(res.data!.price_change_summary).toEqual([
+      `${cat.getById('P004')!.name}: ₹140 -> ₹155`
+    ]);
   });
 });

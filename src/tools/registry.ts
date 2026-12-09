@@ -24,11 +24,16 @@ import {
   buildToolRejection,
   buildToolSuccess
 } from './toolResponse';
+import {
+  VALID_SEARCH_CATEGORIES,
+  VALID_PRODUCT_TYPES,
+  VALID_INTENDED_USES
+} from './taxonomy';
 
 export const TOOL_DEFINITIONS = [
   {
     name: 'search_products',
-    description: 'Search the product catalog by name, brand, Indian grocery aliases (e.g. dal, atta, poha, jeera), or tags (e.g. breakfast, spicy).',
+    description: 'Search the product catalog by name, brand, Indian grocery aliases (e.g. dal, atta, poha, jeera), or tags (e.g. breakfast, spicy). Search by query alone for specific items; only pass filters when explicitly requested by the user.',
     parameters: {
       type: 'object',
       properties: {
@@ -51,20 +56,23 @@ export const TOOL_DEFINITIONS = [
         },
         category: {
           type: 'string',
-          description: 'Optional category filter (e.g. dairy, hair_care, cooking_oils, bath_soap, staples)'
+          enum: [...VALID_SEARCH_CATEGORIES],
+          description: 'Optional category filter; only pass when explicitly requested by the user'
         },
         department: {
           type: 'string',
           enum: ['grocery', 'personal_care', 'household', 'electronics', 'gifts'],
-          description: 'Optional department filter'
+          description: 'Optional department filter; only pass when explicitly requested by the user'
         },
         product_type: {
           type: 'string',
-          description: 'Optional product type filter (e.g. dairy_milk, hair_shampoo, edible_oil)'
+          enum: [...VALID_PRODUCT_TYPES],
+          description: 'Optional product type filter; only pass when explicitly requested by the user'
         },
         intended_use: {
           type: 'string',
-          description: 'Optional intended use filter (e.g. food_consumption, hair_cleaning, body_cleansing)'
+          enum: [...VALID_INTENDED_USES],
+          description: 'Optional intended use filter; only pass when explicitly requested by the user'
         },
         brand: {
           type: 'string',
@@ -155,7 +163,7 @@ export const TOOL_DEFINITIONS = [
   },
   {
     name: 'batch_search_products',
-    description: 'Search the product catalog for 1 to 6 items in a single batch call. Returns top matching verified products (product_id, name, pack size, price, stock status) for each query.',
+    description: 'Search the product catalog for 1 to 6 items in a single batch call. Returns top matching verified products (product_id, name, pack size, price, stock status) for each query. Search by query alone for specific items; only pass filters when explicitly requested by the user.',
     parameters: {
       type: 'object',
       properties: {
@@ -186,20 +194,23 @@ export const TOOL_DEFINITIONS = [
               },
               category: {
                 type: 'string',
-                description: 'Optional category filter'
+                enum: [...VALID_SEARCH_CATEGORIES],
+                description: 'Optional category filter; only pass when explicitly requested by the user'
               },
               department: {
                 type: 'string',
                 enum: ['grocery', 'personal_care', 'household', 'electronics', 'gifts'],
-                description: 'Optional department filter'
+                description: 'Optional department filter; only pass when explicitly requested by the user'
               },
               product_type: {
                 type: 'string',
-                description: 'Optional product type filter'
+                enum: [...VALID_PRODUCT_TYPES],
+                description: 'Optional product type filter; only pass when explicitly requested by the user'
               },
               intended_use: {
                 type: 'string',
-                description: 'Optional intended use filter'
+                enum: [...VALID_INTENDED_USES],
+                description: 'Optional intended use filter; only pass when explicitly requested by the user'
               },
               brand: {
                 type: 'string',
@@ -518,6 +529,9 @@ function buildBatchSearchResult(
     if (res.filtered_out_of_stock) {
       entry.filtered_out_of_stock = res.filtered_out_of_stock;
     }
+    if (res.filter_fallback) {
+      entry.filter_fallback = res.filter_fallback;
+    }
     return entry;
   });
 
@@ -567,6 +581,9 @@ export async function executeToolAsync(
       }
       if (res.filtered_out_of_stock) {
         payloadData.filtered_out_of_stock = res.filtered_out_of_stock;
+      }
+      if (res.filter_fallback) {
+        payloadData.filter_fallback = res.filter_fallback;
       }
       return buildToolSuccess(payloadData);
     }
@@ -655,6 +672,9 @@ export function executeTool(
         }
         if (res.filtered_out_of_stock) {
           payloadData.filtered_out_of_stock = res.filtered_out_of_stock;
+        }
+        if (res.filter_fallback) {
+          payloadData.filter_fallback = res.filter_fallback;
         }
 
         return buildToolSuccess(payloadData);
@@ -1002,6 +1022,9 @@ export function executeTool(
         state.confirmation_turn_index = state.turn_index;
 
         const overBudget = state.budget !== null && state.budget !== undefined && total > state.budget;
+        const priceChangeSummary = priceChanges.map(
+          (pc) => `${pc.name}: ₹${pc.old_unit_price} -> ₹${pc.new_unit_price}`
+        );
 
         return buildToolSuccess(
           {
@@ -1015,6 +1038,13 @@ export function executeTool(
             cart_summary: getCartLines(state.cart, catalog),
             total_inr: total,
             price_changes: priceChanges,
+            ...(priceChanges.length > 0
+              ? {
+                  disclosure_required: true,
+                  suggested_next_action: 'DISCLOSE_PRICE_CHANGE_AND_ASK_CONFIRMATION',
+                  price_change_summary: priceChangeSummary
+                }
+              : {}),
             ...(overBudget
               ? {
                   over_budget: true,

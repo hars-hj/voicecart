@@ -1,4 +1,9 @@
 import { z } from 'zod';
+import {
+  VALID_SEARCH_CATEGORIES,
+  VALID_PRODUCT_TYPES,
+  VALID_INTENDED_USES
+} from './taxonomy';
 
 const nonEmptyStr = z.string().trim().min(1);
 const coerceNumber = z.union([z.number(), z.string().trim().min(1)]).transform((v, ctx) => {
@@ -14,10 +19,10 @@ const SearchFilterFields = {
   max_price: coerceNumber.optional(),
   in_stock_only: z.boolean().optional(),
   diet: z.enum(['veg', 'non_veg']).optional(),
-  category: z.string().trim().optional(),
+  category: z.enum(VALID_SEARCH_CATEGORIES).optional(),
   department: z.enum(['grocery', 'personal_care', 'household', 'electronics', 'gifts']).optional(),
-  product_type: z.string().trim().optional(),
-  intended_use: z.string().trim().optional(),
+  product_type: z.enum(VALID_PRODUCT_TYPES).optional(),
+  intended_use: z.enum(VALID_INTENDED_USES).optional(),
   brand: z.string().trim().optional(),
   sort_by: z.enum(['relevance', 'price_asc', 'price_desc', 'unit_price_asc']).optional().default('relevance')
 };
