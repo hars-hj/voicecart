@@ -1,7 +1,7 @@
 import { ShoppingState, ToolResult } from '../types';
 import { Catalog, defaultCatalog } from '../tools/catalog';
 import { TOOL_DEFINITIONS, executeToolAsync } from '../tools/registry';
-import { validateToolArgs, NormalizedAlias } from '../tools/schemas';
+import { validateToolArgs, NormalizedAlias, SanitizedSentinel } from '../tools/schemas';
 import { buildConfirmedCartState, buildToolRejection } from '../tools/toolResponse';
 import { LLMAdapter, ChatMessage, LLMStreamEvent } from '../adapters/llm/types';
 import { throwIfAborted } from '../util/abort';
@@ -18,6 +18,7 @@ export interface ToolCallExecutionRecord {
   result: ToolResult;
   durationMs: number;
   normalizedAliases?: NormalizedAlias[];
+  sanitizedSentinels?: SanitizedSentinel[];
 }
 
 export interface ToolLoopResult {
@@ -30,6 +31,7 @@ export interface ToolLoopResult {
   durationsMs: number[];
   ttftMsList: number[];
   aliasWarningsCount: number;
+  sentinelWarningsCount: number;
 }
 
 const TOOL_SYNTAX_LEAK_PATTERNS = [
@@ -73,6 +75,7 @@ export async function runToolLoop(
   let totalCachedInputTokens = 0;
   let totalOutputTokens = 0;
   let aliasWarningsCount = 0;
+  let sentinelWarningsCount = 0;
   const durationsMs: number[] = [];
   const ttftMsList: number[] = [];
 
@@ -202,6 +205,10 @@ export async function runToolLoop(
         if (normalizedAliases && normalizedAliases.length > 0) {
           aliasWarningsCount += normalizedAliases.length;
         }
+        const sanitizedSentinels = validation.ok ? validation.sanitizedSentinels : undefined;
+        if (sanitizedSentinels && sanitizedSentinels.length > 0) {
+          sentinelWarningsCount += sanitizedSentinels.length;
+        }
 
         if (!validation.ok) {
           console.warn(`[LLMLoop] ⚠ Invalid args for '${tc.name}': ${validation.message}`);
@@ -232,7 +239,8 @@ export async function runToolLoop(
           args: tc.args,
           result: res,
           durationMs: tElapsed,
-          ...(normalizedAliases && normalizedAliases.length > 0 ? { normalizedAliases } : {})
+          ...(normalizedAliases && normalizedAliases.length > 0 ? { normalizedAliases } : {}),
+          ...(sanitizedSentinels && sanitizedSentinels.length > 0 ? { sanitizedSentinels } : {})
         });
 
         callbacks.onTool?.({
@@ -299,7 +307,8 @@ export async function runToolLoop(
       outputTokens: totalOutputTokens,
       durationsMs,
       ttftMsList,
-      aliasWarningsCount
+      aliasWarningsCount,
+      sentinelWarningsCount
     };
   }
 

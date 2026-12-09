@@ -16,7 +16,7 @@ tests:
           asks_question: true
       - user: "The cheaper five kilo one."
         expect:
-          cart_equals: {P003: 1}
+          cart_equals: {P030: 1}
   - id: TC4
     name: self correction inside one sentence
     turns:

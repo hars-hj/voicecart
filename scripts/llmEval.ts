@@ -90,6 +90,7 @@ export interface TurnTrace {
   ttftMsList: number[];
   toolDurationMs: number;
   aliasWarningsCount: number;
+  sentinelWarningsCount: number;
   hardFailures: string[];
   softFailures: string[];
   failureBucket?: FailureBucket;
@@ -120,6 +121,7 @@ export interface ModelSuiteSummary {
   totalToolCalls: number;
   schemaRejectionRate: number;
   aliasWarnings: number;
+  sentinelWarnings: number;
   avgCallsPerTurn: number;
   p50TtftMs: number;
   p95TtftMs: number;
@@ -437,12 +439,15 @@ function printTurnTrace(trace: TurnTrace): void {
     const aliasNote = tc.normalizedAliases?.length
       ? ` aliases=${JSON.stringify(tc.normalizedAliases)}`
       : '';
+    const sentinelNote = tc.sanitizedSentinels?.length
+      ? ` sentinels=${JSON.stringify(tc.sanitizedSentinels)}`
+      : '';
     const errPart = tc.result?.error_code
       ? ` error_code=${tc.result.error_code} next=${tc.result.suggested_next_action || '-'}`
       : '';
     const msgPart = tc.result?.message ? ` msg="${tc.result.message}"` : '';
     console.log(
-      `       -> ${tc.name}(${JSON.stringify(tc.args)}) [${tc.durationMs}ms] => ${tc.result?.status}${errPart}${aliasNote}${msgPart}`
+      `       -> ${tc.name}(${JSON.stringify(tc.args)}) [${tc.durationMs}ms] => ${tc.result?.status}${errPart}${aliasNote}${sentinelNote}${msgPart}`
     );
   }
   if (trace.error) {
@@ -478,6 +483,7 @@ export async function runSuiteForProfile(
   let totalToolCalls = 0;
   let schemaRejections = 0;
   let aliasWarnings = 0;
+  let sentinelWarnings = 0;
   let totalTurns = 0;
   let totalModelCalls = 0;
   const allTtftMs: number[] = [];
@@ -548,6 +554,7 @@ export async function runSuiteForProfile(
         let durationsMs: number[] = [];
         let ttftMsList: number[] = [];
         let turnAliasWarnings = 0;
+        let turnSentinelWarnings = 0;
         let turnError: string | undefined;
 
         try {
@@ -564,6 +571,7 @@ export async function runSuiteForProfile(
           durationsMs = res.durationsMs;
           ttftMsList = res.ttftMsList;
           turnAliasWarnings = res.aliasWarningsCount;
+          turnSentinelWarnings = res.sentinelWarningsCount;
         } catch (err: any) {
           turnError = err?.message || String(err);
         }
@@ -576,6 +584,7 @@ export async function runSuiteForProfile(
         totalCachedInputTokens += cachedInputTokens;
         totalOutputTokens += outputTokens;
         aliasWarnings += turnAliasWarnings;
+        sentinelWarnings += turnSentinelWarnings;
         allTtftMs.push(...ttftMsList);
         allLlmMs.push(...durationsMs);
 
@@ -629,6 +638,7 @@ export async function runSuiteForProfile(
           ttftMsList,
           toolDurationMs: turnToolMs,
           aliasWarningsCount: turnAliasWarnings,
+          sentinelWarningsCount: turnSentinelWarnings,
           hardFailures: turnHardFailures,
           softFailures: turnSoftFailures,
           failureBucket: turnBucket,
@@ -702,6 +712,7 @@ export async function runSuiteForProfile(
     totalToolCalls,
     schemaRejectionRate: totalToolCalls > 0 ? schemaRejections / totalToolCalls : 0,
     aliasWarnings,
+    sentinelWarnings,
     avgCallsPerTurn: totalTurns > 0 ? Number((totalModelCalls / totalTurns).toFixed(2)) : 0,
     p50TtftMs: percentile(allTtftMs, 50),
     p95TtftMs: percentile(allTtftMs, 95),
@@ -730,6 +741,7 @@ function printModelSummary(s: ModelSuiteSummary): void {
   console.log(`  Pass Rate:         ${s.passedCases}/${s.totalCases} (${(s.passRate * 100).toFixed(1)}%)`);
   console.log(`  Schema Rejections: ${s.schemaRejections}/${s.totalToolCalls} (${(s.schemaRejectionRate * 100).toFixed(1)}%)`);
   console.log(`  Alias Warnings:    ${s.aliasWarnings}`);
+  console.log(`  Sentinel Warnings: ${s.sentinelWarnings}`);
   console.log(`  Avg Calls / Turn:  ${s.avgCallsPerTurn}`);
   console.log(`  TTFT P50 / P95:    ${s.p50TtftMs}ms / ${s.p95TtftMs}ms`);
   console.log(`  Avg LLM / Tool:    ${s.avgLlmMs}ms / ${s.avgToolMs}ms`);

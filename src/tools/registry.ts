@@ -24,11 +24,7 @@ import {
   buildToolRejection,
   buildToolSuccess
 } from './toolResponse';
-import {
-  VALID_SEARCH_CATEGORIES,
-  VALID_PRODUCT_TYPES,
-  VALID_INTENDED_USES
-} from './taxonomy';
+import { VALID_SEARCH_CATEGORIES } from './taxonomy';
 
 export const TOOL_DEFINITIONS = [
   {
@@ -43,7 +39,8 @@ export const TOOL_DEFINITIONS = [
         },
         max_price: {
           type: 'number',
-          description: 'Optional upper price limit in rupees'
+          exclusiveMinimum: 0,
+          description: 'Maximum price in INR. Omit unless the user explicitly specifies a price cap.'
         },
         in_stock_only: {
           type: 'boolean',
@@ -58,21 +55,6 @@ export const TOOL_DEFINITIONS = [
           type: 'string',
           enum: [...VALID_SEARCH_CATEGORIES],
           description: 'Optional category filter; only pass when explicitly requested by the user'
-        },
-        department: {
-          type: 'string',
-          enum: ['grocery', 'personal_care', 'household', 'electronics', 'gifts'],
-          description: 'Optional department filter; only pass when explicitly requested by the user'
-        },
-        product_type: {
-          type: 'string',
-          enum: [...VALID_PRODUCT_TYPES],
-          description: 'Optional product type filter; only pass when explicitly requested by the user'
-        },
-        intended_use: {
-          type: 'string',
-          enum: [...VALID_INTENDED_USES],
-          description: 'Optional intended use filter; only pass when explicitly requested by the user'
         },
         brand: {
           type: 'string',
@@ -181,7 +163,8 @@ export const TOOL_DEFINITIONS = [
               },
               max_price: {
                 type: 'number',
-                description: 'Optional upper price limit in rupees'
+                exclusiveMinimum: 0,
+                description: 'Maximum price in INR. Omit unless the user explicitly specifies a price cap.'
               },
               in_stock_only: {
                 type: 'boolean',
@@ -196,21 +179,6 @@ export const TOOL_DEFINITIONS = [
                 type: 'string',
                 enum: [...VALID_SEARCH_CATEGORIES],
                 description: 'Optional category filter; only pass when explicitly requested by the user'
-              },
-              department: {
-                type: 'string',
-                enum: ['grocery', 'personal_care', 'household', 'electronics', 'gifts'],
-                description: 'Optional department filter; only pass when explicitly requested by the user'
-              },
-              product_type: {
-                type: 'string',
-                enum: [...VALID_PRODUCT_TYPES],
-                description: 'Optional product type filter; only pass when explicitly requested by the user'
-              },
-              intended_use: {
-                type: 'string',
-                enum: [...VALID_INTENDED_USES],
-                description: 'Optional intended use filter; only pass when explicitly requested by the user'
               },
               brand: {
                 type: 'string',
@@ -478,9 +446,6 @@ function extractSearchOptions(item: Record<string, any>) {
     in_stock_only: item?.in_stock_only === true,
     diet: item?.diet,
     category: item?.category,
-    department: item?.department,
-    product_type: item?.product_type,
-    intended_use: item?.intended_use,
     brand_preference: item?.brand,
     sort_by: item?.sort_by,
     limit: 5

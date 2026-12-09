@@ -22,18 +22,26 @@ describe('Telemetry Hooks & llmEval Diagnostics', () => {
     }
 
     const mock = new MockLLMAdapter();
-    mock.scriptResponse(undefined, [{ name: 'set_budget', args: { budget: 500 } }]);
+    mock.scriptResponse(undefined, [
+      { name: 'set_budget', args: { budget: 500 } },
+      { name: 'search_products', args: { query: 'milk', max_price: 0, brand: '' } }
+    ]);
     mock.scriptResponse('Budget set to 500 rupees.');
 
     const state = createInitialState();
     const res = await runToolLoop('System', [{ role: 'user', content: 'Set budget 500' }], state, mock);
 
     expect(res.aliasWarningsCount).toBe(1);
+    expect(res.sentinelWarningsCount).toBe(2);
     expect(res.ttftMsList).toHaveLength(2);
     expect(res.ttftMsList.every((n) => typeof n === 'number' && n >= 0)).toBe(true);
     expect(typeof res.cachedInputTokens).toBe('number');
     expect(res.toolCallsExecuted[0].durationMs).toBeGreaterThanOrEqual(0);
     expect(res.toolCallsExecuted[0].normalizedAliases).toEqual([{ from: 'budget', to: 'amount_inr' }]);
+    expect(res.toolCallsExecuted[1].sanitizedSentinels).toEqual([
+      { field: 'max_price', value: 0 },
+      { field: 'brand', value: '' }
+    ]);
   });
 
   it('classifies failures into the 4 diagnostic buckets accurately', () => {

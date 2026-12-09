@@ -1,9 +1,5 @@
 import { z } from 'zod';
-import {
-  VALID_SEARCH_CATEGORIES,
-  VALID_PRODUCT_TYPES,
-  VALID_INTENDED_USES
-} from './taxonomy';
+import { VALID_SEARCH_CATEGORIES } from './taxonomy';
 
 const nonEmptyStr = z.string().trim().min(1);
 const coerceNumber = z.union([z.number(), z.string().trim().min(1)]).transform((v, ctx) => {
@@ -16,13 +12,12 @@ const coerceNumber = z.union([z.number(), z.string().trim().min(1)]).transform((
 });
 
 const SearchFilterFields = {
-  max_price: coerceNumber.optional(),
+  max_price: coerceNumber
+    .refine((n) => n > 0, { message: 'max_price must be greater than 0' })
+    .optional(),
   in_stock_only: z.boolean().optional(),
   diet: z.enum(['veg', 'non_veg']).optional(),
   category: z.enum(VALID_SEARCH_CATEGORIES).optional(),
-  department: z.enum(['grocery', 'personal_care', 'household', 'electronics', 'gifts']).optional(),
-  product_type: z.enum(VALID_PRODUCT_TYPES).optional(),
-  intended_use: z.enum(VALID_INTENDED_USES).optional(),
   brand: z.string().trim().optional(),
   sort_by: z.enum(['relevance', 'price_asc', 'price_desc', 'unit_price_asc']).optional().default('relevance')
 };
@@ -250,8 +245,18 @@ export interface NormalizedAlias {
   to: string;
 }
 
+export interface SanitizedSentinel {
+  field: string;
+  value: unknown;
+}
+
 export type ToolValidationResult =
-  | { ok: true; args: Record<string, any>; normalizedAliases?: NormalizedAlias[] }
+  | {
+      ok: true;
+      args: Record<string, any>;
+      normalizedAliases?: NormalizedAlias[];
+      sanitizedSentinels?: SanitizedSentinel[];
+    }
   | {
       ok: false;
       error_code: 'INVALID_PARAMETER';
@@ -262,11 +267,73 @@ export type ToolValidationResult =
     };
 
 const SEARCH_ALIAS_MAP: Record<string, string> = {
-  dept: 'department',
-  type: 'product_type',
-  use: 'intended_use',
   brand_preference: 'brand'
 };
+
+const SEARCH_STRING_FILTER_FIELDS = ['brand', 'category', 'diet', 'sort_by'] as const;
+
+function sanitizeSearchItemSentinels(
+  toolName: string,
+  obj: Record<string, any>
+): { args: Record<string, any>; sanitizedSentinels: SanitizedSentinel[] } {
+  const out: Record<string, any> = { ...obj };
+  const sanitizedSentinels: SanitizedSentinel[] = [];
+
+  if (out.max_price !== undefined) {
+    const raw = out.max_price;
+    const num = typeof raw === 'number' ? raw : raw === null || raw === '' ? NaN : Number(raw);
+    if (raw === null || (Number.isFinite(num) && num <= 0)) {
+      console.warn(`[ToolSchema] Stripped sentinel max_price=${JSON.stringify(raw)} for read-only tool '${toolName}'.`);
+      sanitizedSentinels.push({ field: 'max_price', value: raw });
+      delete out.max_price;
+    }
+  }
+
+  for (const field of SEARCH_STRING_FILTER_FIELDS) {
+    if (out[field] !== undefined) {
+      const val = out[field];
+      if (val === null || (typeof val === 'string' && val.trim() === '')) {
+        console.warn(`[ToolSchema] Stripped empty sentinel ${field}=${JSON.stringify(val)} for read-only tool '${toolName}'.`);
+        sanitizedSentinels.push({ field, value: val });
+        delete out[field];
+      }
+    }
+  }
+
+  return { args: out, sanitizedSentinels };
+}
+
+/**
+ * Pre-validation sentinel sanitization strictly for read-only search tools.
+ * Never runs on mutating tools so <= 0 / empty values still fail closed.
+ */
+export function sanitizeSearchSentinels(
+  toolName: string,
+  args: Record<string, any>
+): { sanitizedArgs: Record<string, any>; sanitizedSentinels: SanitizedSentinel[] } {
+  if (toolName === 'search_products') {
+    const res = sanitizeSearchItemSentinels(toolName, args);
+    return { sanitizedArgs: res.args, sanitizedSentinels: res.sanitizedSentinels };
+  }
+
+  if (toolName === 'batch_search_products' && Array.isArray(args.items)) {
+    const allSentinels: SanitizedSentinel[] = [];
+    const items = args.items.map((item) => {
+      if (item && typeof item === 'object') {
+        const res = sanitizeSearchItemSentinels(toolName, item);
+        allSentinels.push(...res.sanitizedSentinels);
+        return res.args;
+      }
+      return item;
+    });
+    return {
+      sanitizedArgs: { ...args, items },
+      sanitizedSentinels: allSentinels
+    };
+  }
+
+  return { sanitizedArgs: args, sanitizedSentinels: [] };
+}
 
 const TOOL_ALIAS_MAPS: Record<string, Record<string, string>> = {
   search_products: SEARCH_ALIAS_MAP,
@@ -368,7 +435,8 @@ export function validateToolArgs(
   }
 
   const { normalizedArgs, normalizedAliases } = normalizeToolAliases(toolName, rawArgs);
-  const parsed = schema.safeParse(normalizedArgs);
+  const { sanitizedArgs, sanitizedSentinels } = sanitizeSearchSentinels(toolName, normalizedArgs);
+  const parsed = schema.safeParse(sanitizedArgs);
   if (!parsed.success) {
     const issues = parsed.error.issues.map((iss) => {
       const pathStr = iss.path.length > 0 ? `${iss.path.join('.')}: ` : '';
@@ -387,6 +455,7 @@ export function validateToolArgs(
   return {
     ok: true,
     args: parsed.data as Record<string, any>,
-    ...(normalizedAliases.length > 0 ? { normalizedAliases } : {})
+    ...(normalizedAliases.length > 0 ? { normalizedAliases } : {}),
+    ...(sanitizedSentinels.length > 0 ? { sanitizedSentinels } : {})
   };
 }

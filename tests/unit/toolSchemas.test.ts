@@ -1,7 +1,7 @@
 import { describe, it, expect, vi } from 'vitest';
 import { z } from 'zod';
 import { validateToolArgs, TOOL_ARG_SCHEMAS } from '../../src/tools/schemas';
-import { TOOL_DEFINITIONS } from '../../src/tools/registry';
+import { TOOL_DEFINITIONS, executeToolAsync } from '../../src/tools/registry';
 import { runToolLoop } from '../../src/core/llmLoop';
 import { MockLLMAdapter } from '../../src/adapters/llm/mock';
 import { ResilientLLMAdapter } from '../../src/adapters/llm/resilience';
@@ -252,29 +252,21 @@ describe('Tool Schemas, Self-Correction & Rank Resolution', () => {
     try {
       const searchRes = validateToolArgs('search_products', {
         query: 'milk',
-        dept: 'grocery',
-        type: 'dairy_milk',
-        use: 'food_consumption',
         brand_preference: 'Amul'
       });
       expect(searchRes.ok).toBe(true);
       if (searchRes.ok) {
-        expect(searchRes.args.department).toBe('grocery');
-        expect(searchRes.args.product_type).toBe('dairy_milk');
-        expect(searchRes.args.intended_use).toBe('food_consumption');
         expect(searchRes.args.brand).toBe('Amul');
-        expect(searchRes.args.dept).toBeUndefined();
         expect(searchRes.args.brand_preference).toBeUndefined();
       }
 
       const batchSearchRes = validateToolArgs('batch_search_products', {
-        items: [{ query: 'milk', dept: 'grocery', brand_preference: 'Heritage' }]
+        items: [{ query: 'milk', brand_preference: 'Heritage' }]
       });
       expect(batchSearchRes.ok).toBe(true);
       if (batchSearchRes.ok) {
-        expect(batchSearchRes.args.items[0].department).toBe('grocery');
         expect(batchSearchRes.args.items[0].brand).toBe('Heritage');
-        expect(batchSearchRes.args.items[0].dept).toBeUndefined();
+        expect(batchSearchRes.args.items[0].brand_preference).toBeUndefined();
       }
 
       const recRes = validateToolArgs('recommend_complementary', { id: 'P013' });
@@ -308,5 +300,70 @@ describe('Tool Schemas, Self-Correction & Rank Resolution', () => {
     } finally {
       warnSpy.mockRestore();
     }
+  });
+
+  it('strips sentinel max_price <= 0 and empty string filters for read-only search tools and returns normal products', async () => {
+    const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    try {
+      const searchVal = validateToolArgs('search_products', {
+        query: 'milk',
+        max_price: 0,
+        brand: '',
+        category: '   '
+      });
+      expect(searchVal.ok).toBe(true);
+      if (searchVal.ok) {
+        expect(searchVal.args.max_price).toBeUndefined();
+        expect(searchVal.args.brand).toBeUndefined();
+        expect(searchVal.args.category).toBeUndefined();
+        expect(searchVal.sanitizedSentinels).toEqual([
+          { field: 'max_price', value: 0 },
+          { field: 'brand', value: '' },
+          { field: 'category', value: '   ' }
+        ]);
+
+        const state = createInitialState();
+        const execRes = await executeToolAsync(state, 'search_products', searchVal.args, defaultCatalog);
+        expect(execRes.status).toBe('OK');
+        expect(execRes.data!.products.length).toBeGreaterThan(0);
+      }
+
+      const batchVal = validateToolArgs('batch_search_products', {
+        items: [
+          { query: 'milk', max_price: 0, brand: '' },
+          { query: 'onions', max_price: -5, brand: ' ' }
+        ]
+      });
+      expect(batchVal.ok).toBe(true);
+      if (batchVal.ok) {
+        expect(batchVal.args.items[0].max_price).toBeUndefined();
+        expect(batchVal.args.items[0].brand).toBeUndefined();
+        expect(batchVal.args.items[1].max_price).toBeUndefined();
+        expect(batchVal.args.items[1].brand).toBeUndefined();
+        expect(batchVal.sanitizedSentinels).toHaveLength(4);
+
+        const state = createInitialState();
+        const execBatch = await executeToolAsync(state, 'batch_search_products', batchVal.args, defaultCatalog);
+        expect(execBatch.status).toBe('OK');
+        expect(execBatch.data!.results[0].products.length).toBeGreaterThan(0);
+        expect(execBatch.data!.results[1].products.length).toBeGreaterThan(0);
+      }
+    } finally {
+      warnSpy.mockRestore();
+    }
+  });
+
+  it('keeps strict fail-closed INVALID_PARAMETER validation on mutating tools for <= 0 values', () => {
+    const budgetZero = validateToolArgs('set_budget', { amount_inr: 0 });
+    expect(budgetZero.ok).toBe(false);
+    if (!budgetZero.ok) expect(budgetZero.error_code).toBe('INVALID_PARAMETER');
+
+    const addZero = validateToolArgs('add_to_cart', { product_id: 'P014', quantity: 0 });
+    expect(addZero.ok).toBe(false);
+    if (!addZero.ok) expect(addZero.error_code).toBe('INVALID_PARAMETER');
+
+    const updateZero = validateToolArgs('update_quantity', { product_id: 'P014', quantity: 0 });
+    expect(updateZero.ok).toBe(false);
+    if (!updateZero.ok) expect(updateZero.error_code).toBe('INVALID_PARAMETER');
   });
 });
