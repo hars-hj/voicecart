@@ -325,13 +325,16 @@ export class Catalog {
     const qNoSpace = q.replace(/\s+/g, '');
     const limit = options.limit ?? 5;
 
+    const effectiveDiet =
+      options.diet === 'veg' || options.diet === 'non_veg' ? options.diet : undefined;
+
     // Stage 1 & 2: Extract shopping intent & target taxonomy
     const intent = extractShoppingIntent(rawQ, {
       department: options.department,
       category: options.category,
       product_type: options.product_type,
       intended_use: options.intended_use,
-      diet: options.diet as any,
+      diet: effectiveDiet as any,
       max_price: options.max_price,
       brand_preference: options.brand_preference
     });
@@ -379,7 +382,7 @@ export class Catalog {
       ) {
         continue;
       }
-      if (options.diet !== undefined && p.diet !== options.diet) {
+      if (effectiveDiet !== undefined && p.diet !== effectiveDiet) {
         continue;
       }
       if (options.category !== undefined && !isCategoryCompatible(options.category, p.category, p.taxonomy?.category)) {

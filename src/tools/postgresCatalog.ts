@@ -139,14 +139,17 @@ export class PostgresCatalog extends Catalog {
       return this.search(query, options);
     }
 
+    const effectiveDiet =
+      options.diet === 'veg' || options.diet === 'non_veg' ? options.diet : undefined;
+
     // Run deterministic in-memory exact/taxonomy scoring alongside SQL hybrid RRF candidates
-    const lexicalFallback = this.search(query, { ...options, limit: Math.max(limit * 3, 15) });
+    const lexicalFallback = this.search(query, { ...options, diet: effectiveDiet, limit: Math.max(limit * 3, 15) });
     const intent = extractShoppingIntent(rawQ, {
       department: options.department,
       category: options.category,
       product_type: options.product_type,
       intended_use: options.intended_use,
-      diet: options.diet as any,
+      diet: effectiveDiet as any,
       max_price: options.max_price,
       brand_preference: options.brand_preference
     });
@@ -246,7 +249,7 @@ export class PostgresCatalog extends Catalog {
       ) {
         continue;
       }
-      if (options.diet !== undefined && p.diet !== options.diet) continue;
+      if (effectiveDiet !== undefined && p.diet !== effectiveDiet) continue;
       if (
         options.category !== undefined &&
         !isCategoryCompatible(options.category, p.category, p.taxonomy?.category)

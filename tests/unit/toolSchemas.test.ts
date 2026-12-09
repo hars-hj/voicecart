@@ -411,4 +411,44 @@ describe('Tool Schemas, Self-Correction & Rank Resolution', () => {
     expect(updateZero.ok).toBe(false);
     if (!updateZero.ok) expect(updateZero.error_code).toBe('INVALID_PARAMETER');
   });
+
+  it('supports diet="any" on search_products and batch_search_products while falling back to state.preferences.diet and keeping save_preference strict', async () => {
+    const searchAny = validateToolArgs('search_products', { query: 'eggs', diet: 'any' });
+    expect(searchAny.ok).toBe(true);
+    if (searchAny.ok) {
+      const state = createInitialState();
+      const res = await executeToolAsync(state, 'search_products', searchAny.args, defaultCatalog);
+      expect(res.status).toBe('OK');
+      expect(res.data!.products.some((p: any) => p.id === 'P027')).toBe(true);
+    }
+
+    const batchAny = validateToolArgs('batch_search_products', {
+      items: [{ query: 'eggs', diet: 'any' }]
+    });
+    expect(batchAny.ok).toBe(true);
+    if (batchAny.ok) {
+      const state = createInitialState();
+      const res = await executeToolAsync(state, 'batch_search_products', batchAny.args, defaultCatalog);
+      expect(res.status).toBe('OK');
+      expect(res.data!.results[0].products.some((p: any) => p.id === 'P027')).toBe(true);
+    }
+
+    // Saved preference 'veg' overrides diet='any'
+    const stateVeg = createInitialState();
+    stateVeg.preferences = { diet: 'veg' };
+    const resVegFallback = await executeToolAsync(stateVeg, 'search_products', { query: 'eggs', diet: 'any' }, defaultCatalog);
+    expect(resVegFallback.status).toBe('OK');
+    expect(resVegFallback.data!.products.some((p: any) => p.id === 'P027')).toBe(false);
+
+    // Explicit diet='veg' filters out P027
+    const stateNoPref = createInitialState();
+    const resExplicitVeg = await executeToolAsync(stateNoPref, 'search_products', { query: 'eggs', diet: 'veg' }, defaultCatalog);
+    expect(resExplicitVeg.status).toBe('OK');
+    expect(resExplicitVeg.data!.products.some((p: any) => p.id === 'P027')).toBe(false);
+
+    // save_preference still rejects 'any'
+    const saveAny = validateToolArgs('save_preference', { key: 'diet', value: 'any' });
+    expect(saveAny.ok).toBe(false);
+    if (!saveAny.ok) expect(saveAny.error_code).toBe('INVALID_PARAMETER');
+  });
 });

@@ -15,7 +15,7 @@ const SearchFilterFields = {
   filter_by_price: z.boolean().optional().default(false),
   max_price: coerceNumber.optional(),
   in_stock_only: z.boolean().optional(),
-  diet: z.enum(['veg', 'non_veg']).optional(),
+  diet: z.enum(['any', 'veg', 'non_veg']).optional().default('any'),
   category: z.enum(VALID_SEARCH_CATEGORIES).optional(),
   brand: z.string().trim().optional(),
   sort_by: z.enum(['relevance', 'price_asc', 'price_desc', 'unit_price_asc']).optional().default('relevance')

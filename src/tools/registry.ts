@@ -51,8 +51,8 @@ export const TOOL_DEFINITIONS = [
         },
         diet: {
           type: 'string',
-          enum: ['veg', 'non_veg'],
-          description: 'Optional dietary preference filter'
+          enum: ['any', 'veg', 'non_veg'],
+          description: "Dietary filter. Leave as 'any' unless the customer explicitly asks for vegetarian or non-veg items."
         },
         category: {
           type: 'string',
@@ -178,8 +178,8 @@ export const TOOL_DEFINITIONS = [
               },
               diet: {
                 type: 'string',
-                enum: ['veg', 'non_veg'],
-                description: 'Optional dietary preference filter'
+                enum: ['any', 'veg', 'non_veg'],
+                description: "Dietary filter. Leave as 'any' unless the customer explicitly asks for vegetarian or non-veg items."
               },
               category: {
                 type: 'string',
@@ -440,7 +440,7 @@ export interface ToolExecutionContext {
   turnId?: string;
 }
 
-function extractSearchOptions(item: Record<string, any>) {
+function extractSearchOptions(item: Record<string, any>, state?: ShoppingState) {
   const filterByPrice = item?.filter_by_price === true;
   let maxPrice: number | undefined = undefined;
   if (filterByPrice && item?.max_price !== undefined && item?.max_price !== null) {
@@ -448,11 +448,20 @@ function extractSearchOptions(item: Record<string, any>) {
     if (!isNaN(num) && num > 0) maxPrice = num;
   }
 
+  const rawDiet = item?.diet;
+  const savedDiet = state?.preferences?.diet;
+  const effectiveDiet =
+    rawDiet === 'veg' || rawDiet === 'non_veg'
+      ? rawDiet
+      : savedDiet === 'veg' || savedDiet === 'non_veg'
+        ? savedDiet
+        : undefined;
+
   return {
     filter_by_price: filterByPrice,
     max_price: maxPrice,
     in_stock_only: item?.in_stock_only === true,
-    diet: item?.diet,
+    diet: effectiveDiet,
     category: item?.category,
     brand_preference: item?.brand,
     sort_by: item?.sort_by,
@@ -527,7 +536,7 @@ export async function executeToolAsync(
   try {
     if (name === 'search_products') {
       const query = String(args.query || '');
-      const res = await catalog.searchAsync(query, extractSearchOptions(args));
+      const res = await catalog.searchAsync(query, extractSearchOptions(args, state));
 
       state.last_search = res.products.map((p, idx) => ({
         rank: idx + 1,
@@ -566,7 +575,7 @@ export async function executeToolAsync(
       const searchResults = await Promise.all(
         items.map(async (item: any) => {
           const query = String(item?.query || '');
-          const res = await catalog.searchAsync(query, extractSearchOptions(item));
+          const res = await catalog.searchAsync(query, extractSearchOptions(item, state));
           return { query, res };
         })
       );
@@ -616,7 +625,7 @@ export function executeTool(
     switch (name) {
       case 'search_products': {
         const query = String(args.query || '');
-        const res = catalog.search(query, extractSearchOptions(args));
+        const res = catalog.search(query, extractSearchOptions(args, state));
 
         // Record results in state.last_search (rank 1..n)
         state.last_search = res.products.map((p, idx) => ({
@@ -696,7 +705,7 @@ export function executeTool(
         const items = Array.isArray(args.items) ? args.items : [];
         const searchResults = items.map((item: any) => {
           const query = String(item?.query || '');
-          const res = catalog.search(query, extractSearchOptions(item));
+          const res = catalog.search(query, extractSearchOptions(item, state));
           return { query, res };
         });
 
