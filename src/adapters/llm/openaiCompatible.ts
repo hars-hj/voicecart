@@ -57,7 +57,7 @@ export class OpenAICompatibleLLMAdapter implements LLMAdapter {
         : process.env.OPENAI_COMPATIBLE_REASONING_EFFORT ||
           process.env.OPENAI_COMPATIBLE_THINKING_LEVEL ||
           process.env.OPENAI_COMPAT_REASONING_EFFORT ||
-          'none';
+          'off';
     this.maxTokens = options.maxTokens ?? 1024;
   }
 
@@ -124,7 +124,7 @@ export class OpenAICompatibleLLMAdapter implements LLMAdapter {
       stream_options: { include_usage: true }
     };
 
-    if (this.reasoningEffort && !['none', 'off', '0', 'false'].includes(this.reasoningEffort.toLowerCase())) {
+    if (this.reasoningEffort && !['off', '0', 'false'].includes(this.reasoningEffort.toLowerCase())) {
       payload.reasoning_effort = this.reasoningEffort.toLowerCase();
     }
 
@@ -187,6 +187,17 @@ export class OpenAICompatibleLLMAdapter implements LLMAdapter {
       if (!response.ok) {
         linked.cleanup();
         const errText = await response.text();
+        if (
+          (response.status === 400 || response.status === 422) &&
+          payload.reasoning_effort !== undefined &&
+          (/reasoning_effort/i.test(errText) ||
+            (!payload.stream_options && /unknown|unrecognized|unsupported|extra_forbidden/i.test(errText)))
+        ) {
+          console.warn(`[OpenAICompatibleLLM:${this.name}] Endpoint rejected reasoning_effort='${payload.reasoning_effort}'; retrying without reasoning_effort.`);
+          delete payload.reasoning_effort;
+          attempt--;
+          continue;
+        }
         if (
           (response.status === 400 || response.status === 422) &&
           payload.stream_options &&

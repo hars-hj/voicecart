@@ -689,12 +689,16 @@ export async function runSuiteForProfile(
   const judgeProfile = options.judgeProfile || process.env.LLM_JUDGE_PROFILE || profile;
   let judgeAdapter: LLMAdapter | undefined = options.judgeAdapterOverride;
   if (judgeEnabled && !judgeAdapter) {
-    if (judgeProfile === profile) {
-      judgeAdapter = adapter;
-    } else {
-      const rawJudge = createLLMAdapter(judgeProfile);
-      judgeAdapter = rawJudge.name === 'mock' ? rawJudge : new ResilientLLMAdapter(rawJudge);
-    }
+    const rawJudge = createLLMAdapter(judgeProfile, {
+      reasoningEffort: 'none',
+      temperature: 0
+    });
+    judgeAdapter = rawJudge.name === 'mock' ? rawJudge : new ResilientLLMAdapter(rawJudge);
+  }
+  if (judgeEnabled && judgeAdapter) {
+    console.log(
+      `[Eval] LLM Judge enabled: ${judgeAdapter.name}:${judgeAdapter.modelId} (profile='${judgeProfile}', reasoning_effort='none')`
+    );
   }
   const systemPrompt = buildStaticSystemPrompt();
   const runs = Math.max(1, options.runs ?? 1);

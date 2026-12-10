@@ -13,7 +13,15 @@ export * from './gemini';
 export * from './openaiCompatible';
 export * from './resilience';
 
-export function createLLMAdapter(profileOverride?: string): LLMAdapter {
+export interface LLMAdapterOverrides {
+  reasoningEffort?: string;
+  temperature?: number;
+}
+
+export function createLLMAdapter(
+  profileOverride?: string,
+  overrides: LLMAdapterOverrides = {}
+): LLMAdapter {
   const profile = (profileOverride || config.llm.profile || 'sarvam_105b_conv').trim();
   const colonIdx = profile.indexOf(':');
   const provider = (colonIdx >= 0 ? profile.slice(0, colonIdx) : profile).toLowerCase();
@@ -31,8 +39,8 @@ export function createLLMAdapter(profileOverride?: string): LLMAdapter {
         modelId: modelFromProfile || config.openaiCompatModel,
         apiKey: config.openaiCompatApiKey,
         baseUrl: config.openaiCompatBaseUrl,
-        reasoningEffort: config.openaiCompatReasoningEffort,
-        temperature: config.llm.temperature,
+        reasoningEffort: overrides.reasoningEffort ?? config.openaiCompatReasoningEffort,
+        temperature: overrides.temperature ?? config.llm.temperature,
         timeoutS: config.llm.timeoutS
       });
 
@@ -40,7 +48,7 @@ export function createLLMAdapter(profileOverride?: string): LLMAdapter {
       return new GeminiLLMAdapter({
         modelId: modelFromProfile,
         apiKey: config.geminiApiKey,
-        temperature: config.llm.temperature,
+        temperature: overrides.temperature ?? config.llm.temperature,
         timeoutS: config.llm.timeoutS
       });
 
@@ -51,7 +59,7 @@ export function createLLMAdapter(profileOverride?: string): LLMAdapter {
       return new SarvamLLMAdapter({
         modelId: modelFromProfile,
         apiKey: config.sarvamApiKey,
-        temperature: config.llm.temperature,
+        temperature: overrides.temperature ?? config.llm.temperature,
         timeoutS: config.llm.timeoutS
       });
   }

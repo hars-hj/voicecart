@@ -201,7 +201,7 @@ export function loadConfig(): AppConfig {
     process.env.OPENAI_COMPATIBLE_REASONING_EFFORT ||
     process.env.OPENAI_COMPATIBLE_THINKING_LEVEL ||
     process.env.OPENAI_COMPAT_REASONING_EFFORT ||
-    'none';
+    'off';
 
   return {
     port,

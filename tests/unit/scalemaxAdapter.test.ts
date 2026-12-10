@@ -253,8 +253,14 @@ describe('OpenAICompatibleLLMAdapter unit tests', () => {
   it('omits reasoning_effort by default and uses OPENAI_COMPATIBLE_API_KEY when pointing to Groq', async () => {
     const origKey = process.env.OPENAI_COMPATIBLE_API_KEY;
     const origBase = process.env.OPENAI_COMPATIBLE_BASE_URL;
+    const origReasoning = process.env.OPENAI_COMPATIBLE_REASONING_EFFORT;
+    const origThinking = process.env.OPENAI_COMPATIBLE_THINKING_LEVEL;
+    const origLegacyReasoning = process.env.OPENAI_COMPAT_REASONING_EFFORT;
     process.env.OPENAI_COMPATIBLE_API_KEY = 'gsk-test-key';
     process.env.OPENAI_COMPATIBLE_BASE_URL = 'https://api.groq.com/openai/v1';
+    delete process.env.OPENAI_COMPATIBLE_REASONING_EFFORT;
+    delete process.env.OPENAI_COMPATIBLE_THINKING_LEVEL;
+    delete process.env.OPENAI_COMPAT_REASONING_EFFORT;
 
     try {
       const encoder = new TextEncoder();
@@ -290,6 +296,12 @@ describe('OpenAICompatibleLLMAdapter unit tests', () => {
     } finally {
       process.env.OPENAI_COMPATIBLE_API_KEY = origKey;
       process.env.OPENAI_COMPATIBLE_BASE_URL = origBase;
+      if (origReasoning === undefined) delete process.env.OPENAI_COMPATIBLE_REASONING_EFFORT;
+      else process.env.OPENAI_COMPATIBLE_REASONING_EFFORT = origReasoning;
+      if (origThinking === undefined) delete process.env.OPENAI_COMPATIBLE_THINKING_LEVEL;
+      else process.env.OPENAI_COMPATIBLE_THINKING_LEVEL = origThinking;
+      if (origLegacyReasoning === undefined) delete process.env.OPENAI_COMPAT_REASONING_EFFORT;
+      else process.env.OPENAI_COMPAT_REASONING_EFFORT = origLegacyReasoning;
     }
   });
 });

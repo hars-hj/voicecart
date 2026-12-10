@@ -13,6 +13,7 @@ import {
   cloneProducts,
   evaluateProseWithJudge
 } from '../../scripts/llmEval';
+import { createLLMAdapter } from '../../src/adapters/llm';
 import type { LLMAdapter, LLMStreamEvent } from '../../src/adapters/llm/types';
 
 describe('Telemetry Hooks & llmEval Diagnostics', () => {
@@ -295,5 +296,25 @@ describe('Telemetry Hooks & llmEval Diagnostics', () => {
       semanticFailures: ['some failure']
     });
     expect(failRes.passed).toBe(false);
+  });
+
+  it('forces reasoningEffort=none when creating judge adapter override', () => {
+    const prev = process.env.OPENAI_COMPATIBLE_REASONING_EFFORT;
+    process.env.OPENAI_COMPATIBLE_REASONING_EFFORT = 'high';
+    try {
+      const judge = createLLMAdapter('openai_compatible:gpt-6-luna', {
+        reasoningEffort: 'none',
+        temperature: 0
+      });
+      expect(judge.modelId).toBe('gpt-6-luna');
+      expect((judge as any).reasoningEffort).toBe('none');
+      expect((judge as any).temperature).toBe(0);
+    } finally {
+      if (prev === undefined) {
+        delete process.env.OPENAI_COMPATIBLE_REASONING_EFFORT;
+      } else {
+        process.env.OPENAI_COMPATIBLE_REASONING_EFFORT = prev;
+      }
+    }
   });
 });
