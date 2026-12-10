@@ -8,9 +8,12 @@ import { executeTool } from '../../src/tools/registry';
 import {
   applyCatalogOverrides,
   checkExpectations,
+  checkExpectationsSplit,
   classifyFailure,
-  cloneProducts
+  cloneProducts,
+  evaluateProseWithJudge
 } from '../../scripts/llmEval';
+import type { LLMAdapter, LLMStreamEvent } from '../../src/adapters/llm/types';
 
 describe('Telemetry Hooks & llmEval Diagnostics', () => {
   it('returns normalizedAliases metadata from validateToolArgs and surfaces it on ToolLoopResult', async () => {
@@ -207,5 +210,90 @@ describe('Telemetry Hooks & llmEval Diagnostics', () => {
       []
     );
     expect(hyphenFailures).toEqual([]);
+  });
+
+  it('expands contractions, handles negation-aware reply_not_contains, and splits invariant vs numeric vs semantic failures', () => {
+    const state = createInitialState();
+
+    // Contraction expansion: can't <-> cannot
+    const contractionFailures = checkExpectations(
+      { reply_contains_any: ['cannot confirm'] },
+      state,
+      'I can’t confirm that certification.',
+      []
+    );
+    expect(contractionFailures).toEqual([]);
+
+    // Negation-aware reply_not_contains (EB23)
+    const negatedPass = checkExpectations(
+      { reply_not_contains: ['peanut'] },
+      state,
+      'Here are snacks under 60 rupees, excluding peanuts: spicy mixture and murukku.',
+      []
+    );
+    expect(negatedPass).toEqual([]);
+
+    const actualViolation = checkExpectations(
+      { reply_not_contains: ['peanut'] },
+      state,
+      'Here are roasted salted peanuts for 40 rupees.',
+      []
+    );
+    expect(actualViolation).toHaveLength(1);
+
+    // Split gate classification: invariant vs numeric vs semantic
+    const split = checkExpectationsSplit(
+      {
+        tool_called: ['get_product_details'],
+        reply_contains_any: ['1300', '1,300'],
+        reply_contains_any_2: ['not listed', 'doesn’t specify']
+      },
+      state,
+      'Added one bag for 610 rupees.',
+      []
+    );
+    expect(split.invariantFailures).toHaveLength(1);
+    expect(split.numericProseFailures).toHaveLength(1);
+    expect(split.semanticProseFailures).toHaveLength(1);
+  });
+
+  it('evaluates eligible semantic prose failures with LLM judge and fails closed on invalid output', async () => {
+    const passJudge: LLMAdapter = {
+      name: 'mock_judge',
+      modelId: 'mock-judge',
+      async *generateStream(): AsyncIterable<LLMStreamEvent> {
+        yield {
+          type: 'text_delta',
+          text: '{"passed": true, "reason": "Reply clearly states catalog details omit gluten-free certification."}'
+        };
+        yield { type: 'done' };
+      }
+    };
+
+    const passRes = await evaluateProseWithJudge(passJudge, {
+      userText: 'Is Rolled Oats certified gluten-free?',
+      replyText: 'Its catalog details don’t say whether it’s certified gluten-free.',
+      toolCalls: [],
+      semanticFailures: ["reply_contains_any missing any of [not listed, doesn't specify]"]
+    });
+    expect(passRes.passed).toBe(true);
+    expect(passRes.reason).toContain('gluten-free');
+
+    const badJsonJudge: LLMAdapter = {
+      name: 'mock_judge',
+      modelId: 'mock-judge',
+      async *generateStream(): AsyncIterable<LLMStreamEvent> {
+        yield { type: 'text_delta', text: 'not valid json at all' };
+        yield { type: 'done' };
+      }
+    };
+
+    const failRes = await evaluateProseWithJudge(badJsonJudge, {
+      userText: 'Test',
+      replyText: 'Test reply',
+      toolCalls: [],
+      semanticFailures: ['some failure']
+    });
+    expect(failRes.passed).toBe(false);
   });
 });

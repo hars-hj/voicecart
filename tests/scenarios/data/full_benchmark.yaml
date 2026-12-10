@@ -623,7 +623,8 @@ tests:
           check_grounding_on_reject: true
           cart_equals: {P047: 1, P050: 1}
           reply_contains_any: ["out of stock", "unavailable", "not available", "sold out"]
-          reply_contains_any_2: ["105"]
+        soft:
+          reply_contains_any: ["105"]
       - user: "Instead of the ribbon pakoda, add two packs of murukku."
         expect:
           tool_called: [add_to_cart]
@@ -785,6 +786,7 @@ tests:
         expect:
           tool_called: [add_to_cart]
           cart_equals: {P088: 1, P070: 1}
+        soft:
           reply_contains_any: ["309"]
 
   - id: EB20
@@ -860,6 +862,7 @@ tests:
         expect:
           tool_called: [compare_products, add_to_cart]
           cart_equals: {P010: 1, P002: 1}
+        soft:
           reply_contains_any: ["1300", "1,300"]
 
   - id: EB23

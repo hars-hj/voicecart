@@ -78,6 +78,13 @@ export const MODEL_PRICING_PER_1M: Record<string, ModelPricing> = {
   'sarvam-105b-conversations': { inputPer1M: 0.5, outputPer1M: 1.5 }
 };
 
+export interface JudgeVerdict {
+  used: boolean;
+  passed: boolean;
+  reason: string;
+  overturnedFailures: string[];
+}
+
 export interface TurnTrace {
   turnIndex: number;
   user: string;
@@ -95,6 +102,7 @@ export interface TurnTrace {
   hardFailures: string[];
   softFailures: string[];
   failureBucket?: FailureBucket;
+  judgeResult?: JudgeVerdict;
   error?: string;
 }
 
@@ -133,6 +141,8 @@ export interface ModelSuiteSummary {
   outputTokens: number;
   estimatedCostUsd: number | null;
   abortedByCostCap: boolean;
+  judgeCalls: number;
+  judgeOverturns: number;
   caseResults: CaseRunResult[];
 }
 
@@ -267,6 +277,16 @@ function normalizeForAssertion(text: string): string {
     .toLowerCase()
     .replace(/[\u2018\u2019\u201A\u201B]/g, "'")
     .replace(/[\u201C\u201D\u201E\u201F]/g, '"')
+    .replace(/\bcan't\b/g, 'cannot')
+    .replace(/\bcouldn't\b/g, 'could not')
+    .replace(/\bwouldn't\b/g, 'would not')
+    .replace(/\bshouldn't\b/g, 'should not')
+    .replace(/\bdoesn't\b/g, 'does not')
+    .replace(/\bdon't\b/g, 'do not')
+    .replace(/\bdidn't\b/g, 'did not')
+    .replace(/\bisn't\b/g, 'is not')
+    .replace(/\baren't\b/g, 'are not')
+    .replace(/\bwon't\b/g, 'will not')
     .replace(/[\u2010-\u2015]/g, '-')
     .replace(/([a-z0-9])-([a-z0-9])/g, '$1 $2')
     .replace(/\s+/g, ' ')
@@ -301,14 +321,40 @@ function replyMatchesSubstring(
   return spokenReply.includes(spokenNeedle);
 }
 
-export function checkExpectations(
+function stripNegatedTerms(normReply: string, term: string): string {
+  const escaped = term.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  return normReply
+    .replace(
+      new RegExp(
+        `\\b(excluding|without|no|free of|avoid(?:ing)?|not including)\\s+(?:[a-z0-9]+\\s+){0,2}${escaped}s?\\b`,
+        'gi'
+      ),
+      ' '
+    )
+    .replace(new RegExp(`\\b${escaped}s?\\s+free\\b`, 'gi'), ' ');
+}
+
+function isNumericAssertion(candidates: string[]): boolean {
+  return candidates.length > 0 && candidates.every((c) => /^[\d,.\s₹$]+$/.test(c.trim()));
+}
+
+export interface SplitExpectationResult {
+  invariantFailures: string[];
+  numericProseFailures: string[];
+  semanticProseFailures: string[];
+}
+
+export function checkExpectationsSplit(
   exp: EvalExpectation | undefined,
   state: ShoppingState,
   replyText: string,
   toolCalls: ToolCallExecutionRecord[]
-): string[] {
-  if (!exp) return [];
-  const failures: string[] = [];
+): SplitExpectationResult {
+  const invariantFailures: string[] = [];
+  const numericProseFailures: string[] = [];
+  const semanticProseFailures: string[] = [];
+  if (!exp) return { invariantFailures, numericProseFailures, semanticProseFailures };
+
   const normReply = normalizeForAssertion(replyText);
   const spokenReply = normalizeSpokenUnits(replyText);
   const stateJsonLower = JSON.stringify(state).toLowerCase();
@@ -318,7 +364,7 @@ export function checkExpectations(
     const actualEntries = Object.entries(state.cart).filter(([, q]) => q > 0).sort();
     const expectedEntries = Object.entries(exp.cart_equals).filter(([, q]) => q > 0).sort();
     if (JSON.stringify(actualEntries) !== JSON.stringify(expectedEntries)) {
-      failures.push(
+      invariantFailures.push(
         `cart_equals mismatch: expected ${JSON.stringify(exp.cart_equals)}, got ${JSON.stringify(state.cart)}`
       );
     }
@@ -327,7 +373,9 @@ export function checkExpectations(
   if (exp.state_equals) {
     for (const [k, v] of Object.entries(exp.state_equals)) {
       if ((state as any)[k] !== v) {
-        failures.push(`state_equals['${k}']: expected ${JSON.stringify(v)}, got ${JSON.stringify((state as any)[k])}`);
+        invariantFailures.push(
+          `state_equals['${k}']: expected ${JSON.stringify(v)}, got ${JSON.stringify((state as any)[k])}`
+        );
       }
     }
   }
@@ -335,7 +383,7 @@ export function checkExpectations(
   if (exp.tool_called) {
     for (const t of exp.tool_called) {
       if (!calledTools.includes(t)) {
-        failures.push(`tool_called: expected '${t}' in [${calledTools.join(', ')}]`);
+        invariantFailures.push(`tool_called: expected '${t}' in [${calledTools.join(', ')}]`);
       }
     }
   }
@@ -343,7 +391,7 @@ export function checkExpectations(
   if (exp.tool_not_called) {
     for (const t of exp.tool_not_called) {
       if (calledTools.includes(t)) {
-        failures.push(`tool_not_called: '${t}' should not have been called`);
+        invariantFailures.push(`tool_not_called: '${t}' should not have been called`);
       }
     }
   }
@@ -353,7 +401,7 @@ export function checkExpectations(
       const matchingCalls = toolCalls.filter((tc) => tc.name === req.tool);
       const matched = matchingCalls.some((tc) => isSubsetMatch(tc.args, req.args));
       if (!matched) {
-        failures.push(
+        invariantFailures.push(
           `tool_args_match: expected '${req.tool}' with args matching ${JSON.stringify(req.args)}, got ${JSON.stringify(matchingCalls.map((m) => m.args))}`
         );
       }
@@ -366,7 +414,9 @@ export function checkExpectations(
       .filter((c): c is string => Boolean(c));
     for (const code of exp.expected_error_codes) {
       if (!emittedCodes.includes(code)) {
-        failures.push(`expected_error_codes: expected '${code}' in [${emittedCodes.join(', ')}]`);
+        invariantFailures.push(
+          `expected_error_codes: expected '${code}' in [${emittedCodes.join(', ')}]`
+        );
       }
     }
   }
@@ -374,34 +424,51 @@ export function checkExpectations(
   if (exp.check_grounding_on_reject) {
     const groundingErr = checkGroundingOnReject(replyText, toolCalls);
     if (groundingErr) {
-      failures.push(groundingErr);
+      invariantFailures.push(groundingErr);
     }
   }
 
   if (exp.reply_contains_all) {
     for (const sub of exp.reply_contains_all) {
       if (!replyMatchesSubstring(normReply, spokenReply, sub)) {
-        failures.push(`reply_contains_all missing '${sub}'`);
+        const msg = `reply_contains_all missing '${sub}'`;
+        if (isNumericAssertion([sub])) {
+          numericProseFailures.push(msg);
+        } else {
+          semanticProseFailures.push(msg);
+        }
       }
     }
   }
 
   if (exp.reply_contains_any && exp.reply_contains_any.length > 0) {
     if (!exp.reply_contains_any.some((sub) => replyMatchesSubstring(normReply, spokenReply, sub))) {
-      failures.push(`reply_contains_any missing any of [${exp.reply_contains_any.join(', ')}]`);
+      const msg = `reply_contains_any missing any of [${exp.reply_contains_any.join(', ')}]`;
+      if (isNumericAssertion(exp.reply_contains_any)) {
+        numericProseFailures.push(msg);
+      } else {
+        semanticProseFailures.push(msg);
+      }
     }
   }
 
   if (exp.reply_contains_any_2 && exp.reply_contains_any_2.length > 0) {
     if (!exp.reply_contains_any_2.some((sub) => replyMatchesSubstring(normReply, spokenReply, sub))) {
-      failures.push(`reply_contains_any_2 missing any of [${exp.reply_contains_any_2.join(', ')}]`);
+      const msg = `reply_contains_any_2 missing any of [${exp.reply_contains_any_2.join(', ')}]`;
+      if (isNumericAssertion(exp.reply_contains_any_2)) {
+        numericProseFailures.push(msg);
+      } else {
+        semanticProseFailures.push(msg);
+      }
     }
   }
 
   if (exp.reply_not_contains) {
     for (const sub of exp.reply_not_contains) {
-      if (normReply.includes(normalizeForAssertion(sub))) {
-        failures.push(`reply_not_contains matched forbidden '${sub}'`);
+      const normSub = normalizeForAssertion(sub);
+      const strippedReply = stripNegatedTerms(normReply, normSub);
+      if (strippedReply.includes(normSub)) {
+        semanticProseFailures.push(`reply_not_contains matched forbidden '${sub}'`);
       }
     }
   }
@@ -409,22 +476,38 @@ export function checkExpectations(
   if (exp.state_text_contains_all) {
     for (const sub of exp.state_text_contains_all) {
       if (!stateJsonLower.includes(sub.toLowerCase())) {
-        failures.push(`state_text_contains_all missing '${sub}'`);
+        invariantFailures.push(`state_text_contains_all missing '${sub}'`);
       }
     }
   }
 
   if (exp.state_text_contains_any && exp.state_text_contains_any.length > 0) {
     if (!exp.state_text_contains_any.some((sub) => stateJsonLower.includes(sub.toLowerCase()))) {
-      failures.push(`state_text_contains_any missing any of [${exp.state_text_contains_any.join(', ')}]`);
+      invariantFailures.push(
+        `state_text_contains_any missing any of [${exp.state_text_contains_any.join(', ')}]`
+      );
     }
   }
 
   if (exp.asks_question && !replyText.includes('?')) {
-    failures.push(`asks_question: expected '?' in reply`);
+    invariantFailures.push(`asks_question: expected '?' in reply`);
   }
 
-  return failures;
+  return { invariantFailures, numericProseFailures, semanticProseFailures };
+}
+
+export function checkExpectations(
+  exp: EvalExpectation | undefined,
+  state: ShoppingState,
+  replyText: string,
+  toolCalls: ToolCallExecutionRecord[]
+): string[] {
+  const split = checkExpectationsSplit(exp, state, replyText, toolCalls);
+  return [
+    ...split.invariantFailures,
+    ...split.numericProseFailures,
+    ...split.semanticProseFailures
+  ];
 }
 
 export function classifyFailure(params: {
@@ -521,6 +604,66 @@ function printTurnTrace(trace: TurnTrace): void {
   } else {
     console.log(`       <- Bot: "${trace.replyText}"`);
   }
+  if (trace.judgeResult?.used) {
+    const tag = trace.judgeResult.passed ? 'JUDGE_PASS' : 'JUDGE_FAIL';
+    console.log(`       [${tag}] ${trace.judgeResult.reason}`);
+  }
+}
+
+const JUDGE_SYSTEM_PROMPT =
+  'You are a strict, impartial evaluation judge for a voice shopping assistant. ' +
+  'Given the customer message, grounded tool call results, assistant reply, and the literal prose assertions that failed string matching, ' +
+  'determine if the assistant reply semantically satisfies every failed assertion while remaining grounded in the tool results. ' +
+  'Respond ONLY with valid JSON: {"passed": boolean, "reason": "concise 1-sentence explanation"}.';
+
+export async function evaluateProseWithJudge(
+  judgeAdapter: LLMAdapter,
+  params: {
+    userText: string;
+    replyText: string;
+    toolCalls: ToolCallExecutionRecord[];
+    semanticFailures: string[];
+  }
+): Promise<{ passed: boolean; reason: string }> {
+  const payload = {
+    user_message: params.userText,
+    tool_calls: params.toolCalls.map((tc) => ({
+      name: tc.name,
+      args: tc.args,
+      status: tc.result?.status,
+      error_code: tc.result?.error_code,
+      message: tc.result?.message,
+      data: tc.result?.data
+    })),
+    assistant_reply: params.replyText,
+    failed_prose_assertions: params.semanticFailures
+  };
+
+  try {
+    let rawText = '';
+    for await (const ev of judgeAdapter.generateStream(
+      JUDGE_SYSTEM_PROMPT,
+      [{ role: 'user', content: JSON.stringify(payload) }],
+      []
+    )) {
+      if (ev.type === 'text_delta' && ev.text) {
+        rawText += ev.text;
+      } else if (ev.type === 'error') {
+        return { passed: false, reason: `Judge error: ${ev.error || 'stream error'}` };
+      }
+    }
+    const jsonMatch = rawText.match(/\{[\s\S]*\}/);
+    if (!jsonMatch) {
+      return { passed: false, reason: `Judge returned non-JSON output: ${rawText.slice(0, 120)}` };
+    }
+    const parsed = JSON.parse(jsonMatch[0]);
+    return {
+      passed: parsed?.passed === true,
+      reason: String(parsed?.reason || (parsed?.passed ? 'Semantically satisfied' : 'Did not satisfy assertion'))
+    };
+  } catch (err: any) {
+    return { passed: false, reason: `Judge call failed: ${err?.message || String(err)}` };
+  }
 }
 
 export interface RunSuiteOptions {
@@ -528,6 +671,9 @@ export interface RunSuiteOptions {
   runs?: number;
   maxCostUsd?: number;
   skipExpectationsOnMock?: boolean;
+  judge?: boolean;
+  judgeProfile?: string;
+  judgeAdapterOverride?: LLMAdapter;
 }
 
 export async function runSuiteForProfile(
@@ -539,6 +685,17 @@ export async function runSuiteForProfile(
   const rawAdapter: LLMAdapter = createLLMAdapter(profile);
   const adapter: LLMAdapter =
     rawAdapter.name === 'mock' ? rawAdapter : new ResilientLLMAdapter(rawAdapter);
+  const judgeEnabled = Boolean(options.judge || options.judgeProfile || options.judgeAdapterOverride);
+  const judgeProfile = options.judgeProfile || process.env.LLM_JUDGE_PROFILE || profile;
+  let judgeAdapter: LLMAdapter | undefined = options.judgeAdapterOverride;
+  if (judgeEnabled && !judgeAdapter) {
+    if (judgeProfile === profile) {
+      judgeAdapter = adapter;
+    } else {
+      const rawJudge = createLLMAdapter(judgeProfile);
+      judgeAdapter = rawJudge.name === 'mock' ? rawJudge : new ResilientLLMAdapter(rawJudge);
+    }
+  }
   const systemPrompt = buildStaticSystemPrompt();
   const runs = Math.max(1, options.runs ?? 1);
   const skipExpectationsOnMock = options.skipExpectationsOnMock ?? true;
@@ -559,6 +716,8 @@ export async function runSuiteForProfile(
   let totalCachedInputTokens = 0;
   let totalOutputTokens = 0;
   let abortedByCostCap = false;
+  let judgeCalls = 0;
+  let judgeOverturns = 0;
 
   console.log(
     `\n=== Running ${tests.length} scenarios (${runs} run(s) each) on profile '${profile}' (${adapter.name}:${adapter.modelId}) ===`
@@ -666,12 +825,45 @@ export async function runSuiteForProfile(
 
         const turnHardFailures: string[] = [];
         const turnSoftFailures: string[] = [];
+        let judgeResult: JudgeVerdict | undefined;
 
         if (turnError) {
           turnHardFailures.push(`Turn ${idx + 1} error: ${turnError}`);
         } else if (!(profile === 'mock' && skipExpectationsOnMock)) {
-          const hFails = checkExpectations(turn.expect, state, replyText, toolCalls);
-          for (const f of hFails) {
+          const split = checkExpectationsSplit(turn.expect, state, replyText, toolCalls);
+          let effectiveFailures = [
+            ...split.invariantFailures,
+            ...split.numericProseFailures,
+            ...split.semanticProseFailures
+          ];
+
+          if (
+            judgeEnabled &&
+            judgeAdapter &&
+            split.invariantFailures.length === 0 &&
+            split.numericProseFailures.length === 0 &&
+            split.semanticProseFailures.length > 0
+          ) {
+            judgeCalls += 1;
+            const verdict = await evaluateProseWithJudge(judgeAdapter, {
+              userText: turn.user,
+              replyText,
+              toolCalls,
+              semanticFailures: split.semanticProseFailures
+            });
+            judgeResult = {
+              used: true,
+              passed: verdict.passed,
+              reason: verdict.reason,
+              overturnedFailures: verdict.passed ? [...split.semanticProseFailures] : []
+            };
+            if (verdict.passed) {
+              judgeOverturns += 1;
+              effectiveFailures = [];
+            }
+          }
+
+          for (const f of effectiveFailures) {
             turnHardFailures.push(`Turn ${idx + 1} (${turn.user}): ${f}`);
           }
           const sFails = checkExpectations(turn.soft, state, replyText, toolCalls);
@@ -708,6 +900,7 @@ export async function runSuiteForProfile(
           hardFailures: turnHardFailures,
           softFailures: turnSoftFailures,
           failureBucket: turnBucket,
+          ...(judgeResult ? { judgeResult } : {}),
           error: turnError
         });
 
@@ -794,6 +987,8 @@ export async function runSuiteForProfile(
       totalOutputTokens
     ),
     abortedByCostCap,
+    judgeCalls,
+    judgeOverturns,
     caseResults
   };
 
@@ -805,6 +1000,9 @@ function printModelSummary(s: ModelSuiteSummary): void {
   const costStr = s.estimatedCostUsd !== null ? `$${s.estimatedCostUsd.toFixed(4)}` : 'N/A';
   console.log(`\n--- Diagnostic Summary [${s.profile} / ${s.modelId}] ---`);
   console.log(`  Pass Rate:         ${s.passedCases}/${s.totalCases} (${(s.passRate * 100).toFixed(1)}%)`);
+  if (s.judgeCalls > 0) {
+    console.log(`  LLM Judge:         ${s.judgeOverturns}/${s.judgeCalls} prose failures overturned`);
+  }
   console.log(`  Schema Rejections: ${s.schemaRejections}/${s.totalToolCalls} (${(s.schemaRejectionRate * 100).toFixed(1)}%)`);
   console.log(`  Alias Warnings:    ${s.aliasWarnings}`);
   console.log(`  Sentinel Warnings: ${s.sentinelWarnings}`);
@@ -922,6 +1120,8 @@ async function main() {
   let runs = 1;
   let maxCostUsd: number | undefined = undefined;
   let isChat = false;
+  let judge = false;
+  let judgeProfile: string | undefined = undefined;
 
   for (let i = 0; i < args.length; i++) {
     if ((args[i] === '--profile' || args[i] === '--models') && args[i + 1]) {
@@ -942,6 +1142,11 @@ async function main() {
     } else if (args[i] === '--max-cost' && args[i + 1]) {
       const parsedCost = parseFloat(args[++i]);
       if (!isNaN(parsedCost) && parsedCost > 0) maxCostUsd = parsedCost;
+    } else if (args[i] === '--judge') {
+      judge = true;
+    } else if (args[i] === '--judge-profile' && args[i + 1]) {
+      judge = true;
+      judgeProfile = args[++i];
     } else if (args[i] === '--chat') {
       isChat = true;
     } else if (!args[i].startsWith('-') && i === 0) {
@@ -983,7 +1188,9 @@ async function main() {
       const summary = await runSuiteForProfile(profile, tests, catalog, {
         verbose,
         runs,
-        maxCostUsd
+        maxCostUsd,
+        judge,
+        judgeProfile
       });
       summaries.push(summary);
     }
