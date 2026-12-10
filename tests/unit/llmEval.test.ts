@@ -172,4 +172,40 @@ describe('Telemetry Hooks & llmEval Diagnostics', () => {
       `${cat.getById('P004')!.name}: ₹140 -> ₹155`
     ]);
   });
+
+  it('normalizes curly apostrophes, hyphenated units, and spoken number-word units in checkExpectations', () => {
+    const state = createInitialState();
+
+    // Curly apostrophes (EB32)
+    const apostropheFailures = checkExpectations(
+      {
+        reply_contains_any: ["can't confirm", "doesn't specify"]
+      },
+      state,
+      'Its listing doesn’t specify gluten-free certification, so I can’t confirm.',
+      []
+    );
+    expect(apostropheFailures).toEqual([]);
+
+    // Spoken number-word units & hyphenated units (EB21 / EB34)
+    const unitFailures = checkExpectations(
+      {
+        reply_contains_all: ['AMOLED', '5 days', '1 year']
+      },
+      state,
+      'It has a 1.8-inch AMOLED display, five-day battery life, and a one-year warranty.',
+      []
+    );
+    expect(unitFailures).toEqual([]);
+
+    const hyphenFailures = checkExpectations(
+      {
+        reply_contains_all: ['1 year']
+      },
+      state,
+      'The Smart Fitness Band has a battery life of 10 days and a 1-year warranty.',
+      []
+    );
+    expect(hyphenFailures).toEqual([]);
+  });
 });

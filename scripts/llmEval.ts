@@ -21,6 +21,7 @@ export type FailureBucket =
 export interface CatalogOverride {
   id: string;
   stock?: number;
+  in_stock?: boolean;
   price_inr?: number;
 }
 
@@ -189,6 +190,12 @@ export function applyCatalogOverrides(
       next.in_stock = ov.stock > 0;
       next.attributes.stock_qty = ov.stock;
     }
+    if (typeof ov.in_stock === 'boolean') {
+      next.in_stock = ov.in_stock;
+      if (!ov.in_stock) {
+        next.attributes.stock_qty = 0;
+      }
+    }
     if (typeof ov.price_inr === 'number') {
       next.price_inr = ov.price_inr;
     }
@@ -236,6 +243,64 @@ export function checkGroundingOnReject(
   return null;
 }
 
+const SPOKEN_NUMBER_WORDS: Record<string, string> = {
+  zero: '0',
+  one: '1',
+  two: '2',
+  three: '3',
+  four: '4',
+  five: '5',
+  six: '6',
+  seven: '7',
+  eight: '8',
+  nine: '9',
+  ten: '10',
+  eleven: '11',
+  twelve: '12',
+  thirteen: '13',
+  fourteen: '14',
+  fifteen: '15'
+};
+
+function normalizeForAssertion(text: string): string {
+  return text
+    .toLowerCase()
+    .replace(/[\u2018\u2019\u201A\u201B]/g, "'")
+    .replace(/[\u201C\u201D\u201E\u201F]/g, '"')
+    .replace(/[\u2010-\u2015]/g, '-')
+    .replace(/([a-z0-9])-([a-z0-9])/g, '$1 $2')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+function normalizeSpokenUnits(text: string): string {
+  let out = normalizeForAssertion(text);
+  out = out.replace(
+    /\b(zero|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen)\s+(days?|years?|kilograms?|kgs?|grams?|g|litres?|liters?|l|ml|packs?|pieces?)\b/g,
+    (_, word: string, unit: string) => `${SPOKEN_NUMBER_WORDS[word] || word} ${unit}`
+  );
+  out = out
+    .replace(/\bdays\b/g, 'day')
+    .replace(/\byears\b/g, 'year')
+    .replace(/\bkilograms?\b/g, 'kg')
+    .replace(/\bgrams?\b/g, 'g')
+    .replace(/\blit(?:re|er)s?\b/g, 'l')
+    .replace(/\bpacks\b/g, 'pack')
+    .replace(/\bpieces\b/g, 'piece');
+  return out;
+}
+
+function replyMatchesSubstring(
+  normReply: string,
+  spokenReply: string,
+  needle: string
+): boolean {
+  const normNeedle = normalizeForAssertion(needle);
+  if (normReply.includes(normNeedle)) return true;
+  const spokenNeedle = normalizeSpokenUnits(needle);
+  return spokenReply.includes(spokenNeedle);
+}
+
 export function checkExpectations(
   exp: EvalExpectation | undefined,
   state: ShoppingState,
@@ -244,7 +309,8 @@ export function checkExpectations(
 ): string[] {
   if (!exp) return [];
   const failures: string[] = [];
-  const lowerReply = replyText.toLowerCase();
+  const normReply = normalizeForAssertion(replyText);
+  const spokenReply = normalizeSpokenUnits(replyText);
   const stateJsonLower = JSON.stringify(state).toLowerCase();
   const calledTools = toolCalls.map((t) => t.name);
 
@@ -314,27 +380,27 @@ export function checkExpectations(
 
   if (exp.reply_contains_all) {
     for (const sub of exp.reply_contains_all) {
-      if (!lowerReply.includes(sub.toLowerCase())) {
+      if (!replyMatchesSubstring(normReply, spokenReply, sub)) {
         failures.push(`reply_contains_all missing '${sub}'`);
       }
     }
   }
 
   if (exp.reply_contains_any && exp.reply_contains_any.length > 0) {
-    if (!exp.reply_contains_any.some((sub) => lowerReply.includes(sub.toLowerCase()))) {
+    if (!exp.reply_contains_any.some((sub) => replyMatchesSubstring(normReply, spokenReply, sub))) {
       failures.push(`reply_contains_any missing any of [${exp.reply_contains_any.join(', ')}]`);
     }
   }
 
   if (exp.reply_contains_any_2 && exp.reply_contains_any_2.length > 0) {
-    if (!exp.reply_contains_any_2.some((sub) => lowerReply.includes(sub.toLowerCase()))) {
+    if (!exp.reply_contains_any_2.some((sub) => replyMatchesSubstring(normReply, spokenReply, sub))) {
       failures.push(`reply_contains_any_2 missing any of [${exp.reply_contains_any_2.join(', ')}]`);
     }
   }
 
   if (exp.reply_not_contains) {
     for (const sub of exp.reply_not_contains) {
-      if (lowerReply.includes(sub.toLowerCase())) {
+      if (normReply.includes(normalizeForAssertion(sub))) {
         failures.push(`reply_not_contains matched forbidden '${sub}'`);
       }
     }
@@ -850,7 +916,7 @@ async function main() {
   let profiles = [process.env.LLM_PROFILE || 'sarvam_105b_conv'];
   let catalogMode: 'inmemory' | 'postgres' = 'inmemory';
   let testFilter: string[] | null = null;
-  let yamlFile = 'eval/data/tests.yaml';
+  let yamlFile = 'tests/scenarios/data/full_benchmark.yaml';
   let verbose = false;
   let reportPath: string | null = null;
   let runs = 1;

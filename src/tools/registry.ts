@@ -24,7 +24,6 @@ import {
   buildToolRejection,
   buildToolSuccess
 } from './toolResponse';
-import { VALID_SEARCH_CATEGORIES } from './taxonomy';
 
 export const TOOL_DEFINITIONS = [
   {
@@ -53,11 +52,6 @@ export const TOOL_DEFINITIONS = [
           type: 'string',
           enum: ['any', 'veg', 'non_veg'],
           description: "Dietary filter. Leave as 'any' unless the customer explicitly asks for vegetarian or non-veg items."
-        },
-        category: {
-          type: 'string',
-          enum: [...VALID_SEARCH_CATEGORIES],
-          description: 'Optional category filter; only pass when explicitly requested by the user'
         },
         brand: {
           type: 'string',
@@ -180,11 +174,6 @@ export const TOOL_DEFINITIONS = [
                 type: 'string',
                 enum: ['any', 'veg', 'non_veg'],
                 description: "Dietary filter. Leave as 'any' unless the customer explicitly asks for vegetarian or non-veg items."
-              },
-              category: {
-                type: 'string',
-                enum: [...VALID_SEARCH_CATEGORIES],
-                description: 'Optional category filter; only pass when explicitly requested by the user'
               },
               brand: {
                 type: 'string',
@@ -462,7 +451,6 @@ function extractSearchOptions(item: Record<string, any>, state?: ShoppingState) 
     max_price: maxPrice,
     in_stock_only: item?.in_stock_only === true,
     diet: effectiveDiet,
-    category: item?.category,
     brand_preference: item?.brand,
     sort_by: item?.sort_by,
     limit: 5

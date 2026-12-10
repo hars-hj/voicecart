@@ -62,11 +62,14 @@ export function recomputeState(
   }
   base.cart = cleanCart;
   const cleanUnitPrices: Record<string, number> = {};
-  if (rawState.cart_unit_prices && typeof rawState.cart_unit_prices === 'object') {
-    for (const pid of Object.keys(cleanCart)) {
-      const pVal = rawState.cart_unit_prices[pid];
-      if (typeof pVal === 'number' && Number.isFinite(pVal) && pVal >= 0) {
-        cleanUnitPrices[pid] = pVal;
+  for (const pid of Object.keys(cleanCart)) {
+    const pVal = rawState.cart_unit_prices?.[pid];
+    if (typeof pVal === 'number' && Number.isFinite(pVal) && pVal >= 0) {
+      cleanUnitPrices[pid] = pVal;
+    } else {
+      const prod = catalog.getById(pid);
+      if (prod) {
+        cleanUnitPrices[pid] = prod.price_inr;
       }
     }
   }

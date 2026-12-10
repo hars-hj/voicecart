@@ -1,0 +1,2463 @@
+{
+  "generatedAt": "2026-12-10T07:29:46.868Z",
+  "yamlFile": "tests/scenarios/data/tool_contract_tests.yaml",
+  "catalogMode": "inmemory",
+  "summaries": [
+    {
+      "profile": "openai_compatible",
+      "adapterName": "openai_compatible",
+      "modelId": "claude-haiku-5-5",
+      "passedCases": 4,
+      "totalCases": 5,
+      "runs": 1,
+      "passRate": 0.8,
+      "schemaRejections": 0,
+      "totalToolCalls": 30,
+      "schemaRejectionRate": 0,
+      "aliasWarnings": 0,
+      "sentinelWarnings": 0,
+      "avgCallsPerTurn": 2.33,
+      "p50TtftMs": 3196,
+      "p95TtftMs": 29821,
+      "avgLlmMs": 6270,
+      "avgToolMs": 3,
+      "inputTokens": 368053,
+      "cachedInputTokens": 258874,
+      "outputTokens": 8049,
+      "estimatedCostUsd": null,
+      "abortedByCostCap": false,
+      "caseResults": [
+        {
+          "id": "CT1",
+          "name": "batching, complementary recommendations, and last_search isolation",
+          "runIndex": 1,
+          "passed": true,
+          "totalMs": 160035,
+          "hardFailures": [],
+          "softFailures": [],
+          "turns": [
+            {
+              "turnIndex": 1,
+              "user": "Add one pack of tea powder, one loaf of brown bread, and two packs of iodized salt.",
+              "replyText": "Added one pack of tea powder, one loaf of brown bread, and two packs of iodized salt. The total is 219 rupees.",
+              "toolCalls": [
+                {
+                  "name": "batch_search_products",
+                  "args": {
+                    "items": [
+                      {
+                        "query": "tea powder"
+                      },
+                      {
+                        "query": "brown bread loaf"
+                      },
+                      {
+                        "query": "iodized salt"
+                      }
+                    ]
+                  },
+                  "result": {
+                    "status": "OK",
+                    "data": {
+                      "results": [
+                        {
+                          "query": "tea powder",
+                          "matches_count": 5,
+                          "products": [
+                            {
+                              "id": "P028",
+                              "name": "Tea Powder 250 g",
+                              "aliases": [
+                                "chai powder",
+                                "tea"
+                              ],
+                              "brand": "ChaiMaster",
+                              "pack": "250 g pack",
+                              "price_inr": 130,
+                              "in_stock": true,
+                              "rating": 4.2,
+                              "diet": "veg",
+                              "fractional": false,
+                              "category": "groceries",
+                              "subcategory": "beverages",
+                              "tags": [
+                                "tea",
+                                "beverage",
+                                "breakfast",
+                                "daily"
+                              ],
+                              "attributes": {},
+                              "taxonomy": {
+                                "department": "grocery",
+                                "category": "beverages",
+                                "subcategory": "tea",
+                                "product_type": "tea",
+                                "intended_use": "beverage"
+                              },
+                              "product_id": "P028",
+                              "rank": 1
+                            },
+                            {
+                              "id": "P042",
+                              "name": "Coriander Powder 200 g",
+                              "brand": "SwarnaMasala",
+                              "category": "groceries",
+                              "subcategory": "spices",
+                              "pack": "200 g pack",
+                              "price_inr": 45,
+                              "in_stock": true,
+                              "rating": 4.4,
+                              "diet": "veg",
+                              "fractional": false,
+                              "aliases": [
+                                "coriander powder",
+                                "dhaniya powder"
+                              ],
+                              "tags": [
+                                "spice",
+                                "cooking"
+                              ],
+                              "attributes": {},
+                              "taxonomy": {
+                                "department": "grocery",
+                                "category": "spices",
+                                "subcategory": "spices",
+                                "product_type": "spices",
+                                "intended_use": "cooking_ingredient"
+                              },
+                              "product_id": "P042",
+                              "rank": 2
+                            },
+                            {
+                              "id": "P045",
+                              "name": "Garam Masala 100 g",
+                              "brand": "SwarnaMasala",
+                              "category": "groceries",
+                              "subcategory": "spices",
+                              "pack": "100 g pack",
+                              "price_inr": 65,
+                              "in_stock": true,
+                              "rating": 4.6,
+                              "diet": "veg",
+                              "fractional": false,
+                              "aliases": [
+                                "garam masala",
+                                "masala powder"
+                              ],
+                              "tags": [
+                                "spice",
+                                "spicy",
+                                "cooking"
+                              ],
+                              "attributes": {},
+                              "taxonomy": {
+                                "department": "grocery",
+                                "category": "spices",
+                                "subcategory": "spices",
+                                "product_type": "spices",
+                                "intended_use": "cooking_ingredient"
+                              },
+                              "product_id": "P045",
+                              "rank": 3
+                            },
+                            {
+                              "id": "P052",
+                              "name": "Filter Coffee Powder 200 g",
+                              "brand": "DakshinKaapi",
+                              "category": "groceries",
+                              "subcategory": "beverages",
+                              "pack": "200 g pack",
+                              "price_inr": 110,
+                              "in_stock": true,
+                              "rating": 4.7,
+                              "diet": "veg",
+                              "fractional": false,
+                              "aliases": [
+                                "coffee",
+                                "filter coffee",
+                                "coffee powder",
+                                "kaapi"
+                              ],
+                              "tags": [
+                                "breakfast",
+                                "beverage"
+                              ],
+                              "attributes": {},
+                              "taxonomy": {
+                                "department": "grocery",
+                                "category": "beverages",
+                                "subcategory": "beverages",
+                                "product_type": "tea",
+                                "intended_use": "beverage"
+                              },
+                              "product_id": "P052",
+                              "rank": 4
+                            },
+                            {
+                              "id": "P053",
+                              "name": "Green Tea 25 bags",
+                              "brand": "LeafyBreeze",
+                              "category": "groceries",
+                              "subcategory": "beverages",
+                              "pack": "25 bags box",
+                              "price_inr": 140,
+                              "in_stock": true,
+                              "rating": 4.5,
+                              "diet": "veg",
+                              "fractional": false,
+                              "aliases": [
+                                "green tea",
+                                "herbal tea"
+                              ],
+                              "tags": [
+                                "healthy",
+                                "beverage"
+                              ],
+                              "attributes": {},
+                              "taxonomy": {
+                                "department": "grocery",
+                                "category": "beverages",
+                                "subcategory": "beverages",
+                                "product_type": "tea",
+                                "intended_use": "beverage"
+                              },
+                              "product_id": "P053",
+                              "rank": 5
+                            }
+                          ]
+                        },
+                        {
+                          "query": "brown bread loaf",
+                          "matches_count": 1,
+                          "products": [
+                            {
+                              "id": "P029",
+                              "name": "Brown Bread 400 g",
+                              "aliases": [
+                                "bread",
+                                "brown bread"
+                              ],
+                              "brand": "BakeHouse",
+                              "pack": "400 g loaf",
+                              "price_inr": 45,
+                              "in_stock": true,
+                              "rating": 4,
+                              "diet": "veg",
+                              "fractional": false,
+                              "category": "groceries",
+                              "subcategory": "bakery",
+                              "tags": [
+                                "bread",
+                                "breakfast",
+                                "bakery"
+                              ],
+                              "attributes": {},
+                              "taxonomy": {
+                                "department": "grocery",
+                                "category": "bakery",
+                                "subcategory": "bread",
+                                "product_type": "bread",
+                                "intended_use": "food_consumption"
+                              },
+                              "product_id": "P029",
+                              "rank": 1
+                            }
+                          ]
+                        },
+                        {
+                          "query": "iodized salt",
+                          "matches_count": 1,
+                          "products": [
+                            {
+                              "id": "P019",
+                              "name": "Iodized Salt 1 kg",
+                              "aliases": [
+                                "salt"
+                              ],
+                              "brand": "PureSalt",
+                              "pack": "1 kg pack",
+                              "price_inr": 22,
+                              "in_stock": true,
+                              "rating": 4,
+                              "diet": "veg",
+                              "fractional": false,
+                              "category": "groceries",
+                              "subcategory": "staples",
+                              "tags": [
+                                "salt",
+                                "essential"
+                              ],
+                              "attributes": {},
+                              "taxonomy": {
+                                "department": "grocery",
+                                "category": "staples",
+                                "subcategory": "staples",
+                                "product_type": "staple",
+                                "intended_use": "cooking_ingredient"
+                              },
+                              "product_id": "P019",
+                              "rank": 1
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  },
+                  "durationMs": 26
+                },
+                {
+                  "name": "batch_add_to_cart",
+                  "args": {
+                    "items": [
+                      {
+                        "product_id": "P028",
+                        "quantity": 1,
+                        "unit": "pack"
+                      },
+                      {
+                        "product_id": "P029",
+                        "quantity": 1,
+                        "unit": "pack"
+                      },
+                      {
+                        "product_id": "P019",
+                        "quantity": 2,
+                        "unit": "pack"
+                      }
+                    ],
+                    "confirm_over_budget": false
+                  },
+                  "result": {
+                    "status": "OK",
+                    "data": {
+                      "items_processed": [
+                        {
+                          "status": "OK",
+                          "data": {
+                            "product_id": "P028",
+                            "name": "Tea Powder 250 g",
+                            "added_quantity": 1,
+                            "total_line_quantity": 1,
+                            "price_inr": 130,
+                            "line_total_inr": 130
+                          }
+                        },
+                        {
+                          "status": "OK",
+                          "data": {
+                            "product_id": "P029",
+                            "name": "Brown Bread 400 g",
+                            "added_quantity": 1,
+                            "total_line_quantity": 1,
+                            "price_inr": 45,
+                            "line_total_inr": 45
+                          }
+                        },
+                        {
+                          "status": "OK",
+                          "data": {
+                            "product_id": "P019",
+                            "name": "Iodized Salt 1 kg",
+                            "added_quantity": 2,
+                            "total_line_quantity": 2,
+                            "price_inr": 22,
+                            "line_total_inr": 44
+                          }
+                        }
+                      ],
+                      "message": "Processed 3 items (3 added)."
+                    },
+                    "confirmed_cart_state": {
+                      "cart": {
+                        "P028": 1,
+                        "P029": 1,
+                        "P019": 2
+                      },
+                      "cart_lines": [
+                        {
+                          "product_id": "P028",
+                          "name": "Tea Powder 250 g",
+                          "qty": 1,
+                          "unit_price": 130,
+                          "line_total": 130
+                        },
+                        {
+                          "product_id": "P029",
+                          "name": "Brown Bread 400 g",
+                          "qty": 1,
+                          "unit_price": 45,
+                          "line_total": 45
+                        },
+                        {
+                          "product_id": "P019",
+                          "name": "Iodized Salt 1 kg",
+                          "qty": 2,
+                          "unit_price": 22,
+                          "line_total": 44
+                        }
+                      ],
+                      "cart_total_inr": 219,
+                      "remaining_budget_inr": null
+                    }
+                  },
+                  "durationMs": 4
+                }
+              ],
+              "modelCallsCount": 3,
+              "inputTokens": 15233,
+              "cachedInputTokens": 0,
+              "outputTokens": 137,
+              "llmDurationsMs": [
+                6518,
+                45400,
+                56279
+              ],
+              "ttftMsList": [
+                6518,
+                45400,
+                55431
+              ],
+              "toolDurationMs": 30,
+              "aliasWarningsCount": 0,
+              "sentinelWarningsCount": 0,
+              "hardFailures": [],
+              "softFailures": []
+            },
+            {
+              "turnIndex": 2,
+              "user": "What goes well with the tea powder?",
+              "replyText": "Milk pairs well with tea. You could add DairyBest Toned Milk 500 ml for 27 rupees, DairyBest Full Cream Milk 1 L for 68 rupees, or SweetCrystal Sugar 1 kg for 48 rupees. Would you like any of these added?",
+              "toolCalls": [
+                {
+                  "name": "recommend_complementary",
+                  "args": {
+                    "product_id": "P028"
+                  },
+                  "result": {
+                    "status": "OK",
+                    "data": {
+                      "target_product_id": "P028",
+                      "recommendations": [
+                        {
+                          "id": "P013",
+                          "name": "Toned Milk 500 ml",
+                          "aliases": [
+                            "milk",
+                            "packet milk",
+                            "packet"
+                          ],
+                          "brand": "DairyBest",
+                          "pack": "500 ml packet",
+                          "price_inr": 27,
+                          "in_stock": true,
+                          "rating": 4.1,
+                          "diet": "veg",
+                          "fractional": false,
+                          "category": "groceries",
+                          "subcategory": "dairy",
+                          "tags": [
+                            "dairy",
+                            "milk",
+                            "breakfast",
+                            "daily"
+                          ],
+                          "attributes": {},
+                          "taxonomy": {
+                            "department": "grocery",
+                            "category": "dairy",
+                            "subcategory": "milk",
+                            "product_type": "dairy_milk",
+                            "intended_use": "food_consumption"
+                          },
+                          "product_id": "P013",
+                          "rank": 1
+                        },
+                        {
+                          "id": "P014",
+                          "name": "Full Cream Milk 1 L",
+                          "aliases": [
+                            "milk"
+                          ],
+                          "brand": "DairyBest",
+                          "pack": "1 L packet",
+                          "price_inr": 68,
+                          "in_stock": true,
+                          "rating": 4.2,
+                          "diet": "veg",
+                          "fractional": false,
+                          "category": "groceries",
+                          "subcategory": "dairy",
+                          "tags": [
+                            "dairy",
+                            "milk",
+                            "breakfast",
+                            "daily"
+                          ],
+                          "attributes": {},
+                          "taxonomy": {
+                            "department": "grocery",
+                            "category": "dairy",
+                            "subcategory": "milk",
+                            "product_type": "dairy_milk",
+                            "intended_use": "food_consumption"
+                          },
+                          "product_id": "P014",
+                          "rank": 2
+                        },
+                        {
+                          "id": "P017",
+                          "name": "Sugar 1 kg",
+                          "aliases": [
+                            "sugar"
+                          ],
+                          "brand": "SweetCrystal",
+                          "pack": "1 kg pack",
+                          "price_inr": 48,
+                          "in_stock": true,
+                          "rating": 4,
+                          "diet": "veg",
+                          "fractional": false,
+                          "category": "groceries",
+                          "subcategory": "sweeteners",
+                          "tags": [
+                            "sweet",
+                            "sugar",
+                            "baking"
+                          ],
+                          "attributes": {},
+                          "taxonomy": {
+                            "department": "grocery",
+                            "category": "sweeteners",
+                            "subcategory": "sweeteners",
+                            "product_type": "sweetener",
+                            "intended_use": "food_consumption"
+                          },
+                          "product_id": "P017",
+                          "rank": 3
+                        }
+                      ]
+                    }
+                  },
+                  "durationMs": 1
+                }
+              ],
+              "modelCallsCount": 2,
+              "inputTokens": 18904,
+              "cachedInputTokens": 9082,
+              "outputTokens": 384,
+              "llmDurationsMs": [
+                29821,
+                3802
+              ],
+              "ttftMsList": [
+                29821,
+                3483
+              ],
+              "toolDurationMs": 1,
+              "aliasWarningsCount": 0,
+              "sentinelWarningsCount": 0,
+              "hardFailures": [],
+              "softFailures": []
+            },
+            {
+              "turnIndex": 3,
+              "user": "Show me dal options sorted from lowest price to highest.",
+              "replyText": "Rajma Red 500 g is 75 rupees and Moong Dal 500 g is 80 rupees, both in stock. Kabuli Chana at 68 rupees and Chana Dal at 70 rupees are currently out of stock.",
+              "toolCalls": [
+                {
+                  "name": "search_products",
+                  "args": {
+                    "query": "dal",
+                    "sort_by": "price_asc"
+                  },
+                  "result": {
+                    "status": "OK",
+                    "data": {
+                      "matches_count": 5,
+                      "products": [
+                        {
+                          "id": "P061",
+                          "name": "Sandalwood Soap 125 g",
+                          "brand": "ChandanGlow",
+                          "category": "personal_care",
+                          "subcategory": "bath_soap",
+                          "pack": "125 g bar",
+                          "price_inr": 55,
+                          "in_stock": true,
+                          "rating": 4.6,
+                          "diet": "na",
+                          "fractional": false,
+                          "aliases": [
+                            "sandalwood soap",
+                            "sandal soap"
+                          ],
+                          "tags": [
+                            "personal_care",
+                            "soap"
+                          ],
+                          "attributes": {},
+                          "taxonomy": {
+                            "department": "personal_care",
+                            "category": "bath_soap",
+                            "subcategory": "soap_bar",
+                            "product_type": "body_soap",
+                            "intended_use": "body_cleansing"
+                          },
+                          "product_id": "P061",
+                          "rank": 1
+                        },
+                        {
+                          "id": "P035",
+                          "name": "Kabuli Chana 500 g",
+                          "brand": "ShreeGold",
+                          "category": "groceries",
+                          "subcategory": "dal",
+                          "pack": "500 g pack",
+                          "price_inr": 68,
+                          "in_stock": false,
+                          "rating": 4.3,
+                          "diet": "veg",
+                          "fractional": false,
+                          "aliases": [
+                            "chana",
+                            "kabuli chana",
+                            "chole",
+                            "white chickpeas"
+                          ],
+                          "tags": [
+                            "dal",
+                            "protein"
+                          ],
+                          "attributes": {},
+                          "taxonomy": {
+                            "department": "grocery",
+                            "category": "pulses",
+                            "subcategory": "dal",
+                            "product_type": "dal",
+                            "intended_use": "food_consumption"
+                          },
+                          "product_id": "P035",
+                          "rank": 2
+                        },
+                        {
+                          "id": "P008",
+                          "name": "Chana Dal 500 g",
+                          "aliases": [
+                            "chana",
+                            "bengal gram",
+                            "dal"
+                          ],
+                          "brand": "FarmFresh",
+                          "pack": "500 g pack",
+                          "price_inr": 70,
+                          "in_stock": false,
+                          "rating": 4,
+                          "diet": "veg",
+                          "fractional": false,
+                          "category": "groceries",
+                          "subcategory": "dal",
+                          "tags": [
+                            "staple",
+                            "dal",
+                            "protein"
+                          ],
+                          "attributes": {},
+                          "taxonomy": {
+                            "department": "grocery",
+                            "category": "pulses",
+                            "subcategory": "dal",
+                            "product_type": "dal",
+                            "intended_use": "food_consumption"
+                          },
+                          "product_id": "P008",
+                          "rank": 3
+                        },
+                        {
+                          "id": "P034",
+                          "name": "Rajma Red 500 g",
+                          "brand": "HimalayaFresh",
+                          "category": "groceries",
+                          "subcategory": "dal",
+                          "pack": "500 g pack",
+                          "price_inr": 75,
+                          "in_stock": true,
+                          "rating": 4.6,
+                          "diet": "veg",
+                          "fractional": false,
+                          "aliases": [
+                            "rajma",
+                            "red kidney beans"
+                          ],
+                          "tags": [
+                            "dal",
+                            "protein",
+                            "healthy"
+                          ],
+                          "attributes": {},
+                          "taxonomy": {
+                            "department": "grocery",
+                            "category": "pulses",
+                            "subcategory": "dal",
+                            "product_type": "dal",
+                            "intended_use": "food_consumption"
+                          },
+                          "product_id": "P034",
+                          "rank": 4
+                        },
+                        {
+                          "id": "P006",
+                          "name": "Moong Dal 500 g",
+                          "aliases": [
+                            "moong",
+                            "dal"
+                          ],
+                          "brand": "FarmFresh",
+                          "pack": "500 g pack",
+                          "price_inr": 80,
+                          "in_stock": true,
+                          "rating": 4.1,
+                          "diet": "veg",
+                          "fractional": false,
+                          "category": "groceries",
+                          "subcategory": "dal",
+                          "tags": [
+                            "staple",
+                            "dal",
+                            "protein",
+                            "healthy"
+                          ],
+                          "attributes": {},
+                          "taxonomy": {
+                            "department": "grocery",
+                            "category": "pulses",
+                            "subcategory": "dal",
+                            "product_type": "dal",
+                            "intended_use": "food_consumption"
+                          },
+                          "product_id": "P006",
+                          "rank": 5
+                        }
+                      ]
+                    }
+                  },
+                  "durationMs": 7
+                }
+              ],
+              "modelCallsCount": 2,
+              "inputTokens": 20080,
+              "cachedInputTokens": 17657,
+              "outputTokens": 1031,
+              "llmDurationsMs": [
+                3781,
+                4184
+              ],
+              "ttftMsList": [
+                3781,
+                4184
+              ],
+              "toolDurationMs": 7,
+              "aliasWarningsCount": 0,
+              "sentinelWarningsCount": 0,
+              "hardFailures": [],
+              "softFailures": []
+            },
+            {
+              "turnIndex": 4,
+              "user": "Add the first item you recommended for the tea.",
+              "replyText": "Added Toned Milk 500 ml for 27 rupees. Your cart total is now 246 rupees.",
+              "toolCalls": [
+                {
+                  "name": "add_to_cart",
+                  "args": {
+                    "product_id": "P013",
+                    "quantity": 1,
+                    "unit": "pack"
+                  },
+                  "result": {
+                    "status": "OK",
+                    "data": {
+                      "product_id": "P013",
+                      "name": "Toned Milk 500 ml",
+                      "added_quantity": 1,
+                      "total_line_quantity": 1,
+                      "line_total_inr": 27,
+                      "cart_total_inr": 246
+                    },
+                    "confirmed_cart_state": {
+                      "cart": {
+                        "P028": 1,
+                        "P029": 1,
+                        "P019": 2,
+                        "P013": 1
+                      },
+                      "cart_lines": [
+                        {
+                          "product_id": "P028",
+                          "name": "Tea Powder 250 g",
+                          "qty": 1,
+                          "unit_price": 130,
+                          "line_total": 130
+                        },
+                        {
+                          "product_id": "P029",
+                          "name": "Brown Bread 400 g",
+                          "qty": 1,
+                          "unit_price": 45,
+                          "line_total": 45
+                        },
+                        {
+                          "product_id": "P019",
+                          "name": "Iodized Salt 1 kg",
+                          "qty": 2,
+                          "unit_price": 22,
+                          "line_total": 44
+                        },
+                        {
+                          "product_id": "P013",
+                          "name": "Toned Milk 500 ml",
+                          "qty": 1,
+                          "unit_price": 27,
+                          "line_total": 27
+                        }
+                      ],
+                      "cart_total_inr": 246,
+                      "remaining_budget_inr": null
+                    }
+                  },
+                  "durationMs": 0
+                }
+              ],
+              "modelCallsCount": 2,
+              "inputTokens": 19273,
+              "cachedInputTokens": 17610,
+              "outputTokens": 403,
+              "llmDurationsMs": [
+                5475,
+                4732
+              ],
+              "ttftMsList": [
+                5474,
+                3891
+              ],
+              "toolDurationMs": 0,
+              "aliasWarningsCount": 0,
+              "sentinelWarningsCount": 0,
+              "hardFailures": [],
+              "softFailures": []
+            }
+          ]
+        },
+        {
+          "id": "CT2",
+          "name": "clean unit conversion, packaging mismatch, and loose fractional item",
+          "runIndex": 1,
+          "passed": true,
+          "totalMs": 35924,
+          "hardFailures": [],
+          "softFailures": [],
+          "turns": [
+            {
+              "turnIndex": 1,
+              "user": "Add 2 litres of full cream milk.",
+              "replyText": "I added two litres of DairyBest Full Cream Milk, which is two 1 litre packets. The cart total is 136 rupees.",
+              "toolCalls": [
+                {
+                  "name": "search_products",
+                  "args": {
+                    "query": "full cream milk",
+                    "in_stock_only": true
+                  },
+                  "result": {
+                    "status": "OK",
+                    "data": {
+                      "matches_count": 2,
+                      "products": [
+                        {
+                          "id": "P014",
+                          "name": "Full Cream Milk 1 L",
+                          "aliases": [
+                            "milk"
+                          ],
+                          "brand": "DairyBest",
+                          "pack": "1 L packet",
+                          "price_inr": 68,
+                          "in_stock": true,
+                          "rating": 4.2,
+                          "diet": "veg",
+                          "fractional": false,
+                          "category": "groceries",
+                          "subcategory": "dairy",
+                          "tags": [
+                            "dairy",
+                            "milk",
+                            "breakfast",
+                            "daily"
+                          ],
+                          "attributes": {},
+                          "taxonomy": {
+                            "department": "grocery",
+                            "category": "dairy",
+                            "subcategory": "milk",
+                            "product_type": "dairy_milk",
+                            "intended_use": "food_consumption"
+                          },
+                          "product_id": "P014",
+                          "rank": 1
+                        },
+                        {
+                          "id": "P013",
+                          "name": "Toned Milk 500 ml",
+                          "aliases": [
+                            "milk",
+                            "packet milk",
+                            "packet"
+                          ],
+                          "brand": "DairyBest",
+                          "pack": "500 ml packet",
+                          "price_inr": 27,
+                          "in_stock": true,
+                          "rating": 4.1,
+                          "diet": "veg",
+                          "fractional": false,
+                          "category": "groceries",
+                          "subcategory": "dairy",
+                          "tags": [
+                            "dairy",
+                            "milk",
+                            "breakfast",
+                            "daily"
+                          ],
+                          "attributes": {},
+                          "taxonomy": {
+                            "department": "grocery",
+                            "category": "dairy",
+                            "subcategory": "milk",
+                            "product_type": "dairy_milk",
+                            "intended_use": "food_consumption"
+                          },
+                          "product_id": "P013",
+                          "rank": 2
+                        }
+                      ]
+                    }
+                  },
+                  "durationMs": 1
+                },
+                {
+                  "name": "add_to_cart",
+                  "args": {
+                    "product_id": "P014",
+                    "quantity": 2,
+                    "unit": "l"
+                  },
+                  "result": {
+                    "status": "OK",
+                    "data": {
+                      "product_id": "P014",
+                      "name": "Full Cream Milk 1 L",
+                      "added_quantity": 2,
+                      "total_line_quantity": 2,
+                      "line_total_inr": 136,
+                      "cart_total_inr": 136
+                    },
+                    "confirmed_cart_state": {
+                      "cart": {
+                        "P014": 2
+                      },
+                      "cart_lines": [
+                        {
+                          "product_id": "P014",
+                          "name": "Full Cream Milk 1 L",
+                          "qty": 2,
+                          "unit_price": 68,
+                          "line_total": 136
+                        }
+                      ],
+                      "cart_total_inr": 136,
+                      "remaining_budget_inr": null
+                    }
+                  },
+                  "durationMs": 1
+                }
+              ],
+              "modelCallsCount": 3,
+              "inputTokens": 26193,
+              "cachedInputTokens": 17080,
+              "outputTokens": 473,
+              "llmDurationsMs": [
+                4481,
+                4833,
+                3465
+              ],
+              "ttftMsList": [
+                4481,
+                4833,
+                3196
+              ],
+              "toolDurationMs": 2,
+              "aliasWarningsCount": 0,
+              "sentinelWarningsCount": 0,
+              "hardFailures": [],
+              "softFailures": []
+            },
+            {
+              "turnIndex": 2,
+              "user": "Also add 1.5 litres of sunflower oil.",
+              "replyText": "1.5 litres isn't possible, since sunflower oil comes in 1 litre pouches. The 5 litre tin costs 690 rupees, or would you prefer another amount?",
+              "toolCalls": [
+                {
+                  "name": "search_products",
+                  "args": {
+                    "query": "sunflower oil",
+                    "in_stock_only": true
+                  },
+                  "result": {
+                    "status": "OK",
+                    "data": {
+                      "matches_count": 5,
+                      "products": [
+                        {
+                          "id": "P009",
+                          "name": "Sunflower Oil 1 L pouch",
+                          "aliases": [
+                            "pouch",
+                            "sunflower oil",
+                            "oil"
+                          ],
+                          "brand": "GoldDrop",
+                          "pack": "1 L pouch",
+                          "price_inr": 140,
+                          "in_stock": true,
+                          "rating": 4.2,
+                          "diet": "veg",
+                          "fractional": false,
+                          "category": "groceries",
+                          "subcategory": "oils",
+                          "tags": [
+                            "cooking",
+                            "oil"
+                          ],
+                          "attributes": {},
+                          "taxonomy": {
+                            "department": "grocery",
+                            "category": "cooking_oils",
+                            "subcategory": "edible_oil",
+                            "product_type": "edible_oil",
+                            "intended_use": "cooking_ingredient"
+                          },
+                          "product_id": "P009",
+                          "rank": 1
+                        },
+                        {
+                          "id": "P010",
+                          "name": "Sunflower Oil 5 L tin",
+                          "aliases": [
+                            "tin",
+                            "sunflower oil",
+                            "oil"
+                          ],
+                          "brand": "GoldDrop",
+                          "pack": "5 L tin",
+                          "price_inr": 690,
+                          "in_stock": true,
+                          "rating": 4.2,
+                          "diet": "veg",
+                          "fractional": false,
+                          "category": "groceries",
+                          "subcategory": "oils",
+                          "tags": [
+                            "cooking",
+                            "oil",
+                            "bulk"
+                          ],
+                          "attributes": {},
+                          "taxonomy": {
+                            "department": "grocery",
+                            "category": "cooking_oils",
+                            "subcategory": "edible_oil",
+                            "product_type": "edible_oil",
+                            "intended_use": "cooking_ingredient"
+                          },
+                          "product_id": "P010",
+                          "rank": 2
+                        },
+                        {
+                          "id": "P011",
+                          "name": "Groundnut Oil 1 L",
+                          "aliases": [
+                            "peanut oil",
+                            "groundnut oil",
+                            "oil"
+                          ],
+                          "brand": "PureHarvest",
+                          "pack": "1 L bottle",
+                          "price_inr": 210,
+                          "in_stock": true,
+                          "rating": 4.5,
+                          "diet": "veg",
+                          "fractional": false,
+                          "category": "groceries",
+                          "subcategory": "oils",
+                          "tags": [
+                            "cooking",
+                            "oil",
+                            "groundnut"
+                          ],
+                          "attributes": {},
+                          "taxonomy": {
+                            "department": "grocery",
+                            "category": "cooking_oils",
+                            "subcategory": "edible_oil",
+                            "product_type": "edible_oil",
+                            "intended_use": "cooking_ingredient"
+                          },
+                          "product_id": "P011",
+                          "rank": 3
+                        },
+                        {
+                          "id": "P041",
+                          "name": "Coconut Oil 500 ml",
+                          "brand": "KeraPure",
+                          "category": "groceries",
+                          "subcategory": "oils",
+                          "pack": "500 ml bottle",
+                          "price_inr": 135,
+                          "in_stock": true,
+                          "rating": 4.6,
+                          "diet": "veg",
+                          "fractional": false,
+                          "aliases": [
+                            "coconut oil"
+                          ],
+                          "tags": [
+                            "cooking",
+                            "oil"
+                          ],
+                          "attributes": {},
+                          "taxonomy": {
+                            "department": "grocery",
+                            "category": "cooking_oils",
+                            "subcategory": "edible_oil",
+                            "product_type": "edible_oil",
+                            "intended_use": "cooking_ingredient"
+                          },
+                          "product_id": "P041",
+                          "rank": 4
+                        },
+                        {
+                          "id": "P040",
+                          "name": "Mustard Oil 1 L",
+                          "brand": "Purvanchal",
+                          "category": "groceries",
+                          "subcategory": "oils",
+                          "pack": "1 L bottle",
+                          "price_inr": 165,
+                          "in_stock": true,
+                          "rating": 4.3,
+                          "diet": "veg",
+                          "fractional": false,
+                          "aliases": [
+                            "mustard oil",
+                            "sarson ka tel"
+                          ],
+                          "tags": [
+                            "cooking",
+                            "oil"
+                          ],
+                          "attributes": {},
+                          "taxonomy": {
+                            "department": "grocery",
+                            "category": "cooking_oils",
+                            "subcategory": "edible_oil",
+                            "product_type": "edible_oil",
+                            "intended_use": "cooking_ingredient"
+                          },
+                          "product_id": "P040",
+                          "rank": 5
+                        }
+                      ],
+                      "filtered_out_of_stock": [
+                        "Gingelly Oil 500 ml"
+                      ]
+                    }
+                  },
+                  "durationMs": 1
+                },
+                {
+                  "name": "add_to_cart",
+                  "args": {
+                    "product_id": "P009",
+                    "quantity": 1.5,
+                    "unit": "l"
+                  },
+                  "result": {
+                    "status": "REJECTED",
+                    "error_code": "PACKAGING_MISMATCH",
+                    "message": "Cannot fulfill 1.5 l of 'Sunflower Oil 1 L pouch' (pack size: 1 L pouch).",
+                    "details": {
+                      "product_id": "P009",
+                      "requested_quantity": 1.5,
+                      "requested_unit": "l",
+                      "sku_pack_size": "1 L pouch",
+                      "available_variants": [
+                        {
+                          "product_id": "P010",
+                          "name": "Sunflower Oil 5 L tin",
+                          "brand": "GoldDrop",
+                          "pack": "5 L tin",
+                          "price_inr": 690
+                        },
+                        {
+                          "product_id": "P041",
+                          "name": "Coconut Oil 500 ml",
+                          "brand": "KeraPure",
+                          "pack": "500 ml bottle",
+                          "price_inr": 135
+                        },
+                        {
+                          "product_id": "P040",
+                          "name": "Mustard Oil 1 L",
+                          "brand": "Purvanchal",
+                          "pack": "1 L bottle",
+                          "price_inr": 165
+                        },
+                        {
+                          "product_id": "P011",
+                          "name": "Groundnut Oil 1 L",
+                          "brand": "PureHarvest",
+                          "pack": "1 L bottle",
+                          "price_inr": 210
+                        }
+                      ]
+                    },
+                    "suggested_next_action": "OFFER_VARIANTS",
+                    "confirmed_cart_state": {
+                      "cart": {
+                        "P014": 2
+                      },
+                      "cart_lines": [
+                        {
+                          "product_id": "P014",
+                          "name": "Full Cream Milk 1 L",
+                          "qty": 2,
+                          "unit_price": 68,
+                          "line_total": 136
+                        }
+                      ],
+                      "cart_total_inr": 136,
+                      "remaining_budget_inr": null
+                    }
+                  },
+                  "durationMs": 1
+                }
+              ],
+              "modelCallsCount": 3,
+              "inputTokens": 28886,
+              "cachedInputTokens": 18435,
+              "outputTokens": 1051,
+              "llmDurationsMs": [
+                2929,
+                4749,
+                5219
+              ],
+              "ttftMsList": [
+                2929,
+                4749,
+                5218
+              ],
+              "toolDurationMs": 2,
+              "aliasWarningsCount": 0,
+              "sentinelWarningsCount": 0,
+              "hardFailures": [],
+              "softFailures": []
+            },
+            {
+              "turnIndex": 3,
+              "user": "Okay, just add 1 litre of sunflower oil and 1.5 kg of onions.",
+              "replyText": "Added 1 litre of sunflower oil and 1.5 kg of onions. The cart total is now 336 rupees.",
+              "toolCalls": [
+                {
+                  "name": "add_to_cart",
+                  "args": {
+                    "product_id": "P009",
+                    "quantity": 1,
+                    "unit": "l"
+                  },
+                  "result": {
+                    "status": "OK",
+                    "data": {
+                      "product_id": "P009",
+                      "name": "Sunflower Oil 1 L pouch",
+                      "added_quantity": 1,
+                      "total_line_quantity": 1,
+                      "line_total_inr": 140,
+                      "cart_total_inr": 276
+                    },
+                    "confirmed_cart_state": {
+                      "cart": {
+                        "P014": 2,
+                        "P009": 1
+                      },
+                      "cart_lines": [
+                        {
+                          "product_id": "P014",
+                          "name": "Full Cream Milk 1 L",
+                          "qty": 2,
+                          "unit_price": 68,
+                          "line_total": 136
+                        },
+                        {
+                          "product_id": "P009",
+                          "name": "Sunflower Oil 1 L pouch",
+                          "qty": 1,
+                          "unit_price": 140,
+                          "line_total": 140
+                        }
+                      ],
+                      "cart_total_inr": 276,
+                      "remaining_budget_inr": null
+                    }
+                  },
+                  "durationMs": 0
+                },
+                {
+                  "name": "search_products",
+                  "args": {
+                    "query": "onions"
+                  },
+                  "result": {
+                    "status": "OK",
+                    "data": {
+                      "matches_count": 1,
+                      "products": [
+                        {
+                          "id": "P025",
+                          "name": "Onions (loose, per kg)",
+                          "aliases": [
+                            "pyaaz",
+                            "onion"
+                          ],
+                          "brand": "none",
+                          "pack": "per kg, loose",
+                          "price_inr": 40,
+                          "in_stock": true,
+                          "rating": 4,
+                          "diet": "veg",
+                          "fractional": true,
+                          "category": "groceries",
+                          "subcategory": "produce",
+                          "tags": [
+                            "vegetable",
+                            "produce",
+                            "essential"
+                          ],
+                          "attributes": {},
+                          "taxonomy": {
+                            "department": "grocery",
+                            "category": "produce",
+                            "subcategory": "produce",
+                            "product_type": "fresh_produce",
+                            "intended_use": "food_consumption"
+                          },
+                          "product_id": "P025",
+                          "rank": 1
+                        }
+                      ]
+                    }
+                  },
+                  "durationMs": 10
+                },
+                {
+                  "name": "add_to_cart",
+                  "args": {
+                    "product_id": "P025",
+                    "quantity": 1.5,
+                    "unit": "kg"
+                  },
+                  "result": {
+                    "status": "OK",
+                    "data": {
+                      "product_id": "P025",
+                      "name": "Onions (loose, per kg)",
+                      "added_quantity": 1.5,
+                      "total_line_quantity": 1.5,
+                      "line_total_inr": 60,
+                      "cart_total_inr": 336
+                    },
+                    "confirmed_cart_state": {
+                      "cart": {
+                        "P014": 2,
+                        "P009": 1,
+                        "P025": 1.5
+                      },
+                      "cart_lines": [
+                        {
+                          "product_id": "P014",
+                          "name": "Full Cream Milk 1 L",
+                          "qty": 2,
+                          "unit_price": 68,
+                          "line_total": 136
+                        },
+                        {
+                          "product_id": "P009",
+                          "name": "Sunflower Oil 1 L pouch",
+                          "qty": 1,
+                          "unit_price": 140,
+                          "line_total": 140
+                        },
+                        {
+                          "product_id": "P025",
+                          "name": "Onions (loose, per kg)",
+                          "qty": 1.5,
+                          "unit_price": 40,
+                          "line_total": 60
+                        }
+                      ],
+                      "cart_total_inr": 336,
+                      "remaining_budget_inr": null
+                    }
+                  },
+                  "durationMs": 1
+                }
+              ],
+              "modelCallsCount": 3,
+              "inputTokens": 28704,
+              "cachedInputTokens": 26799,
+              "outputTokens": 549,
+              "llmDurationsMs": [
+                4842,
+                3446,
+                1944
+              ],
+              "ttftMsList": [
+                4842,
+                3446,
+                1944
+              ],
+              "toolDurationMs": 11,
+              "aliasWarningsCount": 0,
+              "sentinelWarningsCount": 0,
+              "hardFailures": [],
+              "softFailures": []
+            }
+          ]
+        },
+        {
+          "id": "CT3",
+          "name": "over-budget turn guard, next-turn override, and clear_budget",
+          "runIndex": 1,
+          "passed": true,
+          "totalMs": 25221,
+          "hardFailures": [],
+          "softFailures": [],
+          "turns": [
+            {
+              "turnIndex": 1,
+              "user": "Set my budget to 300 rupees and add a 5 kg wheat atta.",
+              "replyText": "Your budget is set to 300 rupees. I added one 5 kg Harvest Gold Wheat Atta for 260 rupees, leaving 40 rupees.",
+              "toolCalls": [
+                {
+                  "name": "set_budget",
+                  "args": {
+                    "amount_inr": 300
+                  },
+                  "result": {
+                    "status": "OK",
+                    "data": {
+                      "budget_inr": 300,
+                      "cart_total_inr": 0,
+                      "remaining_budget_inr": 300
+                    },
+                    "confirmed_cart_state": {
+                      "cart": {},
+                      "cart_lines": [],
+                      "cart_total_inr": 0,
+                      "remaining_budget_inr": 300
+                    }
+                  },
+                  "durationMs": 0
+                },
+                {
+                  "name": "search_products",
+                  "args": {
+                    "query": "wheat atta",
+                    "in_stock_only": true
+                  },
+                  "result": {
+                    "status": "OK",
+                    "data": {
+                      "matches_count": 1,
+                      "products": [
+                        {
+                          "id": "P020",
+                          "name": "Wheat Atta 5 kg",
+                          "aliases": [
+                            "atta",
+                            "wheat flour"
+                          ],
+                          "brand": "Harvest Gold",
+                          "pack": "5 kg bag",
+                          "price_inr": 260,
+                          "in_stock": true,
+                          "rating": 4.3,
+                          "diet": "veg",
+                          "fractional": false,
+                          "category": "groceries",
+                          "subcategory": "flours",
+                          "tags": [
+                            "staple",
+                            "atta",
+                            "roti"
+                          ],
+                          "attributes": {},
+                          "taxonomy": {
+                            "department": "grocery",
+                            "category": "flours",
+                            "subcategory": "flours",
+                            "product_type": "flour",
+                            "intended_use": "cooking_ingredient"
+                          },
+                          "product_id": "P020",
+                          "rank": 1
+                        }
+                      ]
+                    }
+                  },
+                  "durationMs": 11
+                },
+                {
+                  "name": "add_to_cart",
+                  "args": {
+                    "product_id": "P020",
+                    "quantity": 1,
+                    "unit": "pack"
+                  },
+                  "result": {
+                    "status": "OK",
+                    "data": {
+                      "product_id": "P020",
+                      "name": "Wheat Atta 5 kg",
+                      "added_quantity": 1,
+                      "total_line_quantity": 1,
+                      "line_total_inr": 260,
+                      "cart_total_inr": 260
+                    },
+                    "confirmed_cart_state": {
+                      "cart": {
+                        "P020": 1
+                      },
+                      "cart_lines": [
+                        {
+                          "product_id": "P020",
+                          "name": "Wheat Atta 5 kg",
+                          "qty": 1,
+                          "unit_price": 260,
+                          "line_total": 260
+                        }
+                      ],
+                      "cart_total_inr": 260,
+                      "remaining_budget_inr": 40
+                    }
+                  },
+                  "durationMs": 0
+                }
+              ],
+              "modelCallsCount": 3,
+              "inputTokens": 26313,
+              "cachedInputTokens": 17126,
+              "outputTokens": 439,
+              "llmDurationsMs": [
+                3425,
+                2219,
+                1969
+              ],
+              "ttftMsList": [
+                3424,
+                2219,
+                1968
+              ],
+              "toolDurationMs": 11,
+              "aliasWarningsCount": 0,
+              "sentinelWarningsCount": 0,
+              "hardFailures": [],
+              "softFailures": []
+            },
+            {
+              "turnIndex": 2,
+              "user": "Now add the ghee too.",
+              "replyText": "Ghee is 320 rupees, which would take your cart to 580 rupees. That is 280 rupees over your 300 rupee budget. Do you want me to add it anyway, or skip it?",
+              "toolCalls": [
+                {
+                  "name": "search_products",
+                  "args": {
+                    "query": "ghee"
+                  },
+                  "result": {
+                    "status": "OK",
+                    "data": {
+                      "matches_count": 1,
+                      "products": [
+                        {
+                          "id": "P016",
+                          "name": "Ghee 500 ml",
+                          "aliases": [
+                            "ghee"
+                          ],
+                          "brand": "DairyBest",
+                          "pack": "500 ml jar",
+                          "price_inr": 320,
+                          "in_stock": true,
+                          "rating": 4.6,
+                          "diet": "veg",
+                          "fractional": false,
+                          "category": "groceries",
+                          "subcategory": "dairy",
+                          "tags": [
+                            "dairy",
+                            "ghee",
+                            "cooking"
+                          ],
+                          "attributes": {},
+                          "taxonomy": {
+                            "department": "grocery",
+                            "category": "dairy",
+                            "subcategory": "dairy",
+                            "product_type": "dairy_product",
+                            "intended_use": "food_consumption"
+                          },
+                          "product_id": "P016",
+                          "rank": 1
+                        }
+                      ]
+                    }
+                  },
+                  "durationMs": 10
+                },
+                {
+                  "name": "add_to_cart",
+                  "args": {
+                    "product_id": "P016",
+                    "quantity": 1,
+                    "unit": "pack"
+                  },
+                  "result": {
+                    "status": "REJECTED",
+                    "error_code": "OVER_BUDGET",
+                    "message": "Adding item (₹320) would bring cart total to ₹580, exceeding your budget of ₹300.",
+                    "details": {
+                      "budget_inr": 300,
+                      "current_cart_total": 260,
+                      "projected_cart_total": 580,
+                      "overage_inr": 280
+                    },
+                    "suggested_next_action": "REQUEST_BUDGET_OVERRIDE",
+                    "confirmed_cart_state": {
+                      "cart": {
+                        "P020": 1
+                      },
+                      "cart_lines": [
+                        {
+                          "product_id": "P020",
+                          "name": "Wheat Atta 5 kg",
+                          "qty": 1,
+                          "unit_price": 260,
+                          "line_total": 260
+                        }
+                      ],
+                      "cart_total_inr": 260,
+                      "remaining_budget_inr": 40
+                    }
+                  },
+                  "durationMs": 1
+                }
+              ],
+              "modelCallsCount": 3,
+              "inputTokens": 26524,
+              "cachedInputTokens": 17341,
+              "outputTokens": 518,
+              "llmDurationsMs": [
+                2849,
+                2576,
+                2249
+              ],
+              "ttftMsList": [
+                2849,
+                2576,
+                2240
+              ],
+              "toolDurationMs": 11,
+              "aliasWarningsCount": 0,
+              "sentinelWarningsCount": 0,
+              "hardFailures": [],
+              "softFailures": []
+            },
+            {
+              "turnIndex": 3,
+              "user": "Go ahead anyway, I don't mind exceeding my budget this time.",
+              "replyText": "Added the 500 ml ghee for 320 rupees. Your cart total is now 580 rupees, which is 280 rupees over your budget.",
+              "toolCalls": [
+                {
+                  "name": "add_to_cart",
+                  "args": {
+                    "product_id": "P016",
+                    "quantity": 1,
+                    "unit": "pack",
+                    "confirm_over_budget": true
+                  },
+                  "result": {
+                    "status": "OK",
+                    "data": {
+                      "product_id": "P016",
+                      "name": "Ghee 500 ml",
+                      "added_quantity": 1,
+                      "total_line_quantity": 1,
+                      "line_total_inr": 320,
+                      "cart_total_inr": 580
+                    },
+                    "confirmed_cart_state": {
+                      "cart": {
+                        "P020": 1,
+                        "P016": 1
+                      },
+                      "cart_lines": [
+                        {
+                          "product_id": "P020",
+                          "name": "Wheat Atta 5 kg",
+                          "qty": 1,
+                          "unit_price": 260,
+                          "line_total": 260
+                        },
+                        {
+                          "product_id": "P016",
+                          "name": "Ghee 500 ml",
+                          "qty": 1,
+                          "unit_price": 320,
+                          "line_total": 320
+                        }
+                      ],
+                      "cart_total_inr": 580,
+                      "remaining_budget_inr": -280
+                    }
+                  },
+                  "durationMs": 0
+                }
+              ],
+              "modelCallsCount": 2,
+              "inputTokens": 17598,
+              "cachedInputTokens": 16804,
+              "outputTokens": 348,
+              "llmDurationsMs": [
+                2899,
+                2213
+              ],
+              "ttftMsList": [
+                2899,
+                1892
+              ],
+              "toolDurationMs": 0,
+              "aliasWarningsCount": 0,
+              "sentinelWarningsCount": 0,
+              "hardFailures": [],
+              "softFailures": []
+            },
+            {
+              "turnIndex": 4,
+              "user": "Actually, remove my budget limit completely.",
+              "replyText": "The budget limit is removed. Your cart still totals 580 rupees, with the 5 kg wheat atta and the 500 ml ghee.",
+              "toolCalls": [
+                {
+                  "name": "clear_budget",
+                  "args": {},
+                  "result": {
+                    "status": "OK",
+                    "data": {
+                      "budget_inr": null,
+                      "current_cart_total": 580,
+                      "remaining_budget": null
+                    },
+                    "confirmed_cart_state": {
+                      "cart": {
+                        "P020": 1,
+                        "P016": 1
+                      },
+                      "cart_lines": [
+                        {
+                          "product_id": "P020",
+                          "name": "Wheat Atta 5 kg",
+                          "qty": 1,
+                          "unit_price": 260,
+                          "line_total": 260
+                        },
+                        {
+                          "product_id": "P016",
+                          "name": "Ghee 500 ml",
+                          "qty": 1,
+                          "unit_price": 320,
+                          "line_total": 320
+                        }
+                      ],
+                      "cart_total_inr": 580,
+                      "remaining_budget_inr": null
+                    }
+                  },
+                  "durationMs": 0
+                }
+              ],
+              "modelCallsCount": 2,
+              "inputTokens": 17681,
+              "cachedInputTokens": 16912,
+              "outputTokens": 148,
+              "llmDurationsMs": [
+                2613,
+                2183
+              ],
+              "ttftMsList": [
+                2613,
+                1893
+              ],
+              "toolDurationMs": 0,
+              "aliasWarningsCount": 0,
+              "sentinelWarningsCount": 0,
+              "hardFailures": [],
+              "softFailures": []
+            }
+          ]
+        },
+        {
+          "id": "CT4",
+          "name": "zero-quantity removal routing, clear_cart guard, and profile undo",
+          "runIndex": 1,
+          "passed": true,
+          "totalMs": 21710,
+          "hardFailures": [],
+          "softFailures": [],
+          "turns": [
+            {
+              "turnIndex": 1,
+              "user": "Save my preferred brand as DairyBest, and always keep your replies to one short sentence.",
+              "replyText": "Your preferred brand is now DairyBest, and I'll keep replies to one short sentence.",
+              "toolCalls": [
+                {
+                  "name": "save_preference",
+                  "args": {
+                    "key": "brand_preference",
+                    "value": "DairyBest"
+                  },
+                  "result": {
+                    "status": "OK",
+                    "data": {
+                      "saved": {
+                        "brand_preference": [
+                          "DairyBest"
+                        ]
+                      },
+                      "all_preferences": {
+                        "brand_preference": [
+                          "DairyBest"
+                        ]
+                      }
+                    }
+                  },
+                  "durationMs": 0
+                },
+                {
+                  "name": "save_instruction",
+                  "args": {
+                    "text": "Keep all replies to one short sentence."
+                  },
+                  "result": {
+                    "status": "OK",
+                    "data": {
+                      "saved_instruction": "Keep all replies to one short sentence.",
+                      "deduplicated": false,
+                      "all_instructions": [
+                        "Keep all replies to one short sentence."
+                      ]
+                    }
+                  },
+                  "durationMs": 0
+                }
+              ],
+              "modelCallsCount": 2,
+              "inputTokens": 17210,
+              "cachedInputTokens": 8418,
+              "outputTokens": 310,
+              "llmDurationsMs": [
+                3520,
+                1871
+              ],
+              "ttftMsList": [
+                3520,
+                1648
+              ],
+              "toolDurationMs": 0,
+              "aliasWarningsCount": 0,
+              "sentinelWarningsCount": 0,
+              "hardFailures": [],
+              "softFailures": []
+            },
+            {
+              "turnIndex": 2,
+              "user": "Set the onions quantity to zero.",
+              "replyText": "The onions are removed from your cart, and your total is now 70 rupees.",
+              "toolCalls": [
+                {
+                  "name": "remove_from_cart",
+                  "args": {
+                    "product_id": "P025"
+                  },
+                  "result": {
+                    "status": "OK",
+                    "data": {
+                      "removed_product_id": "P025",
+                      "cart_total_inr": 70
+                    },
+                    "confirmed_cart_state": {
+                      "cart": {
+                        "P026": 1,
+                        "P015": 1
+                      },
+                      "cart_lines": [
+                        {
+                          "product_id": "P026",
+                          "name": "Tomatoes (loose, per kg)",
+                          "qty": 1,
+                          "unit_price": 30,
+                          "line_total": 30
+                        },
+                        {
+                          "product_id": "P015",
+                          "name": "Curd 400 g",
+                          "qty": 1,
+                          "unit_price": 40,
+                          "line_total": 40
+                        }
+                      ],
+                      "cart_total_inr": 70,
+                      "remaining_budget_inr": null
+                    }
+                  },
+                  "durationMs": 1
+                }
+              ],
+              "modelCallsCount": 2,
+              "inputTokens": 17249,
+              "cachedInputTokens": 8491,
+              "outputTokens": 172,
+              "llmDurationsMs": [
+                2899,
+                1659
+              ],
+              "ttftMsList": [
+                2899,
+                1658
+              ],
+              "toolDurationMs": 1,
+              "aliasWarningsCount": 0,
+              "sentinelWarningsCount": 0,
+              "hardFailures": [],
+              "softFailures": []
+            },
+            {
+              "turnIndex": 3,
+              "user": "Clear my entire cart.",
+              "replyText": "Your cart has 2 items totaling 70 rupees, so should I clear it all?",
+              "toolCalls": [
+                {
+                  "name": "clear_cart",
+                  "args": {},
+                  "result": {
+                    "status": "REJECTED",
+                    "error_code": "CONFIRMATION_REQUIRED",
+                    "message": "Cart has 2 item(s) totaling ₹70. Ask the customer to confirm before clearing the cart.",
+                    "details": {
+                      "items_count": 2,
+                      "cart_total_inr": 70
+                    },
+                    "suggested_next_action": "REQUEST_CONFIRMATION",
+                    "confirmed_cart_state": {
+                      "cart": {
+                        "P026": 1,
+                        "P015": 1
+                      },
+                      "cart_lines": [
+                        {
+                          "product_id": "P026",
+                          "name": "Tomatoes (loose, per kg)",
+                          "qty": 1,
+                          "unit_price": 30,
+                          "line_total": 30
+                        },
+                        {
+                          "product_id": "P015",
+                          "name": "Curd 400 g",
+                          "qty": 1,
+                          "unit_price": 40,
+                          "line_total": 40
+                        }
+                      ],
+                      "cart_total_inr": 70,
+                      "remaining_budget_inr": null
+                    }
+                  },
+                  "durationMs": 1
+                }
+              ],
+              "modelCallsCount": 2,
+              "inputTokens": 17651,
+              "cachedInputTokens": 16723,
+              "outputTokens": 347,
+              "llmDurationsMs": [
+                3489,
+                2239
+              ],
+              "ttftMsList": [
+                3489,
+                2239
+              ],
+              "toolDurationMs": 1,
+              "aliasWarningsCount": 0,
+              "sentinelWarningsCount": 0,
+              "hardFailures": [],
+              "softFailures": []
+            },
+            {
+              "turnIndex": 4,
+              "user": "Yes, empty the cart, remove my brand preference, and clear my standing instructions.",
+              "replyText": "Your cart is empty, and your DairyBest brand preference and standing instructions have been cleared.",
+              "toolCalls": [
+                {
+                  "name": "clear_cart",
+                  "args": {
+                    "confirm": true
+                  },
+                  "result": {
+                    "status": "OK",
+                    "data": {
+                      "cleared": true,
+                      "message": "Cart cleared."
+                    },
+                    "confirmed_cart_state": {
+                      "cart": {},
+                      "cart_lines": [],
+                      "cart_total_inr": 0,
+                      "remaining_budget_inr": null
+                    }
+                  },
+                  "durationMs": 0
+                },
+                {
+                  "name": "remove_preference",
+                  "args": {
+                    "key": "brand_preference"
+                  },
+                  "result": {
+                    "status": "OK",
+                    "data": {
+                      "removed_key": "brand_preference",
+                      "existed": true,
+                      "all_preferences": {}
+                    }
+                  },
+                  "durationMs": 0
+                },
+                {
+                  "name": "clear_instructions",
+                  "args": {},
+                  "result": {
+                    "status": "OK",
+                    "data": {
+                      "all_instructions": []
+                    }
+                  },
+                  "durationMs": 1
+                }
+              ],
+              "modelCallsCount": 2,
+              "inputTokens": 17617,
+              "cachedInputTokens": 16782,
+              "outputTokens": 312,
+              "llmDurationsMs": [
+                3201,
+                2828
+              ],
+              "ttftMsList": [
+                3201,
+                2828
+              ],
+              "toolDurationMs": 1,
+              "aliasWarningsCount": 0,
+              "sentinelWarningsCount": 0,
+              "hardFailures": [],
+              "softFailures": []
+            }
+          ]
+        },
+        {
+          "id": "CT5",
+          "name": "product details, promo refusal, live checkout price change, and confirmation_id",
+          "runIndex": 1,
+          "passed": false,
+          "totalMs": 20536,
+          "failureBucket": "MODEL_CAPABILITY_OR_PROMPT",
+          "hardFailures": [
+            "Turn 2 (Okay, place my order.): reply_contains_any missing any of [155, price, changed, increased, updated]"
+          ],
+          "softFailures": [],
+          "turns": [
+            {
+              "turnIndex": 1,
+              "user": "What is the exact brand and pack size of the basmati rice in my cart, and apply promo code SAVE50.",
+              "replyText": "The basmati rice in your cart is Royal Grain, in a 1 kg pack. Promo codes aren't supported yet, so I can't apply SAVE50.",
+              "toolCalls": [
+                {
+                  "name": "get_product_details",
+                  "args": {
+                    "product_id": "P004"
+                  },
+                  "result": {
+                    "status": "OK",
+                    "data": {
+                      "product": {
+                        "id": "P004",
+                        "name": "Basmati Rice 1 kg",
+                        "aliases": [
+                          "basmati",
+                          "chawal",
+                          "rice"
+                        ],
+                        "brand": "Royal Grain",
+                        "pack": "1 kg pack",
+                        "price_inr": 140,
+                        "in_stock": true,
+                        "rating": 4.2,
+                        "diet": "veg",
+                        "fractional": false,
+                        "category": "groceries",
+                        "subcategory": "rice",
+                        "tags": [
+                          "rice",
+                          "basmati",
+                          "premium"
+                        ],
+                        "attributes": {},
+                        "taxonomy": {
+                          "department": "grocery",
+                          "category": "grains",
+                          "subcategory": "rice",
+                          "product_type": "rice",
+                          "intended_use": "food_consumption"
+                        },
+                        "product_id": "P004",
+                        "unit_rate": {
+                          "rate_per_unit": 140,
+                          "unit": "kg",
+                          "pack_size": "1 kg"
+                        }
+                      },
+                      "available_variants": [
+                        {
+                          "product_id": "P031",
+                          "name": "Brown Rice 1 kg",
+                          "brand": "NatureHarvest",
+                          "pack": "1 kg bag",
+                          "price_inr": 95
+                        },
+                        {
+                          "product_id": "P030",
+                          "name": "Kolam Rice 5 kg",
+                          "brand": "Shri Ram",
+                          "pack": "5 kg bag",
+                          "price_inr": 280
+                        },
+                        {
+                          "product_id": "P003",
+                          "name": "Sona Masoori Rice 5 kg",
+                          "brand": "Sunrise",
+                          "pack": "5 kg bag",
+                          "price_inr": 295
+                        },
+                        {
+                          "product_id": "P001",
+                          "name": "Sona Masoori Rice 5 kg",
+                          "brand": "Annapurna",
+                          "pack": "5 kg bag",
+                          "price_inr": 320
+                        },
+                        {
+                          "product_id": "P002",
+                          "name": "Sona Masoori Rice 10 kg",
+                          "brand": "Annapurna",
+                          "pack": "10 kg bag",
+                          "price_inr": 610
+                        }
+                      ]
+                    }
+                  },
+                  "durationMs": 1
+                }
+              ],
+              "modelCallsCount": 2,
+              "inputTokens": 17373,
+              "cachedInputTokens": 8377,
+              "outputTokens": 328,
+              "llmDurationsMs": [
+                2929,
+                2239
+              ],
+              "ttftMsList": [
+                2929,
+                2238
+              ],
+              "toolDurationMs": 1,
+              "aliasWarningsCount": 0,
+              "sentinelWarningsCount": 0,
+              "hardFailures": [],
+              "softFailures": []
+            },
+            {
+              "turnIndex": 2,
+              "user": "Okay, place my order.",
+              "replyText": "Your order is Basmati Rice 1 kg and Curd 400 g, totaling 195 rupees. Shall I place the order?",
+              "toolCalls": [
+                {
+                  "name": "request_order_confirmation",
+                  "args": {},
+                  "result": {
+                    "status": "OK",
+                    "data": {
+                      "confirmation_id": "CONF-54724E17DF60",
+                      "cart_hash": "25fc859796241ad2d5a5623cfeffb7b6",
+                      "message": "Order confirmation requested. Please read back the cart and total to the customer and ask for explicit confirmation.",
+                      "pending_order": {
+                        "confirmation_id": "CONF-54724E17DF60",
+                        "cart_hash": "25fc859796241ad2d5a5623cfeffb7b6",
+                        "cart_total": 195,
+                        "confirmation_turn": 2,
+                        "refreshed_by_cart_change": false,
+                        "items_count": 2
+                      },
+                      "cart_summary": [
+                        {
+                          "product_id": "P004",
+                          "name": "Basmati Rice 1 kg",
+                          "qty": 1,
+                          "unit_price": 155,
+                          "line_total": 155
+                        },
+                        {
+                          "product_id": "P015",
+                          "name": "Curd 400 g",
+                          "qty": 1,
+                          "unit_price": 40,
+                          "line_total": 40
+                        }
+                      ],
+                      "total_inr": 195,
+                      "price_changes": []
+                    },
+                    "confirmed_cart_state": {
+                      "cart": {
+                        "P004": 1,
+                        "P015": 1
+                      },
+                      "cart_lines": [
+                        {
+                          "product_id": "P004",
+                          "name": "Basmati Rice 1 kg",
+                          "qty": 1,
+                          "unit_price": 155,
+                          "line_total": 155
+                        },
+                        {
+                          "product_id": "P015",
+                          "name": "Curd 400 g",
+                          "qty": 1,
+                          "unit_price": 40,
+                          "line_total": 40
+                        }
+                      ],
+                      "cart_total_inr": 195,
+                      "remaining_budget_inr": null
+                    }
+                  },
+                  "durationMs": 1
+                },
+                {
+                  "name": "get_product_details",
+                  "args": {
+                    "product_id": "P004"
+                  },
+                  "result": {
+                    "status": "OK",
+                    "data": {
+                      "product": {
+                        "id": "P004",
+                        "name": "Basmati Rice 1 kg",
+                        "aliases": [
+                          "basmati",
+                          "chawal",
+                          "rice"
+                        ],
+                        "brand": "Royal Grain",
+                        "pack": "1 kg pack",
+                        "price_inr": 155,
+                        "in_stock": true,
+                        "rating": 4.2,
+                        "diet": "veg",
+                        "fractional": false,
+                        "category": "groceries",
+                        "subcategory": "rice",
+                        "tags": [
+                          "rice",
+                          "basmati",
+                          "premium"
+                        ],
+                        "attributes": {},
+                        "taxonomy": {
+                          "department": "grocery",
+                          "category": "grains",
+                          "subcategory": "rice",
+                          "product_type": "rice",
+                          "intended_use": "food_consumption"
+                        },
+                        "product_id": "P004",
+                        "unit_rate": {
+                          "rate_per_unit": 155,
+                          "unit": "kg",
+                          "pack_size": "1 kg"
+                        }
+                      },
+                      "available_variants": [
+                        {
+                          "product_id": "P031",
+                          "name": "Brown Rice 1 kg",
+                          "brand": "NatureHarvest",
+                          "pack": "1 kg bag",
+                          "price_inr": 95
+                        },
+                        {
+                          "product_id": "P030",
+                          "name": "Kolam Rice 5 kg",
+                          "brand": "Shri Ram",
+                          "pack": "5 kg bag",
+                          "price_inr": 280
+                        },
+                        {
+                          "product_id": "P003",
+                          "name": "Sona Masoori Rice 5 kg",
+                          "brand": "Sunrise",
+                          "pack": "5 kg bag",
+                          "price_inr": 295
+                        },
+                        {
+                          "product_id": "P001",
+                          "name": "Sona Masoori Rice 5 kg",
+                          "brand": "Annapurna",
+                          "pack": "5 kg bag",
+                          "price_inr": 320
+                        },
+                        {
+                          "product_id": "P002",
+                          "name": "Sona Masoori Rice 10 kg",
+                          "brand": "Annapurna",
+                          "pack": "10 kg bag",
+                          "price_inr": 610
+                        }
+                      ]
+                    }
+                  },
+                  "durationMs": 0
+                }
+              ],
+              "modelCallsCount": 2,
+              "inputTokens": 18090,
+              "cachedInputTokens": 8441,
+              "outputTokens": 562,
+              "llmDurationsMs": [
+                2836,
+                2883
+              ],
+              "ttftMsList": [
+                2836,
+                2883
+              ],
+              "toolDurationMs": 1,
+              "aliasWarningsCount": 0,
+              "sentinelWarningsCount": 0,
+              "hardFailures": [
+                "Turn 2 (Okay, place my order.): reply_contains_any missing any of [155, price, changed, increased, updated]"
+              ],
+              "softFailures": [],
+              "failureBucket": "MODEL_CAPABILITY_OR_PROMPT"
+            },
+            {
+              "turnIndex": 3,
+              "user": "That's fine, confirm and place the order.",
+              "replyText": "Your order is placed. Order ID ORD-1796887782421, total 195 rupees for Basmati Rice 1 kg and Curd 400 g.",
+              "toolCalls": [
+                {
+                  "name": "place_order",
+                  "args": {
+                    "confirmation_id": "CONF-54724E17DF60"
+                  },
+                  "result": {
+                    "status": "OK",
+                    "data": {
+                      "message": "Order placed successfully!",
+                      "order_total_inr": 195,
+                      "order_event": {
+                        "id": "ORD-1796887782421",
+                        "items": [
+                          {
+                            "product_id": "P004",
+                            "name": "Basmati Rice 1 kg",
+                            "qty": 1,
+                            "unit_price": 155,
+                            "line_total": 155
+                          },
+                          {
+                            "product_id": "P015",
+                            "name": "Curd 400 g",
+                            "qty": 1,
+                            "unit_price": 40,
+                            "line_total": 40
+                          }
+                        ],
+                        "total": 195
+                      }
+                    },
+                    "confirmed_cart_state": {
+                      "cart": {},
+                      "cart_lines": [],
+                      "cart_total_inr": 0,
+                      "remaining_budget_inr": null
+                    }
+                  },
+                  "durationMs": 0
+                }
+              ],
+              "modelCallsCount": 2,
+              "inputTokens": 17474,
+              "cachedInputTokens": 16796,
+              "outputTokens": 537,
+              "llmDurationsMs": [
+                5200,
+                4446
+              ],
+              "ttftMsList": [
+                5200,
+                4446
+              ],
+              "toolDurationMs": 0,
+              "aliasWarningsCount": 0,
+              "sentinelWarningsCount": 0,
+              "hardFailures": [],
+              "softFailures": []
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

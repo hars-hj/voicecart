@@ -308,19 +308,17 @@ describe('Tool Schemas, Self-Correction & Rank Resolution', () => {
       const searchVal = validateToolArgs('search_products', {
         query: 'milk',
         max_price: 0,
-        brand: '',
-        category: '   '
+        brand: ''
       });
       expect(searchVal.ok).toBe(true);
       if (searchVal.ok) {
         expect(searchVal.args.filter_by_price).toBe(false);
         expect(searchVal.args.max_price).toBeUndefined();
         expect(searchVal.args.brand).toBeUndefined();
-        expect(searchVal.args.category).toBeUndefined();
+        expect((searchVal.args as Record<string, unknown>).category).toBeUndefined();
         expect(searchVal.sanitizedSentinels).toEqual([
           { field: 'max_price', value: 0 },
-          { field: 'brand', value: '' },
-          { field: 'category', value: '   ' }
+          { field: 'brand', value: '' }
         ]);
 
         const state = createInitialState();
@@ -450,5 +448,22 @@ describe('Tool Schemas, Self-Correction & Rank Resolution', () => {
     const saveAny = validateToolArgs('save_preference', { key: 'diet', value: 'any' });
     expect(saveAny.ok).toBe(false);
     if (!saveAny.ok) expect(saveAny.error_code).toBe('INVALID_PARAMETER');
+  });
+
+  it('does not expose category parameter on search_products or batch_search_products and ignores hallucinated category', async () => {
+    const searchDef = TOOL_DEFINITIONS.find((t) => t.name === 'search_products');
+    const batchDef = TOOL_DEFINITIONS.find((t) => t.name === 'batch_search_products');
+    expect(searchDef?.parameters.properties).not.toHaveProperty('category');
+    expect(batchDef?.parameters.properties.items.items.properties).not.toHaveProperty('category');
+
+    const state = createInitialState();
+    const res = await executeToolAsync(
+      state,
+      'search_products',
+      { query: 'Assorted Indian Traditional Sweets Box', category: 'sweeteners' },
+      defaultCatalog
+    );
+    expect(res.status).toBe('OK');
+    expect(res.data!.products.some((p: any) => p.id === 'P112')).toBe(true);
   });
 });

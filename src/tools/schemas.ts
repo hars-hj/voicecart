@@ -1,5 +1,4 @@
 import { z } from 'zod';
-import { VALID_SEARCH_CATEGORIES } from './taxonomy';
 
 const nonEmptyStr = z.string().trim().min(1);
 const coerceNumber = z.union([z.number(), z.string().trim().min(1)]).transform((v, ctx) => {
@@ -16,7 +15,6 @@ const SearchFilterFields = {
   max_price: coerceNumber.optional(),
   in_stock_only: z.boolean().optional(),
   diet: z.enum(['any', 'veg', 'non_veg']).optional().default('any'),
-  category: z.enum(VALID_SEARCH_CATEGORIES).optional(),
   brand: z.string().trim().optional(),
   sort_by: z.enum(['relevance', 'price_asc', 'price_desc', 'unit_price_asc']).optional().default('relevance')
 };
@@ -269,7 +267,7 @@ const SEARCH_ALIAS_MAP: Record<string, string> = {
   brand_preference: 'brand'
 };
 
-const SEARCH_STRING_FILTER_FIELDS = ['brand', 'category', 'diet', 'sort_by'] as const;
+const SEARCH_STRING_FILTER_FIELDS = ['brand', 'diet', 'sort_by'] as const;
 
 function sanitizeSearchItemSentinels(
   toolName: string,

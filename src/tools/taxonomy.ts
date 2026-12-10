@@ -1,40 +1,6 @@
 import { CatalogProduct, ProductTaxonomy, ShoppingIntent } from '../types';
 import { normalizeText } from '../util/text';
 
-export const VALID_SEARCH_CATEGORIES = [
-  'groceries',
-  'grocery',
-  'staples',
-  'grains',
-  'pulses',
-  'cooking_oils',
-  'dairy',
-  'sweeteners',
-  'flours',
-  'spices',
-  'produce',
-  'dairy_eggs',
-  'beverages',
-  'bakery',
-  'snacks',
-  'breakfast',
-  'bath_soap',
-  'hair_care',
-  'oral_care',
-  'laundry',
-  'dishwash',
-  'household_cleaning',
-  'pest_control',
-  'tissues',
-  'accessories',
-  'power',
-  'audio',
-  'wearables',
-  'computing',
-  'gifts',
-  'pantry_extras'
-] as const;
-
 export const VALID_PRODUCT_TYPES = [
   'rice',
   'dal',

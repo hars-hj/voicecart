@@ -2,7 +2,7 @@ import { describe, it, expect, beforeEach } from 'vitest';
 import { ShoppingState } from '../../src/types';
 import { createInitialState, recomputeState } from '../../src/core/state';
 import { executeTool } from '../../src/tools/registry';
-import { defaultCatalog } from '../../src/tools/catalog';
+import { Catalog, defaultCatalog } from '../../src/tools/catalog';
 import { computeCartHash, getCartTotal } from '../../src/tools/guards';
 
 describe('Budget and Order Guards with Pending-Order Invalidation', () => {
@@ -242,5 +242,34 @@ describe('Budget and Order Guards with Pending-Order Invalidation', () => {
     expect(clean.cart['P018']).toBe(0.25);
     expect(clean.pending_order?.cart_hash).toBe(computeCartHash(clean.cart));
     expect(clean.pending_order?.cart_total).toBe(getCartTotal(clean.cart, defaultCatalog));
+  });
+
+  it('seeds cart_unit_prices from catalog in recomputeState so mid-session price overrides trigger price_changes', () => {
+    const cat = new Catalog();
+    const baseProducts = defaultCatalog.getAll().map((p) => ({
+      ...p,
+      attributes: { ...(p.attributes || {}) }
+    }));
+    cat.setProducts(baseProducts);
+
+    const initial = recomputeState({ cart: { P004: 1, P015: 1 } }, cat);
+    expect(initial.cart_unit_prices.P004).toBe(cat.getById('P004')!.price_inr);
+    expect(initial.cart_unit_prices.P015).toBe(cat.getById('P015')!.price_inr);
+
+    const oldPrice = cat.getById('P004')!.price_inr;
+    cat.setProducts(
+      baseProducts.map((p) => (p.id === 'P004' ? { ...p, price_inr: 155 } : p))
+    );
+    initial.turn_index = 2;
+
+    const res = executeTool(initial, 'request_order_confirmation', {}, cat);
+    expect(res.status).toBe('OK');
+    expect(res.data!.disclosure_required).toBe(true);
+    expect(res.data!.price_changes).toHaveLength(1);
+    expect(res.data!.price_changes[0]).toMatchObject({
+      product_id: 'P004',
+      old_unit_price: oldPrice,
+      new_unit_price: 155
+    });
   });
 });
