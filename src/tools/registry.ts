@@ -68,7 +68,8 @@ export const TOOL_DEFINITIONS = [
   },
   {
     name: 'get_product_details',
-    description: 'Get full product specifications, packaging options/available variants, price, unit rate, and real-time stock status for a known product_id.',
+    description:
+      'Get full product specifications, contents/ingredients, packaging options/available variants, price, unit rate, and real-time stock status for a known product_id. Use this instead of search_products whenever the product is already known from CURRENT_STATE.cart, last_search, or last_recommendations.',
     parameters: {
       type: 'object',
       properties: {
@@ -100,7 +101,8 @@ export const TOOL_DEFINITIONS = [
   },
   {
     name: 'compare_products',
-    description: 'Compare 2 or 3 products side by side, including pack size, total price, and calculated price per kg, litre, or piece.',
+    description:
+      'Compare 2 or 3 products side by side, including pack size, total price, and calculated price per kg, litre, or piece. When summarizing the comparison, include each product’s price along with the backend-computed winners.',
     parameters: {
       type: 'object',
       properties: {
@@ -270,13 +272,15 @@ export const TOOL_DEFINITIONS = [
   },
   {
     name: 'clear_cart',
-    description: 'Remove all items from the shopping cart. Requires confirm=true when the cart is non-empty; otherwise returns CONFIRMATION_REQUIRED.',
+    description:
+      'Remove all items from the shopping cart. Always call with confirm=false on the customer’s initial request so the backend returns CONFIRMATION_REQUIRED; only pass confirm=true after the customer explicitly confirms in a later turn.',
     parameters: {
       type: 'object',
       properties: {
         confirm: {
           type: 'boolean',
-          description: 'Set to true only after the customer explicitly confirms clearing the cart (default: false)'
+          description:
+            'Never set to true on the first clear_cart request. Set to true only after the customer explicitly confirms clearing the cart in a later turn (default: false)'
         }
       }
     }

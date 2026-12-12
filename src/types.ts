@@ -102,6 +102,7 @@ export interface ShoppingState {
   last_shown?: LastShownItem[];
   pending_order: PendingOrder | null;
   pending_over_budget_turn?: number | null;
+  pending_clear_cart_turn?: number | null;
   order_placed: boolean;
   order_total: number | null;
   turn_index: number;

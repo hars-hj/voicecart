@@ -309,12 +309,38 @@ describe('Cart & Tool Execution unit tests (tests/unit/cart.test.ts)', () => {
     expect(state.cart['P001']).toBe(1);
     expect(state.pending_order).not.toBeNull();
 
-    // 3. Confirmed clear_cart -> empties cart, clears pending_order, total = 0
+    // 3. Same-turn confirm=true is still blocked until a later turn
+    const sameTurnConfirm = executeTool(state, 'clear_cart', { confirm: true });
+    expect(sameTurnConfirm.status).toBe('REJECTED');
+    expect(sameTurnConfirm.error_code).toBe('CONFIRMATION_REQUIRED');
+    expect(state.cart['P001']).toBe(1);
+
+    // 4. Confirmed clear_cart on a later turn -> empties cart, clears pending_order, total = 0
+    state.turn_index += 1;
     const confirmed = executeTool(state, 'clear_cart', { confirm: true });
     expect(confirmed.status).toBe('OK');
     expect(confirmed.data!.cleared).toBe(true);
     expect(state.cart).toEqual({});
     expect(state.pending_order).toBeNull();
+    expect(state.pending_clear_cart_turn).toBeNull();
     expect(confirmed.confirmed_cart_state!.cart_total_inr).toBe(0);
+  });
+
+  it('blocks same-turn clear_cart with confirm=true when no prior confirmation was requested', () => {
+    state.turn_index = 2;
+    executeTool(state, 'add_to_cart', { product_id: 'P001', quantity: 1 });
+
+    // LLM eagerly passes confirm: true on first request -> deterministically rejected
+    const firstTry = executeTool(state, 'clear_cart', { confirm: true });
+    expect(firstTry.status).toBe('REJECTED');
+    expect(firstTry.error_code).toBe('CONFIRMATION_REQUIRED');
+    expect(firstTry.suggested_next_action).toBe('REQUEST_CONFIRMATION');
+    expect(state.cart['P001']).toBe(1);
+
+    // Later turn confirmation succeeds
+    state.turn_index = 3;
+    const secondTry = executeTool(state, 'clear_cart', { confirm: true });
+    expect(secondTry.status).toBe('OK');
+    expect(state.cart).toEqual({});
   });
 });

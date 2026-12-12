@@ -16,6 +16,7 @@ export function createInitialState(): ShoppingState {
     last_recommendations: [],
     pending_order: null,
     pending_over_budget_turn: null,
+    pending_clear_cart_turn: null,
     order_placed: false,
     order_total: null,
     turn_index: 0,
@@ -99,6 +100,9 @@ export function recomputeState(
   }
   if (typeof rawState.pending_over_budget_turn === 'number') {
     base.pending_over_budget_turn = rawState.pending_over_budget_turn;
+  }
+  if (typeof rawState.pending_clear_cart_turn === 'number') {
+    base.pending_clear_cart_turn = rawState.pending_clear_cart_turn;
   }
 
   // 5. Turn index & guard hits

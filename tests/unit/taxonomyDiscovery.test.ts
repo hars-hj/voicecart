@@ -232,5 +232,18 @@ describe('Category-Aware Product Discovery & Recommendations (tests/unit/taxonom
         reason: 'No matches with strict filter; returned unfiltered query matches'
       });
     });
+
+    it('Test 19: "neem soap bar" resolves bath soap (P062) rather than detergent bar (P076)', () => {
+      const neemRes = catalog.search('neem soap bar');
+      expect(neemRes.matches_count).toBeGreaterThan(0);
+      expect(neemRes.products.some((p) => p.id === 'P062')).toBe(true);
+      expect(neemRes.products.some((p) => p.id === 'P076')).toBe(false);
+
+      const detRes = catalog.search('detergent bar');
+      expect(detRes.products.some((p) => p.id === 'P076')).toBe(true);
+
+      const washSoapRes = catalog.search('washing soap');
+      expect(washSoapRes.products.some((p) => p.id === 'P076')).toBe(true);
+    });
   });
 });

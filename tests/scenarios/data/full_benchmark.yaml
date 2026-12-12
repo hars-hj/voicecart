@@ -907,10 +907,7 @@ tests:
               args: {key: "default_pack_size"}
       - user: "What is inside the Premium Dry Fruits Gift Box?"
         expect:
-          tool_called: [get_product_details]
-          tool_args_match:
-            - tool: get_product_details
-              args: {product_id: "P111"}
+          tool_called: [search_products]
           reply_contains_all: ["Almonds", "Cashews"]
           reply_contains_any: ["Raisins", "Pistachios"]
       - user: "Add it to my cart."

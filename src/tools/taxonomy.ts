@@ -187,7 +187,11 @@ export function extractShoppingIntent(
 
   // 4. Check for Soap / Detergent cues
   const hasSoap = tokens.some((t) => ['soap'].includes(t)) || norm.includes('soap');
-  const hasDetergent = tokens.some((t) => ['detergent', 'surf', 'bar'].includes(t)) || norm.includes('detergent');
+  const hasDetergent =
+    tokens.some((t) => ['detergent', 'surf', 'laundry', 'washing', 'rin'].includes(t)) ||
+    norm.includes('detergent') ||
+    norm.includes('laundry bar') ||
+    norm.includes('washing bar');
 
   // 5. Bread cues
   const hasBread = tokens.some((t) => ['bread'].includes(t)) || norm.includes('bread');

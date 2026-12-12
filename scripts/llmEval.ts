@@ -326,12 +326,12 @@ function stripNegatedTerms(normReply: string, term: string): string {
   return normReply
     .replace(
       new RegExp(
-        `\\b(excluding|without|no|free of|avoid(?:ing)?|not including)\\s+(?:[a-z0-9]+\\s+){0,2}${escaped}s?\\b`,
+        `\\b(excluding|excluded|without|no|free of|avoid(?:ing)?|not including|left out|omitted|skipped|allergic to)\\s+(?:[a-z0-9]+\\s+){0,3}${escaped}s?\\b`,
         'gi'
       ),
       ' '
     )
-    .replace(new RegExp(`\\b${escaped}s?\\s+free\\b`, 'gi'), ' ');
+    .replace(new RegExp(`\\b${escaped}s?\\s+(?:free|allergy|allergies|intolerance|restriction)\\b`, 'gi'), ' ');
 }
 
 function isNumericAssertion(candidates: string[]): boolean {

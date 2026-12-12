@@ -234,6 +234,14 @@ describe('Telemetry Hooks & llmEval Diagnostics', () => {
     );
     expect(negatedPass).toEqual([]);
 
+    const allergyPass = checkExpectations(
+      { reply_not_contains: ['peanut'] },
+      state,
+      'I left out the roasted peanuts because of your peanut allergy.',
+      []
+    );
+    expect(allergyPass).toEqual([]);
+
     const actualViolation = checkExpectations(
       { reply_not_contains: ['peanut'] },
       state,

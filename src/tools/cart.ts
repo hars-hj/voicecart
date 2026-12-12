@@ -764,11 +764,20 @@ export function clearCart(
     );
   }
 
-  if (!confirm) {
+  const hasPriorConfirmationPrompt =
+    state.pending_clear_cart_turn !== null &&
+    state.pending_clear_cart_turn !== undefined &&
+    state.turn_index > state.pending_clear_cart_turn;
+
+  if (!confirm || !hasPriorConfirmationPrompt) {
+    state.pending_clear_cart_turn = state.turn_index;
     const confirmedState = buildConfirmedCartState(state, catalog);
     return buildToolRejection({
       error_code: 'CONFIRMATION_REQUIRED',
-      message: `Cart has ${activeItems.length} item(s) totaling ₹${confirmedState.cart_total_inr}. Ask the customer to confirm before clearing the cart.`,
+      message:
+        confirm && !hasPriorConfirmationPrompt
+          ? `Cannot clear cart in the same turn (${activeItems.length} item(s) totaling ₹${confirmedState.cart_total_inr}). Ask the customer to confirm in a later turn first.`
+          : `Cart has ${activeItems.length} item(s) totaling ₹${confirmedState.cart_total_inr}. Ask the customer to confirm before clearing the cart.`,
       details: {
         items_count: activeItems.length,
         cart_total_inr: confirmedState.cart_total_inr
@@ -781,6 +790,7 @@ export function clearCart(
   state.cart = {};
   state.cart_unit_prices = {};
   state.pending_order = null;
+  state.pending_clear_cart_turn = null;
   state.confirmation_turn_index = null;
   state.last_cart_action = {
     action: 'remove',
