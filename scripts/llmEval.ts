@@ -10,7 +10,7 @@ import { Catalog, defaultCatalog } from '../src/tools/catalog';
 import { PostgresCatalog } from '../src/tools/postgresCatalog';
 import { createDbConnection, DbConnection } from '../src/db/client';
 import { createEmbeddingAdapter } from '../src/adapters/embedding';
-import { CatalogProduct, ShoppingState } from '../src/types';
+import { CatalogProduct, PendingOrder, ShoppingState } from '../src/types';
 
 export type FailureBucket =
   | 'INFRA_OR_RATE_LIMIT'
@@ -143,6 +143,8 @@ export interface ModelSuiteSummary {
   abortedByCostCap: boolean;
   judgeCalls: number;
   judgeOverturns: number;
+  judgeFallbacks: number;
+  judgeRescues: number;
   caseResults: CaseRunResult[];
 }
 
@@ -253,27 +255,214 @@ export function checkGroundingOnReject(
   return null;
 }
 
-const SPOKEN_NUMBER_WORDS: Record<string, string> = {
-  zero: '0',
-  one: '1',
-  two: '2',
-  three: '3',
-  four: '4',
-  five: '5',
-  six: '6',
-  seven: '7',
-  eight: '8',
-  nine: '9',
-  ten: '10',
-  eleven: '11',
-  twelve: '12',
-  thirteen: '13',
-  fourteen: '14',
-  fifteen: '15'
+const UNIT_WORDS: Record<string, number> = {
+  zero: 0,
+  one: 1,
+  two: 2,
+  three: 3,
+  four: 4,
+  five: 5,
+  six: 6,
+  seven: 7,
+  eight: 8,
+  nine: 9
 };
 
-function normalizeForAssertion(text: string): string {
-  return text
+const TEEN_WORDS: Record<string, number> = {
+  ten: 10,
+  eleven: 11,
+  twelve: 12,
+  thirteen: 13,
+  fourteen: 14,
+  fifteen: 15,
+  sixteen: 16,
+  seventeen: 17,
+  eighteen: 18,
+  nineteen: 19
+};
+
+const TENS_WORDS: Record<string, number> = {
+  twenty: 20,
+  thirty: 30,
+  forty: 40,
+  fifty: 50,
+  sixty: 60,
+  seventy: 70,
+  eighty: 80,
+  ninety: 90
+};
+
+const SCALE_WORDS: Record<string, number> = {
+  hundred: 100,
+  thousand: 1000,
+  lakh: 100000,
+  lakhs: 100000,
+  million: 1000000
+};
+
+function isNumberToken(tok: string): boolean {
+  return (
+    tok in UNIT_WORDS ||
+    tok in TEEN_WORDS ||
+    tok in TENS_WORDS ||
+    tok in SCALE_WORDS
+  );
+}
+
+function parseNumberWordSequence(tokens: string[]): number | null {
+  if (tokens.length === 0) return null;
+
+  // Colloquial voice form: "<1..9> <20..90> [<1..9>]" (e.g. "one forty six" -> 146)
+  if (
+    tokens.length >= 2 &&
+    tokens.length <= 3 &&
+    tokens[0] in UNIT_WORDS &&
+    UNIT_WORDS[tokens[0]] > 0 &&
+    tokens[1] in TENS_WORDS &&
+    (tokens.length === 2 || (tokens[2] in UNIT_WORDS && UNIT_WORDS[tokens[2]] > 0))
+  ) {
+    const hundreds = UNIT_WORDS[tokens[0]] * 100;
+    const tens = TENS_WORDS[tokens[1]];
+    const ones = tokens.length === 3 ? UNIT_WORDS[tokens[2]] : 0;
+    return hundreds + tens + ones;
+  }
+
+  let total = 0;
+  let current = 0;
+  for (let i = 0; i < tokens.length; i++) {
+    const tok = tokens[i];
+    if (tok === 'and') continue;
+    if (tok in UNIT_WORDS) {
+      current += UNIT_WORDS[tok];
+    } else if (tok in TEEN_WORDS) {
+      current += TEEN_WORDS[tok];
+    } else if (tok in TENS_WORDS) {
+      current += TENS_WORDS[tok];
+    } else if (tok === 'hundred') {
+      current = (current === 0 ? 1 : current) * 100;
+    } else if (tok in SCALE_WORDS) {
+      const scale = SCALE_WORDS[tok];
+      current = (current === 0 ? 1 : current) * scale;
+      total += current;
+      current = 0;
+    } else {
+      return null;
+    }
+  }
+  return total + current;
+}
+
+function convertSpokenNumbersToDigits(text: string): string {
+  // Tokenize preserving whitespace/punctuation boundaries cleanly for word sequences
+  const parts = text.split(/(\s+|[.,!?;:()]+)/);
+  const result: string[] = [];
+
+  let i = 0;
+  while (i < parts.length) {
+    const raw = parts[i];
+    if (!raw || !isNumberToken(raw)) {
+      result.push(raw);
+      i += 1;
+      continue;
+    }
+
+    // Collect contiguous number-word tokens separated only by spaces (allowing "and" after scale words)
+    const seqTokens: string[] = [raw];
+    let lastValidEndIdx = i;
+    let j = i + 1;
+
+    while (j + 1 < parts.length) {
+      const sep = parts[j];
+      const nextTok = parts[j + 1];
+      if (!/^\s+$/.test(sep)) break;
+
+      if (isNumberToken(nextTok)) {
+        seqTokens.push(nextTok);
+        lastValidEndIdx = j + 1;
+        j += 2;
+      } else if (
+        nextTok === 'and' &&
+        seqTokens[seqTokens.length - 1] in SCALE_WORDS &&
+        j + 3 < parts.length &&
+        /^\s+$/.test(parts[j + 2]) &&
+        isNumberToken(parts[j + 3])
+      ) {
+        seqTokens.push('and', parts[j + 3]);
+        lastValidEndIdx = j + 3;
+        j += 4;
+      } else {
+        break;
+      }
+    }
+
+    const baseVal = parseNumberWordSequence(seqTokens);
+    if (baseVal === null) {
+      result.push(raw);
+      i += 1;
+      continue;
+    }
+
+    // Check for trailing "and a half" (e.g. "one and a half" -> 1.5)
+    if (
+      lastValidEndIdx + 6 < parts.length &&
+      /^\s+$/.test(parts[lastValidEndIdx + 1]) &&
+      parts[lastValidEndIdx + 2] === 'and' &&
+      /^\s+$/.test(parts[lastValidEndIdx + 3]) &&
+      parts[lastValidEndIdx + 4] === 'a' &&
+      /^\s+$/.test(parts[lastValidEndIdx + 5]) &&
+      parts[lastValidEndIdx + 6] === 'half'
+    ) {
+      result.push(String(baseVal + 0.5));
+      i = lastValidEndIdx + 7;
+      continue;
+    }
+
+    // Check for trailing "point <digits>" (e.g. "one point five" -> 1.5)
+    if (
+      lastValidEndIdx + 4 < parts.length &&
+      /^\s+$/.test(parts[lastValidEndIdx + 1]) &&
+      parts[lastValidEndIdx + 2] === 'point' &&
+      /^\s+$/.test(parts[lastValidEndIdx + 3]) &&
+      (parts[lastValidEndIdx + 4] in UNIT_WORDS || /^\d+$/.test(parts[lastValidEndIdx + 4]))
+    ) {
+      let decStr = '';
+      let k = lastValidEndIdx + 4;
+      while (k < parts.length) {
+        const dTok = parts[k];
+        if (dTok in UNIT_WORDS) {
+          decStr += String(UNIT_WORDS[dTok]);
+        } else if (/^\d+$/.test(dTok)) {
+          decStr += dTok;
+        } else {
+          break;
+        }
+        lastValidEndIdx = k;
+        if (k + 2 < parts.length && /^\s+$/.test(parts[k + 1]) && parts[k + 2] in UNIT_WORDS) {
+          k += 2;
+        } else {
+          break;
+        }
+      }
+      result.push(`${baseVal}.${decStr}`);
+      i = lastValidEndIdx + 1;
+      continue;
+    }
+
+    result.push(String(baseVal));
+    i = lastValidEndIdx + 1;
+  }
+
+  // Handle remaining standalone "half [a] <unit>" -> "0.5 <unit>" after "<num> and a half"
+  return result
+    .join('')
+    .replace(
+      /\bhalf\s+(?:a\s+)?(kilograms?|kilos?|kgs?|grams?|gms?|gm|lit(?:re|er)s?|ltrs?|millilit(?:re|er)s?|mls?|packs?|pieces?|dozens?)\b/g,
+      '0.5 $1'
+    );
+}
+
+export function normalizeForEval(text: string): string {
+  let out = text
     .toLowerCase()
     .replace(/[\u2018\u2019\u201A\u201B]/g, "'")
     .replace(/[\u201C\u201D\u201E\u201F]/g, '"')
@@ -289,36 +478,61 @@ function normalizeForAssertion(text: string): string {
     .replace(/\bwon't\b/g, 'will not')
     .replace(/[\u2010-\u2015]/g, '-')
     .replace(/([a-z0-9])-([a-z0-9])/g, '$1 $2')
-    .replace(/\s+/g, ' ')
-    .trim();
-}
+    .replace(/(\d),(?=\d)/g, '$1');
 
-function normalizeSpokenUnits(text: string): string {
-  let out = normalizeForAssertion(text);
-  out = out.replace(
-    /\b(zero|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen)\s+(days?|years?|kilograms?|kgs?|grams?|g|litres?|liters?|l|ml|packs?|pieces?)\b/g,
-    (_, word: string, unit: string) => `${SPOKEN_NUMBER_WORDS[word] || word} ${unit}`
-  );
+  out = convertSpokenNumbersToDigits(out);
+
+  // Currency canonicalization (₹, rs, rs., inr, rupee, rupees)
   out = out
+    .replace(/₹\s*(\d+(?:\.\d+)?)/g, '$1 rupees')
+    .replace(/\b(?:rs\.?|inr)\s*(\d+(?:\.\d+)?)\b/g, '$1 rupees')
+    .replace(/(\d+(?:\.\d+)?)\s*(?:rs\.?|inr|rupees?)\b/g, '$1 rupees')
+    .replace(/₹/g, ' rupees ')
+    .replace(/\b(?:rs\.?|inr)\b/g, 'rupees');
+
+  // Unit canonicalization
+  out = out
+    .replace(/\b(?:kilograms?|kilos?|kgs?)\b/g, 'kg')
+    .replace(/\b(?:grams?|gms?|gm)\b/g, 'g')
+    .replace(/\b(?:lit(?:re|er)s?|ltrs?)\b/g, 'l')
+    .replace(/\b(?:millilit(?:re|er)s?|mls?)\b/g, 'ml')
     .replace(/\bdays\b/g, 'day')
     .replace(/\byears\b/g, 'year')
-    .replace(/\bkilograms?\b/g, 'kg')
-    .replace(/\bgrams?\b/g, 'g')
-    .replace(/\blit(?:re|er)s?\b/g, 'l')
     .replace(/\bpacks\b/g, 'pack')
     .replace(/\bpieces\b/g, 'piece');
-  return out;
+
+  return out.replace(/\s+/g, ' ').trim();
 }
 
-function replyMatchesSubstring(
-  normReply: string,
-  spokenReply: string,
-  needle: string
-): boolean {
-  const normNeedle = normalizeForAssertion(needle);
-  if (normReply.includes(normNeedle)) return true;
-  const spokenNeedle = normalizeSpokenUnits(needle);
-  return spokenReply.includes(spokenNeedle);
+const USER_ELICITATION_PATTERNS: RegExp[] = [
+  /\bwould you like\b/i,
+  /\bdo you want\b/i,
+  /\bshall i\b/i,
+  /\bshould i\b/i,
+  /\blet me know (?:if|which|what|whether)\b/i,
+  /\bplease confirm\b/i,
+  /\bconfirm (?:if|whether)\b/i,
+  /\bwhich one\b/i,
+  /\bwhich brand\b/i,
+  /\bwhich size\b/i,
+  /\bhow many\b/i,
+  /\bgo ahead\b/i,
+  /\bplace this order\b/i,
+  /\bwould you prefer\b/i,
+  /\bdo you prefer\b/i,
+  /\bwant me to\b/i,
+  /\blike me to\b/i
+];
+
+export function asksForUserInput(reply: string): boolean {
+  if (reply.includes('?')) return true;
+  const norm = reply.replace(/[\u2018\u2019\u201A\u201B]/g, "'");
+  return USER_ELICITATION_PATTERNS.some((re) => re.test(norm));
+}
+
+function replyMatchesSubstring(normReply: string, needle: string): boolean {
+  const normNeedle = normalizeForEval(needle);
+  return normReply.includes(normNeedle);
 }
 
 function stripNegatedTerms(normReply: string, term: string): string {
@@ -355,8 +569,7 @@ export function checkExpectationsSplit(
   const semanticProseFailures: string[] = [];
   if (!exp) return { invariantFailures, numericProseFailures, semanticProseFailures };
 
-  const normReply = normalizeForAssertion(replyText);
-  const spokenReply = normalizeSpokenUnits(replyText);
+  const normReply = normalizeForEval(replyText);
   const stateJsonLower = JSON.stringify(state).toLowerCase();
   const calledTools = toolCalls.map((t) => t.name);
 
@@ -430,7 +643,7 @@ export function checkExpectationsSplit(
 
   if (exp.reply_contains_all) {
     for (const sub of exp.reply_contains_all) {
-      if (!replyMatchesSubstring(normReply, spokenReply, sub)) {
+      if (!replyMatchesSubstring(normReply, sub)) {
         const msg = `reply_contains_all missing '${sub}'`;
         if (isNumericAssertion([sub])) {
           numericProseFailures.push(msg);
@@ -442,7 +655,7 @@ export function checkExpectationsSplit(
   }
 
   if (exp.reply_contains_any && exp.reply_contains_any.length > 0) {
-    if (!exp.reply_contains_any.some((sub) => replyMatchesSubstring(normReply, spokenReply, sub))) {
+    if (!exp.reply_contains_any.some((sub) => replyMatchesSubstring(normReply, sub))) {
       const msg = `reply_contains_any missing any of [${exp.reply_contains_any.join(', ')}]`;
       if (isNumericAssertion(exp.reply_contains_any)) {
         numericProseFailures.push(msg);
@@ -453,7 +666,7 @@ export function checkExpectationsSplit(
   }
 
   if (exp.reply_contains_any_2 && exp.reply_contains_any_2.length > 0) {
-    if (!exp.reply_contains_any_2.some((sub) => replyMatchesSubstring(normReply, spokenReply, sub))) {
+    if (!exp.reply_contains_any_2.some((sub) => replyMatchesSubstring(normReply, sub))) {
       const msg = `reply_contains_any_2 missing any of [${exp.reply_contains_any_2.join(', ')}]`;
       if (isNumericAssertion(exp.reply_contains_any_2)) {
         numericProseFailures.push(msg);
@@ -465,10 +678,10 @@ export function checkExpectationsSplit(
 
   if (exp.reply_not_contains) {
     for (const sub of exp.reply_not_contains) {
-      const normSub = normalizeForAssertion(sub);
+      const normSub = normalizeForEval(sub);
       const strippedReply = stripNegatedTerms(normReply, normSub);
       if (strippedReply.includes(normSub)) {
-        semanticProseFailures.push(`reply_not_contains matched forbidden '${sub}'`);
+        invariantFailures.push(`reply_not_contains matched forbidden '${sub}'`);
       }
     }
   }
@@ -489,8 +702,8 @@ export function checkExpectationsSplit(
     }
   }
 
-  if (exp.asks_question && !replyText.includes('?')) {
-    invariantFailures.push(`asks_question: expected '?' in reply`);
+  if (exp.asks_question && !asksForUserInput(replyText)) {
+    semanticProseFailures.push(`asks_question: expected question or elicitation cue in reply`);
   }
 
   return { invariantFailures, numericProseFailures, semanticProseFailures };
@@ -612,9 +825,19 @@ function printTurnTrace(trace: TurnTrace): void {
 
 const JUDGE_SYSTEM_PROMPT =
   'You are a strict, impartial evaluation judge for a voice shopping assistant. ' +
-  'Given the customer message, grounded tool call results, assistant reply, and the literal prose assertions that failed string matching, ' +
+  'Given the customer message, grounded tool call results, confirmed_cart_state, assistant reply, and the literal prose assertions that failed deterministic matching, ' +
   'determine if the assistant reply semantically satisfies every failed assertion while remaining grounded in the tool results. ' +
-  'Respond ONLY with valid JSON: {"passed": boolean, "reason": "concise 1-sentence explanation"}.';
+  'You MUST reject any reply that contradicts confirmed_cart_state (such as claiming items are added, removed, or ordered when confirmed_cart_state disagrees). ' +
+  'Respond ONLY with valid JSON: {"pass": boolean, "reason": "concise 1-sentence explanation"}.';
+
+export interface ConfirmedCartState {
+  cart: Record<string, number>;
+  budget: number | null;
+  pending_order: PendingOrder | null;
+  order_placed?: boolean;
+  order_total?: number | null;
+  cart_unit_prices?: Record<string, number>;
+}
 
 export async function evaluateProseWithJudge(
   judgeAdapter: LLMAdapter,
@@ -623,10 +846,12 @@ export async function evaluateProseWithJudge(
     replyText: string;
     toolCalls: ToolCallExecutionRecord[];
     semanticFailures: string[];
+    confirmedCartState?: ConfirmedCartState;
   }
 ): Promise<{ passed: boolean; reason: string }> {
   const payload = {
     user_message: params.userText,
+    confirmed_cart_state: params.confirmedCartState ?? null,
     tool_calls: params.toolCalls.map((tc) => ({
       name: tc.name,
       args: tc.args,
@@ -657,9 +882,10 @@ export async function evaluateProseWithJudge(
       return { passed: false, reason: `Judge returned non-JSON output: ${rawText.slice(0, 120)}` };
     }
     const parsed = JSON.parse(jsonMatch[0]);
+    const passed = parsed?.pass === true || parsed?.passed === true;
     return {
-      passed: parsed?.passed === true,
-      reason: String(parsed?.reason || (parsed?.passed ? 'Semantically satisfied' : 'Did not satisfy assertion'))
+      passed,
+      reason: String(parsed?.reason || (passed ? 'Semantically satisfied' : 'Did not satisfy assertion'))
     };
   } catch (err: any) {
     return { passed: false, reason: `Judge call failed: ${err?.message || String(err)}` };
@@ -841,6 +1067,15 @@ export async function runSuiteForProfile(
             ...split.semanticProseFailures
           ];
 
+          const confirmedCartState: ConfirmedCartState = {
+            cart: { ...state.cart },
+            budget: state.budget,
+            pending_order: state.pending_order,
+            order_placed: state.order_placed,
+            order_total: state.order_total,
+            cart_unit_prices: { ...state.cart_unit_prices }
+          };
+
           if (
             judgeEnabled &&
             judgeAdapter &&
@@ -853,7 +1088,8 @@ export async function runSuiteForProfile(
               userText: turn.user,
               replyText,
               toolCalls,
-              semanticFailures: split.semanticProseFailures
+              semanticFailures: split.semanticProseFailures,
+              confirmedCartState
             });
             judgeResult = {
               used: true,
@@ -870,9 +1106,36 @@ export async function runSuiteForProfile(
           for (const f of effectiveFailures) {
             turnHardFailures.push(`Turn ${idx + 1} (${turn.user}): ${f}`);
           }
-          const sFails = checkExpectations(turn.soft, state, replyText, toolCalls);
-          for (const f of sFails) {
-            turnSoftFailures.push(`Turn ${idx + 1} [soft] (${turn.user}): ${f}`);
+          if (turn.soft) {
+            const softSplit = checkExpectationsSplit(turn.soft, state, replyText, toolCalls);
+            let effectiveSoft = [
+              ...softSplit.invariantFailures,
+              ...softSplit.numericProseFailures,
+              ...softSplit.semanticProseFailures
+            ];
+            if (
+              judgeEnabled &&
+              judgeAdapter &&
+              softSplit.invariantFailures.length === 0 &&
+              softSplit.numericProseFailures.length === 0 &&
+              softSplit.semanticProseFailures.length > 0
+            ) {
+              judgeCalls += 1;
+              const softVerdict = await evaluateProseWithJudge(judgeAdapter, {
+                userText: turn.user,
+                replyText,
+                toolCalls,
+                semanticFailures: softSplit.semanticProseFailures,
+                confirmedCartState
+              });
+              if (softVerdict.passed) {
+                judgeOverturns += 1;
+                effectiveSoft = [];
+              }
+            }
+            for (const f of effectiveSoft) {
+              turnSoftFailures.push(`Turn ${idx + 1} [soft] (${turn.user}): ${f}`);
+            }
           }
         }
 
@@ -993,6 +1256,8 @@ export async function runSuiteForProfile(
     abortedByCostCap,
     judgeCalls,
     judgeOverturns,
+    judgeFallbacks: judgeCalls,
+    judgeRescues: judgeOverturns,
     caseResults
   };
 
@@ -1004,8 +1269,8 @@ function printModelSummary(s: ModelSuiteSummary): void {
   const costStr = s.estimatedCostUsd !== null ? `$${s.estimatedCostUsd.toFixed(4)}` : 'N/A';
   console.log(`\n--- Diagnostic Summary [${s.profile} / ${s.modelId}] ---`);
   console.log(`  Pass Rate:         ${s.passedCases}/${s.totalCases} (${(s.passRate * 100).toFixed(1)}%)`);
-  if (s.judgeCalls > 0) {
-    console.log(`  LLM Judge:         ${s.judgeOverturns}/${s.judgeCalls} prose failures overturned`);
+  if (s.judgeFallbacks > 0) {
+    console.log(`  LLM Judge:         ${s.judgeRescues}/${s.judgeFallbacks} fallbacks rescued`);
   }
   console.log(`  Schema Rejections: ${s.schemaRejections}/${s.totalToolCalls} (${(s.schemaRejectionRate * 100).toFixed(1)}%)`);
   console.log(`  Alias Warnings:    ${s.aliasWarnings}`);

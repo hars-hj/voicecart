@@ -7,11 +7,13 @@ import { Catalog, defaultCatalog } from '../../src/tools/catalog';
 import { executeTool } from '../../src/tools/registry';
 import {
   applyCatalogOverrides,
+  asksForUserInput,
   checkExpectations,
   checkExpectationsSplit,
   classifyFailure,
   cloneProducts,
-  evaluateProseWithJudge
+  evaluateProseWithJudge,
+  normalizeForEval
 } from '../../scripts/llmEval';
 import { createLLMAdapter } from '../../src/adapters/llm';
 import type { LLMAdapter, LLMStreamEvent } from '../../src/adapters/llm/types';
@@ -324,5 +326,104 @@ describe('Telemetry Hooks & llmEval Diagnostics', () => {
         process.env.OPENAI_COMPATIBLE_REASONING_EFFORT = prev;
       }
     }
+  });
+
+  it('normalizes spoken numbers, currency commas, and units in normalizeForEval', () => {
+    const state = createInitialState();
+
+    // "Your total is one forty six rupees." matching "146"
+    expect(normalizeForEval('Your total is one forty six rupees.')).toContain('146');
+    expect(
+      checkExpectations({ reply_contains_any: ['146'] }, state, 'Your total is one forty six rupees.', [])
+    ).toEqual([]);
+
+    // "The cart comes to ₹1,697." matching "1697"
+    expect(normalizeForEval('The cart comes to ₹1,697.')).toContain('1697');
+    expect(
+      checkExpectations({ reply_contains_any: ['1697'] }, state, 'The cart comes to ₹1,697.', [])
+    ).toEqual([]);
+
+    // "Added one point five kilograms of onions." matching "1.5 kg"
+    expect(normalizeForEval('Added one point five kilograms of onions.')).toContain('1.5 kg');
+    expect(
+      checkExpectations(
+        { reply_contains_all: ['1.5 kg'] },
+        state,
+        'Added one point five kilograms of onions.',
+        []
+      )
+    ).toEqual([]);
+
+    // Standard compound numbers, fractions, and unit variants
+    expect(normalizeForEval('Total is two thousand one hundred twenty nine INR.')).toContain('2129 rupees');
+    expect(normalizeForEval('Added one and a half litres of milk.')).toContain('1.5 l');
+    expect(normalizeForEval('Added half kg of sugar and five hundred gms of dal.')).toContain('0.5 kg');
+    expect(normalizeForEval('Added five hundred gms of dal.')).toContain('500 g');
+    expect(normalizeForEval('Added 500 millilitres of oil.')).toContain('500 ml');
+  });
+
+  it('detects declarative user-elicitation speech acts in asksForUserInput', () => {
+    expect(asksForUserInput("Let me know if you'd like me to place this order.")).toBe(true);
+    expect(asksForUserInput('Added 1 kg sugar to your cart.')).toBe(false);
+
+    const state = createInitialState();
+    expect(
+      checkExpectations(
+        { asks_question: true },
+        state,
+        "Let me know if you'd like me to place this order.",
+        []
+      )
+    ).toEqual([]);
+
+    const splitFail = checkExpectationsSplit(
+      { asks_question: true, reply_not_contains: ['egg'] },
+      state,
+      'Added 1 kg egg to your cart.',
+      []
+    );
+    expect(splitFail.invariantFailures).toHaveLength(1);
+    expect(splitFail.invariantFailures[0]).toContain('reply_not_contains');
+    expect(splitFail.semanticProseFailures).toHaveLength(1);
+    expect(splitFail.semanticProseFailures[0]).toContain('asks_question');
+  });
+
+  it('passes confirmed_cart_state to judge and accepts {"pass": boolean, "reason": string}', async () => {
+    let seenPayload: any = null;
+    const passKeyJudge: LLMAdapter = {
+      name: 'mock_judge',
+      modelId: 'mock-judge',
+      async *generateStream(_sys, messages): AsyncIterable<LLMStreamEvent> {
+        seenPayload = JSON.parse(messages[0].content || '{}');
+        yield {
+          type: 'text_delta',
+          text: '{"pass": true, "reason": "Matches confirmed_cart_state and user request."}'
+        };
+        yield { type: 'done' };
+      }
+    };
+
+    const res = await evaluateProseWithJudge(passKeyJudge, {
+      userText: 'Place my order',
+      replyText: 'Please confirm if I should go ahead with your order.',
+      toolCalls: [],
+      semanticFailures: ['asks_question: expected question or elicitation cue in reply'],
+      confirmedCartState: {
+        cart: { P001: 1 },
+        budget: 500,
+        pending_order: null,
+        order_placed: false,
+        order_total: null
+      }
+    });
+
+    expect(res.passed).toBe(true);
+    expect(seenPayload.confirmed_cart_state).toEqual({
+      cart: { P001: 1 },
+      budget: 500,
+      pending_order: null,
+      order_placed: false,
+      order_total: null
+    });
   });
 });
