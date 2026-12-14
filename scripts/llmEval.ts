@@ -915,9 +915,13 @@ export async function runSuiteForProfile(
   const judgeProfile = options.judgeProfile || process.env.LLM_JUDGE_PROFILE || profile;
   let judgeAdapter: LLMAdapter | undefined = options.judgeAdapterOverride;
   if (judgeEnabled && !judgeAdapter) {
+    const judgeApiKey = process.env.JUDGE_API_KEY || process.env.LLM_JUDGE_API_KEY;
+    const judgeBaseUrl = process.env.JUDGE_BASE_URL || process.env.LLM_JUDGE_BASE_URL;
     const rawJudge = createLLMAdapter(judgeProfile, {
       reasoningEffort: 'none',
-      temperature: 0
+      temperature: 0,
+      ...(judgeApiKey ? { apiKey: judgeApiKey } : {}),
+      ...(judgeBaseUrl ? { baseUrl: judgeBaseUrl } : {})
     });
     judgeAdapter = rawJudge.name === 'mock' ? rawJudge : new ResilientLLMAdapter(rawJudge);
   }
@@ -1380,7 +1384,7 @@ async function runRepl(profile: string, catalog: Catalog): Promise<void> {
 async function main() {
   loadDotEnv();
   const args = process.argv.slice(2);
-  let profiles = [process.env.LLM_PROFILE || 'sarvam_105b_conv'];
+  let profiles = [process.env.LLM_PROFILE || 'openai_compatible:deepseek-v4.1-flash'];
   let catalogMode: 'inmemory' | 'postgres' = 'inmemory';
   let testFilter: string[] | null = null;
   let yamlFile = 'tests/scenarios/data/full_benchmark.yaml';

@@ -124,6 +124,17 @@ describe('Shopping Quantity Architecture & Pack Parsing (tests/unit/cartQuantity
       expect(state.cart['P014']).toBe(1);
     });
 
+    it('rejects with PRODUCT_NOT_FOUND instead of falling back when explicit old_product_id is a catalog SKU not in cart', () => {
+      addToCart(state, catalog, 'P113', 1);
+      expect(state.last_cart_action?.product_id).toBe('P113');
+
+      const res = replaceCartItem(state, catalog, 'P012', 'P041', 1);
+      expect(res.status).toBe('REJECTED');
+      expect(res.error_code).toBe('PRODUCT_NOT_FOUND');
+      expect(state.cart['P113']).toBe(1);
+      expect(state.cart['P041']).toBeUndefined();
+    });
+
     it('enforces budget guard on positive price deltas', () => {
       state.budget = 50; // budget is ₹50
       addToCart(state, catalog, 'P013', 1); // P013 is ₹27 -> remaining is ₹23

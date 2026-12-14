@@ -69,7 +69,7 @@ export const TOOL_DEFINITIONS = [
   {
     name: 'get_product_details',
     description:
-      'Get full product specifications, contents/ingredients, packaging options/available variants, price, unit rate, and real-time stock status for a known product_id. Use this instead of search_products whenever the product is already known from CURRENT_STATE.cart, last_search, or last_recommendations.',
+      'Get full product specifications, attributes, certifications, shelf life, contents/ingredients, packaging options/available variants, price, unit rate, warranty, and real-time stock status for a known product_id. Always call this when asked about attributes, certifications, shelf life, ingredients, or technical specs, even if the product was just returned by search_products.',
     parameters: {
       type: 'object',
       properties: {
@@ -127,7 +127,7 @@ export const TOOL_DEFINITIONS = [
         },
         quantity: {
           type: 'number',
-          description: 'Requested quantity in the specified unit (e.g. 2 for packs, 1.5 for litres). Never convert units yourself.'
+          description: 'Customer requested quantity in the specified unit (e.g. 1 with unit="kg" for "1 kg" even if the SKU is a 500 g pack, 2 for packs, 1.5 for litres). Never convert weight/volume into pack counts yourself.'
         },
         unit: {
           type: 'string',
@@ -214,7 +214,7 @@ export const TOOL_DEFINITIONS = [
               },
               quantity: {
                 type: 'number',
-                description: 'Requested quantity in the specified unit. Never convert units yourself.'
+                description: 'Customer requested quantity in the specified unit (e.g. 1 with unit="kg" for "1 kg" even if the SKU is 500 g). Never convert weight/volume into pack counts yourself.'
               },
               unit: {
                 type: 'string',
@@ -382,7 +382,7 @@ export const TOOL_DEFINITIONS = [
   },
   {
     name: 'save_instruction',
-    description: 'Record a persistent standing customer instruction for this conversation (e.g. "keep answers short").',
+    description: 'Record a persistent standing customer instruction or detail for this conversation (e.g. response style or how to address the customer by name).',
     parameters: {
       type: 'object',
       properties: {
@@ -404,7 +404,7 @@ export const TOOL_DEFINITIONS = [
   },
   {
     name: 'request_order_confirmation',
-    description: 'Snapshot the cart and prepare an order confirmation summary for the customer to confirm in their next message.',
+    description: 'Snapshot the cart and prepare an order confirmation summary for the customer to confirm in their next message. Call this immediately whenever the customer asks to place/checkout or review the updated confirmation total, and immediately in the same turn whenever a cart mutation invalidates a pending confirmation.',
     parameters: {
       type: 'object',
       properties: {}

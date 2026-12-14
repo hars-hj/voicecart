@@ -1,6 +1,6 @@
 {
   "llm": {
-    "profile": "sarvam_105b_conv",
+    "profile": "openai_compatible:deepseek-v4.1-flash",
     "temperature": 0,
     "maxCallsPerTurn": 6,
     "timeoutS": 60

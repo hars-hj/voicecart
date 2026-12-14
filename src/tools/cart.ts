@@ -435,10 +435,15 @@ export function replaceCartItem(
   // Find old product
   let oldProd = resolveProductFromStateOrCatalog(state, catalog, oldPid);
 
-  // Check if old product is in cart; if oldPid wasn't found or isn't in cart, try state.last_cart_action as fallback
+  // Check if old product is in cart; only fall back to state.last_cart_action
+  // when oldPid was empty or did not resolve to a specific catalog product.
   let actualOldId = oldProd ? oldProd.id : oldPid;
   if (state.cart[actualOldId] === undefined) {
-    if (state.last_cart_action && state.cart[state.last_cart_action.product_id] !== undefined) {
+    if (
+      (!oldPid || !oldProd) &&
+      state.last_cart_action &&
+      state.cart[state.last_cart_action.product_id] !== undefined
+    ) {
       actualOldId = state.last_cart_action.product_id;
       oldProd = catalog.getById(actualOldId);
     } else {
