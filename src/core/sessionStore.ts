@@ -70,11 +70,11 @@ export class PostgresSessionStore {
 
     const newRawToken = generateSessionToken();
     const tokenHash = hashSessionToken(newRawToken);
-    const expiresAt = new Date(Date.now() + this.ttlDays * 86400 * 1000);
+    const expiresAt = new Date(Date.now() + this.ttlDays * 86400 * 1000).toISOString();
 
     const inserted = await this.conn.sql<{ id: string }[]>`
       INSERT INTO sessions (token_hash, expires_at)
-      VALUES (${tokenHash}, ${expiresAt})
+      VALUES (${tokenHash}, ${expiresAt}::timestamptz)
       RETURNING id
     `;
     const sessionId = String(inserted[0].id);
@@ -86,11 +86,11 @@ export class PostgresSessionStore {
   public async rotateSessionToken(sessionId: string): Promise<string> {
     const newRawToken = generateSessionToken();
     const tokenHash = hashSessionToken(newRawToken);
-    const expiresAt = new Date(Date.now() + this.ttlDays * 86400 * 1000);
+    const expiresAt = new Date(Date.now() + this.ttlDays * 86400 * 1000).toISOString();
 
     await this.conn.sql`
       UPDATE sessions
-      SET token_hash = ${tokenHash}, expires_at = ${expiresAt}, updated_at = now()
+      SET token_hash = ${tokenHash}, expires_at = ${expiresAt}::timestamptz, updated_at = now()
       WHERE id = ${sessionId}::uuid
     `;
     return newRawToken;

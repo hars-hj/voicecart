@@ -4,6 +4,7 @@ PROBLEMS_FACED.md
 docs
 # Local
 
+graphify-out/*
 
  ONNX / Hugging Face model cache & test outputs
 .cache/

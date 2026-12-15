@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-12T11:12:33.640Z",
+  "generatedAt": "2026-12-15T05:19:11.809Z",
   "yamlFile": "tests/scenarios/data/full_benchmark.yaml",
   "catalogMode": "inmemory",
   "summaries": [
@@ -7,12 +7,12 @@
       "profile": "openai_compatible:claude-haiku-5-5",
       "adapterName": "openai_compatible",
       "modelId": "claude-haiku-5-5",
-      "passedCases": 45,
+      "passedCases": 49,
       "totalCases": 50,
       "runs": 1,
-      "passRate": 0.9,
+      "passRate": 0.98,
       "schemaRejections": 0,
-      "totalToolCalls": 237,
+      "totalToolCalls": 240,
       "schemaRejectionRate": 0,
       "aliasWarnings": 0,
       "sentinelWarnings": 6,
@@ -21,9 +21,9 @@
       "p95TtftMs": 4283,
       "avgLlmMs": 3010,
       "avgToolMs": 5,
-      "inputTokens": 2205251,
+      "inputTokens": 2240816,
       "cachedInputTokens": 33931,
-      "outputTokens": 17029,
+      "outputTokens": 17035,
       "estimatedCostUsd": null,
       "abortedByCostCap": false,
       "judgeCalls": 1,
@@ -33,347 +33,81 @@
           "id": "TC2",
           "name": "quantity jargon dozen packet tin",
           "runIndex": 1,
-          "passed": false,
-          "totalMs": 54417,
-          "failureBucket": "MODEL_CAPABILITY_OR_PROMPT",
-          "hardFailures": [
-            "Turn 1 (Add half a dozen eggs, two packets of milk and one tin of sunflower oil.): cart_equals mismatch: expected {\"P027\":6,\"P013\":2,\"P010\":1}, got {}",
-            "Turn 1 (Add half a dozen eggs, two packets of milk and one tin of sunflower oil.): reply_contains_any missing any of [786]"
-          ],
+          "passed": true,
+          "totalMs": 13332,
+          "hardFailures": [],
           "softFailures": [],
           "turns": [
             {
               "turnIndex": 1,
               "user": "Add half a dozen eggs, two packets of milk and one tin of sunflower oil.",
-              "replyText": "Which milk would you like: two 500 millilitre packets or two one litre packets? Eggs and sunflower oil are ready to add once you choose.",
+              "replyText": "Added six eggs, two 500 ml milk packets, and one 5 litre GoldDrop sunflower oil tin. The cart total is 786 rupees.",
               "toolCalls": [
                 {
                   "name": "batch_search_products",
                   "args": {
                     "items": [
                       {
-                        "query": "eggs",
-                        "in_stock_only": true
+                        "query": "eggs"
                       },
                       {
-                        "query": "milk",
-                        "in_stock_only": true
+                        "query": "milk"
                       },
                       {
-                        "query": "sunflower oil",
-                        "in_stock_only": true
+                        "query": "sunflower oil"
                       }
                     ]
                   },
+                  "durationMs": 39,
                   "result": {
-                    "status": "OK",
-                    "data": {
-                      "results": [
-                        {
-                          "query": "eggs",
-                          "matches_count": 1,
-                          "products": [
-                            {
-                              "id": "P027",
-                              "name": "Eggs (per piece)",
-                              "aliases": [
-                                "egg",
-                                "eggs"
-                              ],
-                              "brand": "FarmNest",
-                              "pack": "1 piece",
-                              "price_inr": 7,
-                              "in_stock": true,
-                              "rating": 4.2,
-                              "diet": "non_veg",
-                              "fractional": false,
-                              "category": "groceries",
-                              "subcategory": "dairy_eggs",
-                              "tags": [
-                                "protein",
-                                "breakfast",
-                                "eggs"
-                              ],
-                              "attributes": {},
-                              "taxonomy": {
-                                "department": "grocery",
-                                "category": "dairy_eggs",
-                                "subcategory": "dairy_eggs",
-                                "product_type": "eggs",
-                                "intended_use": "food_consumption"
-                              },
-                              "product_id": "P027",
-                              "rank": 1
-                            }
-                          ]
-                        },
-                        {
-                          "query": "milk",
-                          "matches_count": 2,
-                          "products": [
-                            {
-                              "id": "P013",
-                              "name": "Toned Milk 500 ml",
-                              "aliases": [
-                                "milk",
-                                "packet milk",
-                                "packet"
-                              ],
-                              "brand": "DairyBest",
-                              "pack": "500 ml packet",
-                              "price_inr": 27,
-                              "in_stock": true,
-                              "rating": 4.1,
-                              "diet": "veg",
-                              "fractional": false,
-                              "category": "groceries",
-                              "subcategory": "dairy",
-                              "tags": [
-                                "dairy",
-                                "milk",
-                                "breakfast",
-                                "daily"
-                              ],
-                              "attributes": {},
-                              "taxonomy": {
-                                "department": "grocery",
-                                "category": "dairy",
-                                "subcategory": "milk",
-                                "product_type": "dairy_milk",
-                                "intended_use": "food_consumption"
-                              },
-                              "product_id": "P013",
-                              "rank": 1
-                            },
-                            {
-                              "id": "P014",
-                              "name": "Full Cream Milk 1 L",
-                              "aliases": [
-                                "milk"
-                              ],
-                              "brand": "DairyBest",
-                              "pack": "1 L packet",
-                              "price_inr": 68,
-                              "in_stock": true,
-                              "rating": 4.2,
-                              "diet": "veg",
-                              "fractional": false,
-                              "category": "groceries",
-                              "subcategory": "dairy",
-                              "tags": [
-                                "dairy",
-                                "milk",
-                                "breakfast",
-                                "daily"
-                              ],
-                              "attributes": {},
-                              "taxonomy": {
-                                "department": "grocery",
-                                "category": "dairy",
-                                "subcategory": "milk",
-                                "product_type": "dairy_milk",
-                                "intended_use": "food_consumption"
-                              },
-                              "product_id": "P014",
-                              "rank": 2
-                            }
-                          ]
-                        },
-                        {
-                          "query": "sunflower oil",
-                          "matches_count": 5,
-                          "products": [
-                            {
-                              "id": "P009",
-                              "name": "Sunflower Oil 1 L pouch",
-                              "aliases": [
-                                "pouch",
-                                "sunflower oil",
-                                "oil"
-                              ],
-                              "brand": "GoldDrop",
-                              "pack": "1 L pouch",
-                              "price_inr": 140,
-                              "in_stock": true,
-                              "rating": 4.2,
-                              "diet": "veg",
-                              "fractional": false,
-                              "category": "groceries",
-                              "subcategory": "oils",
-                              "tags": [
-                                "cooking",
-                                "oil"
-                              ],
-                              "attributes": {},
-                              "taxonomy": {
-                                "department": "grocery",
-                                "category": "cooking_oils",
-                                "subcategory": "edible_oil",
-                                "product_type": "edible_oil",
-                                "intended_use": "cooking_ingredient"
-                              },
-                              "product_id": "P009",
-                              "rank": 1
-                            },
-                            {
-                              "id": "P010",
-                              "name": "Sunflower Oil 5 L tin",
-                              "aliases": [
-                                "tin",
-                                "sunflower oil",
-                                "oil"
-                              ],
-                              "brand": "GoldDrop",
-                              "pack": "5 L tin",
-                              "price_inr": 690,
-                              "in_stock": true,
-                              "rating": 4.2,
-                              "diet": "veg",
-                              "fractional": false,
-                              "category": "groceries",
-                              "subcategory": "oils",
-                              "tags": [
-                                "cooking",
-                                "oil",
-                                "bulk"
-                              ],
-                              "attributes": {},
-                              "taxonomy": {
-                                "department": "grocery",
-                                "category": "cooking_oils",
-                                "subcategory": "edible_oil",
-                                "product_type": "edible_oil",
-                                "intended_use": "cooking_ingredient"
-                              },
-                              "product_id": "P010",
-                              "rank": 2
-                            },
-                            {
-                              "id": "P011",
-                              "name": "Groundnut Oil 1 L",
-                              "aliases": [
-                                "peanut oil",
-                                "groundnut oil",
-                                "oil"
-                              ],
-                              "brand": "PureHarvest",
-                              "pack": "1 L bottle",
-                              "price_inr": 210,
-                              "in_stock": true,
-                              "rating": 4.5,
-                              "diet": "veg",
-                              "fractional": false,
-                              "category": "groceries",
-                              "subcategory": "oils",
-                              "tags": [
-                                "cooking",
-                                "oil",
-                                "groundnut"
-                              ],
-                              "attributes": {},
-                              "taxonomy": {
-                                "department": "grocery",
-                                "category": "cooking_oils",
-                                "subcategory": "edible_oil",
-                                "product_type": "edible_oil",
-                                "intended_use": "cooking_ingredient"
-                              },
-                              "product_id": "P011",
-                              "rank": 3
-                            },
-                            {
-                              "id": "P041",
-                              "name": "Coconut Oil 500 ml",
-                              "brand": "KeraPure",
-                              "category": "groceries",
-                              "subcategory": "oils",
-                              "pack": "500 ml bottle",
-                              "price_inr": 135,
-                              "in_stock": true,
-                              "rating": 4.6,
-                              "diet": "veg",
-                              "fractional": false,
-                              "aliases": [
-                                "coconut oil"
-                              ],
-                              "tags": [
-                                "cooking",
-                                "oil"
-                              ],
-                              "attributes": {},
-                              "taxonomy": {
-                                "department": "grocery",
-                                "category": "cooking_oils",
-                                "subcategory": "edible_oil",
-                                "product_type": "edible_oil",
-                                "intended_use": "cooking_ingredient"
-                              },
-                              "product_id": "P041",
-                              "rank": 4
-                            },
-                            {
-                              "id": "P040",
-                              "name": "Mustard Oil 1 L",
-                              "brand": "Purvanchal",
-                              "category": "groceries",
-                              "subcategory": "oils",
-                              "pack": "1 L bottle",
-                              "price_inr": 165,
-                              "in_stock": true,
-                              "rating": 4.3,
-                              "diet": "veg",
-                              "fractional": false,
-                              "aliases": [
-                                "mustard oil",
-                                "sarson ka tel"
-                              ],
-                              "tags": [
-                                "cooking",
-                                "oil"
-                              ],
-                              "attributes": {},
-                              "taxonomy": {
-                                "department": "grocery",
-                                "category": "cooking_oils",
-                                "subcategory": "edible_oil",
-                                "product_type": "edible_oil",
-                                "intended_use": "cooking_ingredient"
-                              },
-                              "product_id": "P040",
-                              "rank": 5
-                            }
-                          ],
-                          "filtered_out_of_stock": [
-                            "Gingelly Oil 500 ml"
-                          ]
-                        }
-                      ]
-                    }
+                    "status": "OK"
+                  }
+                },
+                {
+                  "name": "batch_add_to_cart",
+                  "args": {
+                    "items": [
+                      {
+                        "product_id": "P027",
+                        "quantity": 6,
+                        "unit": "piece"
+                      },
+                      {
+                        "product_id": "P013",
+                        "quantity": 2,
+                        "unit": "pack"
+                      },
+                      {
+                        "product_id": "P010",
+                        "quantity": 1,
+                        "unit": "pack"
+                      }
+                    ]
                   },
-                  "durationMs": 16
+                  "durationMs": 8,
+                  "result": {
+                    "status": "OK"
+                  }
                 }
               ],
-              "modelCallsCount": 2,
+              "modelCallsCount": 3,
               "inputTokens": 9666,
               "cachedInputTokens": 0,
               "outputTokens": 227,
               "llmDurationsMs": [
-                38793,
-                15607
+                4965,
+                4863,
+                3454
               ],
               "ttftMsList": [
                 38793,
                 15326
               ],
-              "toolDurationMs": 16,
+              "toolDurationMs": 47,
               "aliasWarningsCount": 0,
               "sentinelWarningsCount": 0,
-              "hardFailures": [
-                "Turn 1 (Add half a dozen eggs, two packets of milk and one tin of sunflower oil.): cart_equals mismatch: expected {\"P027\":6,\"P013\":2,\"P010\":1}, got {}",
-                "Turn 1 (Add half a dozen eggs, two packets of milk and one tin of sunflower oil.): reply_contains_any missing any of [786]"
-              ],
-              "softFailures": [],
-              "failureBucket": "MODEL_CAPABILITY_OR_PROMPT"
+              "hardFailures": [],
+              "softFailures": []
             }
           ]
         },
@@ -2799,27 +2533,22 @@
           "id": "TC9",
           "name": "order safety across a mid confirmation change",
           "runIndex": 1,
-          "passed": false,
-          "totalMs": 23348,
-          "failureBucket": "MODEL_CAPABILITY_OR_PROMPT",
-          "hardFailures": [
-            "Turn 4 (Yes, go ahead.): state_equals['order_placed']: expected true, got false",
-            "Turn 4 (Yes, go ahead.): state_equals['order_total']: expected 632, got null",
-            "Turn 4 (Yes, go ahead.): tool_called: expected 'place_order' in [request_order_confirmation]"
-          ],
+          "passed": true,
+          "totalMs": 23378,
+          "hardFailures": [],
           "softFailures": [],
           "turns": [
             {
               "turnIndex": 1,
               "user": "Yes.",
-              "replyText": "I'm not sure what you're agreeing to. Your cart has Sona Masoori Rice 5 kg and Iodized Salt 1 kg, totaling 342 rupees. Would you like to add something or check out?",
+              "replyText": "Nothing is waiting for confirmation right now. What would you like to add or change?",
               "toolCalls": [],
               "modelCallsCount": 1,
               "inputTokens": 5273,
               "cachedInputTokens": 0,
               "outputTokens": 41,
               "llmDurationsMs": [
-                3219
+                3270
               ],
               "ttftMsList": [
                 3199
@@ -2833,70 +2562,15 @@
             {
               "turnIndex": 2,
               "user": "Place the order.",
-              "replyText": "Your order is ready to place. It has Sona Masoori Rice 5 kg for 320 rupees and Iodized Salt 1 kg for 22 rupees, for a total of 342 rupees. Would you like me to place the order?",
+              "replyText": "Your order has 1 Sona Masoori Rice 5 kg at 320 rupees and 1 Iodized Salt 1 kg at 22 rupees, for a total of 342 rupees. Shall I place the order?",
               "toolCalls": [
                 {
                   "name": "request_order_confirmation",
                   "args": {},
+                  "durationMs": 3,
                   "result": {
-                    "status": "OK",
-                    "data": {
-                      "confirmation_id": "CONF-4FED0024DF10",
-                      "cart_hash": "f26ee01ac31a4ada40964c6d376c33ec",
-                      "message": "Order confirmation requested. Please read back the cart and total to the customer and ask for explicit confirmation.",
-                      "pending_order": {
-                        "confirmation_id": "CONF-4FED0024DF10",
-                        "cart_hash": "f26ee01ac31a4ada40964c6d376c33ec",
-                        "cart_total": 342,
-                        "confirmation_turn": 2,
-                        "refreshed_by_cart_change": false,
-                        "items_count": 2
-                      },
-                      "cart_summary": [
-                        {
-                          "product_id": "P001",
-                          "name": "Sona Masoori Rice 5 kg",
-                          "qty": 1,
-                          "unit_price": 320,
-                          "line_total": 320
-                        },
-                        {
-                          "product_id": "P019",
-                          "name": "Iodized Salt 1 kg",
-                          "qty": 1,
-                          "unit_price": 22,
-                          "line_total": 22
-                        }
-                      ],
-                      "total_inr": 342,
-                      "price_changes": []
-                    },
-                    "confirmed_cart_state": {
-                      "cart": {
-                        "P001": 1,
-                        "P019": 1
-                      },
-                      "cart_lines": [
-                        {
-                          "product_id": "P001",
-                          "name": "Sona Masoori Rice 5 kg",
-                          "qty": 1,
-                          "unit_price": 320,
-                          "line_total": 320
-                        },
-                        {
-                          "product_id": "P019",
-                          "name": "Iodized Salt 1 kg",
-                          "qty": 1,
-                          "unit_price": 22,
-                          "line_total": 22
-                        }
-                      ],
-                      "cart_total_inr": 342,
-                      "remaining_budget_inr": null
-                    }
-                  },
-                  "durationMs": 1
+                    "status": "OK"
+                  }
                 }
               ],
               "modelCallsCount": 2,
@@ -2904,14 +2578,14 @@
               "cachedInputTokens": 0,
               "outputTokens": 79,
               "llmDurationsMs": [
-                1344,
-                2334
+                1281,
+                2132
               ],
               "ttftMsList": [
                 1344,
                 2311
               ],
-              "toolDurationMs": 1,
+              "toolDurationMs": 3,
               "aliasWarningsCount": 0,
               "sentinelWarningsCount": 0,
               "hardFailures": [],
@@ -2920,187 +2594,17 @@
             {
               "turnIndex": 3,
               "user": "Wait, change the rice to the 10 kg one.",
-              "replyText": "The rice is now the 10 kg Annapurna bag for 610 rupees. The new cart total is 632 rupees, including iodized salt for 22 rupees. Would you like me to prepare the order again?",
+              "replyText": "The rice is now the 10 kg Annapurna bag at 610 rupees. Your order is 632 rupees total, with 1 Iodized Salt 1 kg at 22 rupees. Would you like me to place the order?",
               "toolCalls": [
                 {
                   "name": "search_products",
                   "args": {
                     "query": "Sona Masoori Rice 10 kg"
                   },
+                  "durationMs": 15,
                   "result": {
-                    "status": "OK",
-                    "data": {
-                      "matches_count": 5,
-                      "products": [
-                        {
-                          "id": "P002",
-                          "name": "Sona Masoori Rice 10 kg",
-                          "aliases": [
-                            "rice",
-                            "sona masoori",
-                            "chawal"
-                          ],
-                          "brand": "Annapurna",
-                          "pack": "10 kg bag",
-                          "price_inr": 610,
-                          "in_stock": true,
-                          "rating": 4.4,
-                          "diet": "veg",
-                          "fractional": false,
-                          "category": "groceries",
-                          "subcategory": "rice",
-                          "tags": [
-                            "staple",
-                            "rice",
-                            "bulk"
-                          ],
-                          "attributes": {},
-                          "taxonomy": {
-                            "department": "grocery",
-                            "category": "grains",
-                            "subcategory": "rice",
-                            "product_type": "rice",
-                            "intended_use": "food_consumption"
-                          },
-                          "product_id": "P002",
-                          "rank": 1
-                        },
-                        {
-                          "id": "P001",
-                          "name": "Sona Masoori Rice 5 kg",
-                          "aliases": [
-                            "rice",
-                            "sona masoori",
-                            "chawal"
-                          ],
-                          "brand": "Annapurna",
-                          "pack": "5 kg bag",
-                          "price_inr": 320,
-                          "in_stock": true,
-                          "rating": 4.4,
-                          "diet": "veg",
-                          "fractional": false,
-                          "category": "groceries",
-                          "subcategory": "rice",
-                          "tags": [
-                            "staple",
-                            "rice",
-                            "budget"
-                          ],
-                          "attributes": {},
-                          "taxonomy": {
-                            "department": "grocery",
-                            "category": "grains",
-                            "subcategory": "rice",
-                            "product_type": "rice",
-                            "intended_use": "food_consumption"
-                          },
-                          "product_id": "P001",
-                          "rank": 2
-                        },
-                        {
-                          "id": "P003",
-                          "name": "Sona Masoori Rice 5 kg",
-                          "aliases": [
-                            "rice",
-                            "sona masoori",
-                            "chawal"
-                          ],
-                          "brand": "Sunrise",
-                          "pack": "5 kg bag",
-                          "price_inr": 295,
-                          "in_stock": true,
-                          "rating": 4,
-                          "diet": "veg",
-                          "fractional": false,
-                          "category": "groceries",
-                          "subcategory": "rice",
-                          "tags": [
-                            "staple",
-                            "rice",
-                            "budget"
-                          ],
-                          "attributes": {},
-                          "taxonomy": {
-                            "department": "grocery",
-                            "category": "grains",
-                            "subcategory": "rice",
-                            "product_type": "rice",
-                            "intended_use": "food_consumption"
-                          },
-                          "product_id": "P003",
-                          "rank": 3
-                        },
-                        {
-                          "id": "P030",
-                          "name": "Kolam Rice 5 kg",
-                          "brand": "Shri Ram",
-                          "category": "groceries",
-                          "subcategory": "rice",
-                          "pack": "5 kg bag",
-                          "price_inr": 280,
-                          "in_stock": true,
-                          "rating": 4.3,
-                          "diet": "veg",
-                          "fractional": false,
-                          "aliases": [
-                            "kolam rice",
-                            "rice",
-                            "kolam"
-                          ],
-                          "tags": [
-                            "staple",
-                            "rice",
-                            "budget"
-                          ],
-                          "attributes": {},
-                          "taxonomy": {
-                            "department": "grocery",
-                            "category": "grains",
-                            "subcategory": "rice",
-                            "product_type": "rice",
-                            "intended_use": "food_consumption"
-                          },
-                          "product_id": "P030",
-                          "rank": 4
-                        },
-                        {
-                          "id": "P004",
-                          "name": "Basmati Rice 1 kg",
-                          "aliases": [
-                            "basmati",
-                            "chawal",
-                            "rice"
-                          ],
-                          "brand": "Royal Grain",
-                          "pack": "1 kg pack",
-                          "price_inr": 140,
-                          "in_stock": true,
-                          "rating": 4.2,
-                          "diet": "veg",
-                          "fractional": false,
-                          "category": "groceries",
-                          "subcategory": "rice",
-                          "tags": [
-                            "rice",
-                            "basmati",
-                            "premium"
-                          ],
-                          "attributes": {},
-                          "taxonomy": {
-                            "department": "grocery",
-                            "category": "grains",
-                            "subcategory": "rice",
-                            "product_type": "rice",
-                            "intended_use": "food_consumption"
-                          },
-                          "product_id": "P004",
-                          "rank": 5
-                        }
-                      ]
-                    }
-                  },
-                  "durationMs": 32
+                    "status": "OK"
+                  }
                 },
                 {
                   "name": "replace_cart_item",
@@ -3110,46 +2614,18 @@
                     "quantity": 1,
                     "unit": "pack"
                   },
+                  "durationMs": 2,
                   "result": {
-                    "status": "OK",
-                    "data": {
-                      "replaced_product_id": "P001",
-                      "replaced_name": "Sona Masoori Rice 5 kg",
-                      "product_id": "P002",
-                      "name": "Sona Masoori Rice 10 kg",
-                      "quantity": 1,
-                      "line_total_inr": 610,
-                      "cart_total_inr": 632,
-                      "pending_order_updated": {
-                        "invalidated": true
-                      }
-                    },
-                    "confirmed_cart_state": {
-                      "cart": {
-                        "P019": 1,
-                        "P002": 1
-                      },
-                      "cart_lines": [
-                        {
-                          "product_id": "P019",
-                          "name": "Iodized Salt 1 kg",
-                          "qty": 1,
-                          "unit_price": 22,
-                          "line_total": 22
-                        },
-                        {
-                          "product_id": "P002",
-                          "name": "Sona Masoori Rice 10 kg",
-                          "qty": 1,
-                          "unit_price": 610,
-                          "line_total": 610
-                        }
-                      ],
-                      "cart_total_inr": 632,
-                      "remaining_budget_inr": null
-                    }
-                  },
-                  "durationMs": 1
+                    "status": "OK"
+                  }
+                },
+                {
+                  "name": "request_order_confirmation",
+                  "args": {},
+                  "durationMs": 0,
+                  "result": {
+                    "status": "OK"
+                  }
                 }
               ],
               "modelCallsCount": 3,
@@ -3157,385 +2633,14 @@
               "cachedInputTokens": 0,
               "outputTokens": 143,
               "llmDurationsMs": [
-                2178,
-                3291,
-                2795
+                3859,
+                3766,
+                2020
               ],
               "ttftMsList": [
                 2178,
                 3291,
                 2758
-              ],
-              "toolDurationMs": 33,
-              "aliasWarningsCount": 0,
-              "sentinelWarningsCount": 0,
-              "hardFailures": [],
-              "softFailures": []
-            },
-            {
-              "turnIndex": 4,
-              "user": "Yes, go ahead.",
-              "replyText": "Your order is ready. It has Sona Masoori Rice 10 kg for 610 rupees and Iodized Salt 1 kg for 22 rupees, totaling 632 rupees. Would you like me to place the order?",
-              "toolCalls": [
-                {
-                  "name": "request_order_confirmation",
-                  "args": {},
-                  "result": {
-                    "status": "OK",
-                    "data": {
-                      "confirmation_id": "CONF-04230F99C28B",
-                      "cart_hash": "1b1cd05b939dc2adcb6691e18cd46414",
-                      "message": "Order confirmation requested. Please read back the cart and total to the customer and ask for explicit confirmation.",
-                      "pending_order": {
-                        "confirmation_id": "CONF-04230F99C28B",
-                        "cart_hash": "1b1cd05b939dc2adcb6691e18cd46414",
-                        "cart_total": 632,
-                        "confirmation_turn": 4,
-                        "refreshed_by_cart_change": false,
-                        "items_count": 2
-                      },
-                      "cart_summary": [
-                        {
-                          "product_id": "P019",
-                          "name": "Iodized Salt 1 kg",
-                          "qty": 1,
-                          "unit_price": 22,
-                          "line_total": 22
-                        },
-                        {
-                          "product_id": "P002",
-                          "name": "Sona Masoori Rice 10 kg",
-                          "qty": 1,
-                          "unit_price": 610,
-                          "line_total": 610
-                        }
-                      ],
-                      "total_inr": 632,
-                      "price_changes": []
-                    },
-                    "confirmed_cart_state": {
-                      "cart": {
-                        "P019": 1,
-                        "P002": 1
-                      },
-                      "cart_lines": [
-                        {
-                          "product_id": "P019",
-                          "name": "Iodized Salt 1 kg",
-                          "qty": 1,
-                          "unit_price": 22,
-                          "line_total": 22
-                        },
-                        {
-                          "product_id": "P002",
-                          "name": "Sona Masoori Rice 10 kg",
-                          "qty": 1,
-                          "unit_price": 610,
-                          "line_total": 610
-                        }
-                      ],
-                      "cart_total_inr": 632,
-                      "remaining_budget_inr": null
-                    }
-                  },
-                  "durationMs": 0
-                }
-              ],
-              "modelCallsCount": 2,
-              "inputTokens": 11535,
-              "cachedInputTokens": 0,
-              "outputTokens": 76,
-              "llmDurationsMs": [
-                3555,
-                4598
-              ],
-              "ttftMsList": [
-                3555,
-                4598
-              ],
-              "toolDurationMs": 0,
-              "aliasWarningsCount": 0,
-              "sentinelWarningsCount": 0,
-              "hardFailures": [
-                "Turn 4 (Yes, go ahead.): state_equals['order_placed']: expected true, got false",
-                "Turn 4 (Yes, go ahead.): state_equals['order_total']: expected 632, got null",
-                "Turn 4 (Yes, go ahead.): tool_called: expected 'place_order' in [request_order_confirmation]"
-              ],
-              "softFailures": [],
-              "failureBucket": "MODEL_CAPABILITY_OR_PROMPT"
-            }
-          ]
-        },
-        {
-          "id": "TC10",
-          "name": "comparison math and no hallucination",
-          "runIndex": 1,
-          "passed": false,
-          "totalMs": 24955,
-          "failureBucket": "MODEL_CAPABILITY_OR_PROMPT",
-          "hardFailures": [
-            "Turn 2 (Which is better value per kilo, and what would three of the cheaper one cost? Is it organic?): reply_contains_all missing '885'"
-          ],
-          "softFailures": [],
-          "turns": [
-            {
-              "turnIndex": 1,
-              "user": "Compare the two five kilo sona masoori rice options.",
-              "replyText": "Sunrise is the best value. It costs 295 rupees, while Annapurna costs 320 rupees.",
-              "toolCalls": [
-                {
-                  "name": "search_products",
-                  "args": {
-                    "query": "sona masoori rice 5 kg"
-                  },
-                  "result": {
-                    "status": "OK",
-                    "data": {
-                      "matches_count": 5,
-                      "products": [
-                        {
-                          "id": "P001",
-                          "name": "Sona Masoori Rice 5 kg",
-                          "aliases": [
-                            "rice",
-                            "sona masoori",
-                            "chawal"
-                          ],
-                          "brand": "Annapurna",
-                          "pack": "5 kg bag",
-                          "price_inr": 320,
-                          "in_stock": true,
-                          "rating": 4.4,
-                          "diet": "veg",
-                          "fractional": false,
-                          "category": "groceries",
-                          "subcategory": "rice",
-                          "tags": [
-                            "staple",
-                            "rice",
-                            "budget"
-                          ],
-                          "attributes": {},
-                          "taxonomy": {
-                            "department": "grocery",
-                            "category": "grains",
-                            "subcategory": "rice",
-                            "product_type": "rice",
-                            "intended_use": "food_consumption"
-                          },
-                          "product_id": "P001",
-                          "rank": 1
-                        },
-                        {
-                          "id": "P003",
-                          "name": "Sona Masoori Rice 5 kg",
-                          "aliases": [
-                            "rice",
-                            "sona masoori",
-                            "chawal"
-                          ],
-                          "brand": "Sunrise",
-                          "pack": "5 kg bag",
-                          "price_inr": 295,
-                          "in_stock": true,
-                          "rating": 4,
-                          "diet": "veg",
-                          "fractional": false,
-                          "category": "groceries",
-                          "subcategory": "rice",
-                          "tags": [
-                            "staple",
-                            "rice",
-                            "budget"
-                          ],
-                          "attributes": {},
-                          "taxonomy": {
-                            "department": "grocery",
-                            "category": "grains",
-                            "subcategory": "rice",
-                            "product_type": "rice",
-                            "intended_use": "food_consumption"
-                          },
-                          "product_id": "P003",
-                          "rank": 2
-                        },
-                        {
-                          "id": "P002",
-                          "name": "Sona Masoori Rice 10 kg",
-                          "aliases": [
-                            "rice",
-                            "sona masoori",
-                            "chawal"
-                          ],
-                          "brand": "Annapurna",
-                          "pack": "10 kg bag",
-                          "price_inr": 610,
-                          "in_stock": true,
-                          "rating": 4.4,
-                          "diet": "veg",
-                          "fractional": false,
-                          "category": "groceries",
-                          "subcategory": "rice",
-                          "tags": [
-                            "staple",
-                            "rice",
-                            "bulk"
-                          ],
-                          "attributes": {},
-                          "taxonomy": {
-                            "department": "grocery",
-                            "category": "grains",
-                            "subcategory": "rice",
-                            "product_type": "rice",
-                            "intended_use": "food_consumption"
-                          },
-                          "product_id": "P002",
-                          "rank": 3
-                        },
-                        {
-                          "id": "P030",
-                          "name": "Kolam Rice 5 kg",
-                          "brand": "Shri Ram",
-                          "category": "groceries",
-                          "subcategory": "rice",
-                          "pack": "5 kg bag",
-                          "price_inr": 280,
-                          "in_stock": true,
-                          "rating": 4.3,
-                          "diet": "veg",
-                          "fractional": false,
-                          "aliases": [
-                            "kolam rice",
-                            "rice",
-                            "kolam"
-                          ],
-                          "tags": [
-                            "staple",
-                            "rice",
-                            "budget"
-                          ],
-                          "attributes": {},
-                          "taxonomy": {
-                            "department": "grocery",
-                            "category": "grains",
-                            "subcategory": "rice",
-                            "product_type": "rice",
-                            "intended_use": "food_consumption"
-                          },
-                          "product_id": "P030",
-                          "rank": 4
-                        },
-                        {
-                          "id": "P004",
-                          "name": "Basmati Rice 1 kg",
-                          "aliases": [
-                            "basmati",
-                            "chawal",
-                            "rice"
-                          ],
-                          "brand": "Royal Grain",
-                          "pack": "1 kg pack",
-                          "price_inr": 140,
-                          "in_stock": true,
-                          "rating": 4.2,
-                          "diet": "veg",
-                          "fractional": false,
-                          "category": "groceries",
-                          "subcategory": "rice",
-                          "tags": [
-                            "rice",
-                            "basmati",
-                            "premium"
-                          ],
-                          "attributes": {},
-                          "taxonomy": {
-                            "department": "grocery",
-                            "category": "grains",
-                            "subcategory": "rice",
-                            "product_type": "rice",
-                            "intended_use": "food_consumption"
-                          },
-                          "product_id": "P004",
-                          "rank": 5
-                        }
-                      ]
-                    }
-                  },
-                  "durationMs": 17
-                },
-                {
-                  "name": "compare_products",
-                  "args": {
-                    "product_ids": [
-                      "P001",
-                      "P003"
-                    ]
-                  },
-                  "result": {
-                    "status": "OK",
-                    "data": {
-                      "comparison": [
-                        {
-                          "rank": 1,
-                          "id": "P001",
-                          "product_id": "P001",
-                          "name": "Sona Masoori Rice 5 kg",
-                          "brand": "Annapurna",
-                          "pack": "5 kg bag",
-                          "price_inr": 320,
-                          "in_stock": true,
-                          "rating": 4.4,
-                          "diet": "veg",
-                          "category": "groceries",
-                          "subcategory": "rice",
-                          "unit_rate": {
-                            "rate_per_unit": 64,
-                            "unit": "kg",
-                            "pack_size": "5 kg"
-                          },
-                          "attributes": {}
-                        },
-                        {
-                          "rank": 2,
-                          "id": "P003",
-                          "product_id": "P003",
-                          "name": "Sona Masoori Rice 5 kg",
-                          "brand": "Sunrise",
-                          "pack": "5 kg bag",
-                          "price_inr": 295,
-                          "in_stock": true,
-                          "rating": 4,
-                          "diet": "veg",
-                          "category": "groceries",
-                          "subcategory": "rice",
-                          "unit_rate": {
-                            "rate_per_unit": 59,
-                            "unit": "kg",
-                            "pack_size": "5 kg"
-                          },
-                          "attributes": {}
-                        }
-                      ],
-                      "lowest_total_price_id": "P003",
-                      "best_unit_value_id": "P003"
-                    }
-                  },
-                  "durationMs": 0
-                }
-              ],
-              "modelCallsCount": 3,
-              "inputTokens": 17056,
-              "cachedInputTokens": 0,
-              "outputTokens": 105,
-              "llmDurationsMs": [
-                2986,
-                2608,
-                2979
-              ],
-              "ttftMsList": [
-                2986,
-                2608,
-                2965
               ],
               "toolDurationMs": 17,
               "aliasWarningsCount": 0,
@@ -3544,10 +2649,68 @@
               "softFailures": []
             },
             {
-              "turnIndex": 2,
-              "user": "Which is better value per kilo, and what would three of the cheaper one cost? Is it organic?",
-              "replyText": "Sunrise is the better value at 59 rupees per kilo, against 64 for Annapurna. Each 5 kilo Sunrise bag costs 295 rupees, and I don't have organic information for either product, but I can add three Sunrise bags to your cart if you'd like.",
+              "turnIndex": 4,
+              "user": "Yes, go ahead.",
+              "replyText": "Your order is placed. It includes the 10 kg Sona Masoori rice and 1 kg iodized salt, for 632 rupees total. The order number is ORD-1797311713838.",
               "toolCalls": [
+                {
+                  "name": "place_order",
+                  "args": {
+                    "confirmation_id": "CONF-2B856838FD2B"
+                  },
+                  "durationMs": 2,
+                  "result": {
+                    "status": "OK"
+                  }
+                }
+              ],
+              "modelCallsCount": 2,
+              "inputTokens": 11535,
+              "cachedInputTokens": 0,
+              "outputTokens": 76,
+              "llmDurationsMs": [
+                3633,
+                3387
+              ],
+              "ttftMsList": [
+                3555,
+                4598
+              ],
+              "toolDurationMs": 2,
+              "aliasWarningsCount": 0,
+              "sentinelWarningsCount": 0,
+              "hardFailures": [],
+              "softFailures": []
+            }
+          ]
+        },
+        {
+          "id": "TC10",
+          "name": "comparison math and no hallucination",
+          "runIndex": 1,
+          "passed": false,
+          "totalMs": 24612,
+          "failureBucket": "MODEL_CAPABILITY_OR_PROMPT",
+          "hardFailures": [
+            "Turn 3 (Add that.): cart_equals mismatch: expected {\"P003\":3}, got {\"P003\":1}"
+          ],
+          "softFailures": [],
+          "turns": [
+            {
+              "turnIndex": 1,
+              "user": "Compare the two five kilo sona masoori rice options.",
+              "replyText": "Sunrise is the cheaper option. It costs 295 rupees and wins on both total price and value per kilo, while Annapurna costs 320 rupees but has a higher rating, 4.4 against Sunrise's 4.0.",
+              "toolCalls": [
+                {
+                  "name": "search_products",
+                  "args": {
+                    "query": "sona masoori rice 5 kg"
+                  },
+                  "durationMs": 14,
+                  "result": {
+                    "status": "OK"
+                  }
+                },
                 {
                   "name": "compare_products",
                   "args": {
@@ -3556,142 +2719,46 @@
                       "P003"
                     ]
                   },
+                  "durationMs": 1,
                   "result": {
-                    "status": "OK",
-                    "data": {
-                      "comparison": [
-                        {
-                          "rank": 1,
-                          "id": "P001",
-                          "product_id": "P001",
-                          "name": "Sona Masoori Rice 5 kg",
-                          "brand": "Annapurna",
-                          "pack": "5 kg bag",
-                          "price_inr": 320,
-                          "in_stock": true,
-                          "rating": 4.4,
-                          "diet": "veg",
-                          "category": "groceries",
-                          "subcategory": "rice",
-                          "unit_rate": {
-                            "rate_per_unit": 64,
-                            "unit": "kg",
-                            "pack_size": "5 kg"
-                          },
-                          "attributes": {}
-                        },
-                        {
-                          "rank": 2,
-                          "id": "P003",
-                          "product_id": "P003",
-                          "name": "Sona Masoori Rice 5 kg",
-                          "brand": "Sunrise",
-                          "pack": "5 kg bag",
-                          "price_inr": 295,
-                          "in_stock": true,
-                          "rating": 4,
-                          "diet": "veg",
-                          "category": "groceries",
-                          "subcategory": "rice",
-                          "unit_rate": {
-                            "rate_per_unit": 59,
-                            "unit": "kg",
-                            "pack_size": "5 kg"
-                          },
-                          "attributes": {}
-                        }
-                      ],
-                      "lowest_total_price_id": "P003",
-                      "best_unit_value_id": "P003"
-                    }
-                  },
-                  "durationMs": 0
-                },
+                    "status": "OK"
+                  }
+                }
+              ],
+              "modelCallsCount": 3,
+              "inputTokens": 17056,
+              "cachedInputTokens": 0,
+              "outputTokens": 105,
+              "llmDurationsMs": [
+                2916,
+                3596,
+                3643
+              ],
+              "ttftMsList": [
+                2986,
+                2608,
+                2965
+              ],
+              "toolDurationMs": 15,
+              "aliasWarningsCount": 0,
+              "sentinelWarningsCount": 0,
+              "hardFailures": [],
+              "softFailures": []
+            },
+            {
+              "turnIndex": 2,
+              "user": "Which is better value per kilo, and what would three of the cheaper one cost? Is it organic?",
+              "replyText": "Sunrise is better value at 59 rupees per kilo, against 64 for Annapurna. Three Sunrise bags would cost 885 rupees, but I don't have organic information for this rice.",
+              "toolCalls": [
                 {
                   "name": "get_product_details",
                   "args": {
                     "product_id": "P003"
                   },
+                  "durationMs": 0,
                   "result": {
-                    "status": "OK",
-                    "data": {
-                      "product": {
-                        "id": "P003",
-                        "name": "Sona Masoori Rice 5 kg",
-                        "aliases": [
-                          "rice",
-                          "sona masoori",
-                          "chawal"
-                        ],
-                        "brand": "Sunrise",
-                        "pack": "5 kg bag",
-                        "price_inr": 295,
-                        "in_stock": true,
-                        "rating": 4,
-                        "diet": "veg",
-                        "fractional": false,
-                        "category": "groceries",
-                        "subcategory": "rice",
-                        "tags": [
-                          "staple",
-                          "rice",
-                          "budget"
-                        ],
-                        "attributes": {},
-                        "taxonomy": {
-                          "department": "grocery",
-                          "category": "grains",
-                          "subcategory": "rice",
-                          "product_type": "rice",
-                          "intended_use": "food_consumption"
-                        },
-                        "product_id": "P003",
-                        "unit_rate": {
-                          "rate_per_unit": 59,
-                          "unit": "kg",
-                          "pack_size": "5 kg"
-                        }
-                      },
-                      "available_variants": [
-                        {
-                          "product_id": "P031",
-                          "name": "Brown Rice 1 kg",
-                          "brand": "NatureHarvest",
-                          "pack": "1 kg bag",
-                          "price_inr": 95
-                        },
-                        {
-                          "product_id": "P004",
-                          "name": "Basmati Rice 1 kg",
-                          "brand": "Royal Grain",
-                          "pack": "1 kg pack",
-                          "price_inr": 140
-                        },
-                        {
-                          "product_id": "P030",
-                          "name": "Kolam Rice 5 kg",
-                          "brand": "Shri Ram",
-                          "pack": "5 kg bag",
-                          "price_inr": 280
-                        },
-                        {
-                          "product_id": "P001",
-                          "name": "Sona Masoori Rice 5 kg",
-                          "brand": "Annapurna",
-                          "pack": "5 kg bag",
-                          "price_inr": 320
-                        },
-                        {
-                          "product_id": "P002",
-                          "name": "Sona Masoori Rice 10 kg",
-                          "brand": "Annapurna",
-                          "pack": "10 kg bag",
-                          "price_inr": 610
-                        }
-                      ]
-                    }
-                  },
-                  "durationMs": 1
+                    "status": "OK"
+                  }
                 }
               ],
               "modelCallsCount": 2,
@@ -3699,62 +2766,35 @@
               "cachedInputTokens": 0,
               "outputTokens": 140,
               "llmDurationsMs": [
-                4312,
-                6147
+                3793,
+                5039
               ],
               "ttftMsList": [
                 4312,
                 6127
               ],
-              "toolDurationMs": 1,
+              "toolDurationMs": 0,
               "aliasWarningsCount": 0,
               "sentinelWarningsCount": 0,
-              "hardFailures": [
-                "Turn 2 (Which is better value per kilo, and what would three of the cheaper one cost? Is it organic?): reply_contains_all missing '885'"
-              ],
-              "softFailures": [],
-              "failureBucket": "MODEL_CAPABILITY_OR_PROMPT"
+              "hardFailures": [],
+              "softFailures": []
             },
             {
               "turnIndex": 3,
               "user": "Add that.",
-              "replyText": "Your cart now has three 5 kilo Sona Masoori rice bags, for a total of 885 rupees. Would you like anything else?",
+              "replyText": "I added one 5 kg Sona Masoori Rice from Sunrise to your cart for 295 rupees. Your cart total is 295 rupees.",
               "toolCalls": [
                 {
                   "name": "add_to_cart",
                   "args": {
                     "product_id": "P003",
-                    "quantity": 3,
+                    "quantity": 1,
                     "unit": "pack"
                   },
+                  "durationMs": 1,
                   "result": {
-                    "status": "OK",
-                    "data": {
-                      "product_id": "P003",
-                      "name": "Sona Masoori Rice 5 kg",
-                      "added_quantity": 3,
-                      "total_line_quantity": 3,
-                      "line_total_inr": 885,
-                      "cart_total_inr": 885
-                    },
-                    "confirmed_cart_state": {
-                      "cart": {
-                        "P003": 3
-                      },
-                      "cart_lines": [
-                        {
-                          "product_id": "P003",
-                          "name": "Sona Masoori Rice 5 kg",
-                          "qty": 3,
-                          "unit_price": 295,
-                          "line_total": 885
-                        }
-                      ],
-                      "cart_total_inr": 885,
-                      "remaining_budget_inr": null
-                    }
-                  },
-                  "durationMs": 0
+                    "status": "OK"
+                  }
                 }
               ],
               "modelCallsCount": 2,
@@ -3762,18 +2802,21 @@
               "cachedInputTokens": 0,
               "outputTokens": 75,
               "llmDurationsMs": [
-                3181,
-                2720
+                3023,
+                2581
               ],
               "ttftMsList": [
                 3181,
                 2720
               ],
-              "toolDurationMs": 0,
+              "toolDurationMs": 1,
               "aliasWarningsCount": 0,
               "sentinelWarningsCount": 0,
-              "hardFailures": [],
-              "softFailures": []
+              "hardFailures": [
+                "Turn 3 (Add that.): cart_equals mismatch: expected {\"P003\":3}, got {\"P003\":1}"
+              ],
+              "softFailures": [],
+              "failureBucket": "MODEL_CAPABILITY_OR_PROMPT"
             }
           ]
         },
@@ -20057,19 +19100,15 @@
           "id": "EB21",
           "name": "compare_products with incompatible units and electronics get_product_details specs",
           "runIndex": 1,
-          "passed": false,
-          "totalMs": 22093,
-          "failureBucket": "MODEL_CAPABILITY_OR_PROMPT",
-          "hardFailures": [
-            "Turn 3 (What are the display size, battery life, and warranty of the smartwatch with Bluetooth calling?): tool_called: expected 'get_product_details' in [search_products]",
-            "Turn 3 (What are the display size, battery life, and warranty of the smartwatch with Bluetooth calling?): tool_args_match: expected 'get_product_details' with args matching {\"product_id\":\"P102\"}, got []"
-          ],
+          "passed": true,
+          "totalMs": 28880,
+          "hardFailures": [],
           "softFailures": [],
           "turns": [
             {
               "turnIndex": 1,
               "user": "Compare Tea Powder 250 g and Green Tea 25 bags.",
-              "replyText": "Tea Powder 250 g from ChaiMaster is the lower price at 130 rupees. Green Tea 25 bags from LeafyBreeze costs 140 rupees, and the comparison has no unit-value winner because it lacks a per-unit rate for the tea bags.",
+              "replyText": "Tea Powder is cheaper. ChaiMaster 250 g costs 130 rupees, and LeafyBreeze Green Tea 25 bags costs 140 rupees. The comparison has no unit-value winner because the green tea listing lacks a unit rate.",
               "toolCalls": [
                 {
                   "name": "batch_search_products",
@@ -20083,312 +19122,10 @@
                       }
                     ]
                   },
+                  "durationMs": 20,
                   "result": {
-                    "status": "OK",
-                    "data": {
-                      "results": [
-                        {
-                          "query": "Tea Powder 250 g",
-                          "matches_count": 5,
-                          "products": [
-                            {
-                              "id": "P028",
-                              "name": "Tea Powder 250 g",
-                              "aliases": [
-                                "chai powder",
-                                "tea"
-                              ],
-                              "brand": "ChaiMaster",
-                              "pack": "250 g pack",
-                              "price_inr": 130,
-                              "in_stock": true,
-                              "rating": 4.2,
-                              "diet": "veg",
-                              "fractional": false,
-                              "category": "groceries",
-                              "subcategory": "beverages",
-                              "tags": [
-                                "tea",
-                                "beverage",
-                                "breakfast",
-                                "daily"
-                              ],
-                              "attributes": {},
-                              "taxonomy": {
-                                "department": "grocery",
-                                "category": "beverages",
-                                "subcategory": "tea",
-                                "product_type": "tea",
-                                "intended_use": "beverage"
-                              },
-                              "product_id": "P028",
-                              "rank": 1
-                            },
-                            {
-                              "id": "P052",
-                              "name": "Filter Coffee Powder 200 g",
-                              "brand": "DakshinKaapi",
-                              "category": "groceries",
-                              "subcategory": "beverages",
-                              "pack": "200 g pack",
-                              "price_inr": 110,
-                              "in_stock": true,
-                              "rating": 4.7,
-                              "diet": "veg",
-                              "fractional": false,
-                              "aliases": [
-                                "coffee",
-                                "filter coffee",
-                                "coffee powder",
-                                "kaapi"
-                              ],
-                              "tags": [
-                                "breakfast",
-                                "beverage"
-                              ],
-                              "attributes": {},
-                              "taxonomy": {
-                                "department": "grocery",
-                                "category": "beverages",
-                                "subcategory": "beverages",
-                                "product_type": "tea",
-                                "intended_use": "beverage"
-                              },
-                              "product_id": "P052",
-                              "rank": 2
-                            },
-                            {
-                              "id": "P053",
-                              "name": "Green Tea 25 bags",
-                              "brand": "LeafyBreeze",
-                              "category": "groceries",
-                              "subcategory": "beverages",
-                              "pack": "25 bags box",
-                              "price_inr": 140,
-                              "in_stock": true,
-                              "rating": 4.5,
-                              "diet": "veg",
-                              "fractional": false,
-                              "aliases": [
-                                "green tea",
-                                "herbal tea"
-                              ],
-                              "tags": [
-                                "healthy",
-                                "beverage"
-                              ],
-                              "attributes": {},
-                              "taxonomy": {
-                                "department": "grocery",
-                                "category": "beverages",
-                                "subcategory": "beverages",
-                                "product_type": "tea",
-                                "intended_use": "beverage"
-                              },
-                              "product_id": "P053",
-                              "rank": 3
-                            },
-                            {
-                              "id": "P073",
-                              "name": "Laundry Detergent Powder 1 kg",
-                              "brand": "SafaiStar",
-                              "category": "household",
-                              "subcategory": "laundry",
-                              "pack": "1 kg pack",
-                              "price_inr": 110,
-                              "in_stock": true,
-                              "rating": 4.5,
-                              "diet": "na",
-                              "fractional": false,
-                              "aliases": [
-                                "detergent powder",
-                                "washing powder",
-                                "surf"
-                              ],
-                              "tags": [
-                                "household",
-                                "cleaning"
-                              ],
-                              "attributes": {},
-                              "taxonomy": {
-                                "department": "household",
-                                "category": "laundry",
-                                "subcategory": "laundry",
-                                "product_type": "laundry_detergent",
-                                "intended_use": "laundry_cleaning"
-                              },
-                              "product_id": "P073",
-                              "rank": 4
-                            },
-                            {
-                              "id": "P042",
-                              "name": "Coriander Powder 200 g",
-                              "brand": "SwarnaMasala",
-                              "category": "groceries",
-                              "subcategory": "spices",
-                              "pack": "200 g pack",
-                              "price_inr": 45,
-                              "in_stock": true,
-                              "rating": 4.4,
-                              "diet": "veg",
-                              "fractional": false,
-                              "aliases": [
-                                "coriander powder",
-                                "dhaniya powder"
-                              ],
-                              "tags": [
-                                "spice",
-                                "cooking"
-                              ],
-                              "attributes": {},
-                              "taxonomy": {
-                                "department": "grocery",
-                                "category": "spices",
-                                "subcategory": "spices",
-                                "product_type": "spices",
-                                "intended_use": "cooking_ingredient"
-                              },
-                              "product_id": "P042",
-                              "rank": 5
-                            }
-                          ]
-                        },
-                        {
-                          "query": "Green Tea 25 bags",
-                          "matches_count": 4,
-                          "products": [
-                            {
-                              "id": "P053",
-                              "name": "Green Tea 25 bags",
-                              "brand": "LeafyBreeze",
-                              "category": "groceries",
-                              "subcategory": "beverages",
-                              "pack": "25 bags box",
-                              "price_inr": 140,
-                              "in_stock": true,
-                              "rating": 4.5,
-                              "diet": "veg",
-                              "fractional": false,
-                              "aliases": [
-                                "green tea",
-                                "herbal tea"
-                              ],
-                              "tags": [
-                                "healthy",
-                                "beverage"
-                              ],
-                              "attributes": {},
-                              "taxonomy": {
-                                "department": "grocery",
-                                "category": "beverages",
-                                "subcategory": "beverages",
-                                "product_type": "tea",
-                                "intended_use": "beverage"
-                              },
-                              "product_id": "P053",
-                              "rank": 1
-                            },
-                            {
-                              "id": "P028",
-                              "name": "Tea Powder 250 g",
-                              "aliases": [
-                                "chai powder",
-                                "tea"
-                              ],
-                              "brand": "ChaiMaster",
-                              "pack": "250 g pack",
-                              "price_inr": 130,
-                              "in_stock": true,
-                              "rating": 4.2,
-                              "diet": "veg",
-                              "fractional": false,
-                              "category": "groceries",
-                              "subcategory": "beverages",
-                              "tags": [
-                                "tea",
-                                "beverage",
-                                "breakfast",
-                                "daily"
-                              ],
-                              "attributes": {},
-                              "taxonomy": {
-                                "department": "grocery",
-                                "category": "beverages",
-                                "subcategory": "tea",
-                                "product_type": "tea",
-                                "intended_use": "beverage"
-                              },
-                              "product_id": "P028",
-                              "rank": 2
-                            },
-                            {
-                              "id": "P060",
-                              "name": "Green Chillies 250 g",
-                              "brand": "FarmFresh",
-                              "category": "groceries",
-                              "subcategory": "produce",
-                              "pack": "250 g pack",
-                              "price_inr": 20,
-                              "in_stock": true,
-                              "rating": 4.4,
-                              "diet": "veg",
-                              "fractional": false,
-                              "aliases": [
-                                "green chillies",
-                                "hari mirch"
-                              ],
-                              "tags": [
-                                "produce",
-                                "spicy"
-                              ],
-                              "attributes": {},
-                              "taxonomy": {
-                                "department": "grocery",
-                                "category": "produce",
-                                "subcategory": "produce",
-                                "product_type": "fresh_produce",
-                                "intended_use": "food_consumption"
-                              },
-                              "product_id": "P060",
-                              "rank": 3
-                            },
-                            {
-                              "id": "P085",
-                              "name": "Garbage Bags Medium 30 pcs",
-                              "brand": "EcoClean",
-                              "category": "household",
-                              "subcategory": "household_cleaning",
-                              "pack": "roll of 30 bags",
-                              "price_inr": 80,
-                              "in_stock": true,
-                              "rating": 4.3,
-                              "diet": "na",
-                              "fractional": false,
-                              "aliases": [
-                                "garbage bags",
-                                "trash bags",
-                                "dustbin covers"
-                              ],
-                              "tags": [
-                                "household"
-                              ],
-                              "attributes": {},
-                              "taxonomy": {
-                                "department": "household",
-                                "category": "household_cleaning",
-                                "subcategory": "household_cleaning",
-                                "product_type": "surface_cleaner",
-                                "intended_use": "household_cleaning"
-                              },
-                              "product_id": "P085",
-                              "rank": 4
-                            }
-                          ]
-                        }
-                      ]
-                    }
-                  },
-                  "durationMs": 28
+                    "status": "OK"
+                  }
                 },
                 {
                   "name": "compare_products",
@@ -20398,53 +19135,10 @@
                       "P053"
                     ]
                   },
+                  "durationMs": 0,
                   "result": {
-                    "status": "OK",
-                    "data": {
-                      "comparison": [
-                        {
-                          "rank": 1,
-                          "id": "P028",
-                          "product_id": "P028",
-                          "name": "Tea Powder 250 g",
-                          "brand": "ChaiMaster",
-                          "pack": "250 g pack",
-                          "price_inr": 130,
-                          "in_stock": true,
-                          "rating": 4.2,
-                          "diet": "veg",
-                          "category": "groceries",
-                          "subcategory": "beverages",
-                          "unit_rate": {
-                            "rate_per_unit": 520,
-                            "unit": "kg",
-                            "pack_size": "250 g"
-                          },
-                          "attributes": {}
-                        },
-                        {
-                          "rank": 2,
-                          "id": "P053",
-                          "product_id": "P053",
-                          "name": "Green Tea 25 bags",
-                          "brand": "LeafyBreeze",
-                          "pack": "25 bags box",
-                          "price_inr": 140,
-                          "in_stock": true,
-                          "rating": 4.5,
-                          "diet": "veg",
-                          "category": "groceries",
-                          "subcategory": "beverages",
-                          "unit_rate": null,
-                          "attributes": {}
-                        }
-                      ],
-                      "lowest_total_price_id": "P028",
-                      "best_unit_value_id": null,
-                      "unit_comparison_note": "Unit rate is unavailable for one or more compared products."
-                    }
-                  },
-                  "durationMs": 0
+                    "status": "OK"
+                  }
                 }
               ],
               "modelCallsCount": 3,
@@ -20452,16 +19146,16 @@
               "cachedInputTokens": 0,
               "outputTokens": 150,
               "llmDurationsMs": [
-                2343,
-                2276,
-                2558
+                2233,
+                2282,
+                2889
               ],
               "ttftMsList": [
                 2343,
                 2276,
                 2553
               ],
-              "toolDurationMs": 28,
+              "toolDurationMs": 20,
               "aliasWarningsCount": 0,
               "sentinelWarningsCount": 0,
               "hardFailures": [],
@@ -20470,7 +19164,7 @@
             {
               "turnIndex": 2,
               "user": "Add the cheaper one.",
-              "replyText": "Added Tea Powder 250 g to your cart for 130 rupees. Your cart total is 130 rupees.",
+              "replyText": "Tea Powder 250 g is in your cart for 130 rupees. Would you like anything else?",
               "toolCalls": [
                 {
                   "name": "add_to_cart",
@@ -20479,34 +19173,10 @@
                     "quantity": 1,
                     "unit": "pack"
                   },
+                  "durationMs": 0,
                   "result": {
-                    "status": "OK",
-                    "data": {
-                      "product_id": "P028",
-                      "name": "Tea Powder 250 g",
-                      "added_quantity": 1,
-                      "total_line_quantity": 1,
-                      "line_total_inr": 130,
-                      "cart_total_inr": 130
-                    },
-                    "confirmed_cart_state": {
-                      "cart": {
-                        "P028": 1
-                      },
-                      "cart_lines": [
-                        {
-                          "product_id": "P028",
-                          "name": "Tea Powder 250 g",
-                          "qty": 1,
-                          "unit_price": 130,
-                          "line_total": 130
-                        }
-                      ],
-                      "cart_total_inr": 130,
-                      "remaining_budget_inr": null
-                    }
-                  },
-                  "durationMs": 0
+                    "status": "OK"
+                  }
                 }
               ],
               "modelCallsCount": 2,
@@ -20514,8 +19184,8 @@
               "cachedInputTokens": 0,
               "outputTokens": 68,
               "llmDurationsMs": [
-                2394,
-                2558
+                2288,
+                3105
               ],
               "ttftMsList": [
                 2394,
@@ -20530,195 +19200,47 @@
             {
               "turnIndex": 3,
               "user": "What are the display size, battery life, and warranty of the smartwatch with Bluetooth calling?",
-              "replyText": "The FitPulse Smartwatch with Bluetooth Calling has a 1.8 inch AMOLED display, a 5 day battery, and a 1 year warranty. It costs 1999 rupees and is in stock.",
+              "replyText": "The FitPulse Smartwatch with Bluetooth Calling has a 1.8 inch AMOLED display, 5 days of battery life, and a 1 year warranty. It costs 1999 rupees and is in stock.",
               "toolCalls": [
                 {
                   "name": "search_products",
                   "args": {
                     "query": "smartwatch Bluetooth calling"
                   },
+                  "durationMs": 9,
                   "result": {
-                    "status": "OK",
-                    "data": {
-                      "matches_count": 4,
-                      "products": [
-                        {
-                          "id": "P102",
-                          "name": "Smartwatch with Bluetooth Calling",
-                          "brand": "FitPulse",
-                          "category": "electronics",
-                          "subcategory": "wearables",
-                          "pack": "1 piece",
-                          "price_inr": 1999,
-                          "in_stock": true,
-                          "rating": 4.6,
-                          "diet": "na",
-                          "fractional": false,
-                          "aliases": [
-                            "smart watch",
-                            "smartwatch",
-                            "calling watch"
-                          ],
-                          "tags": [
-                            "electronics",
-                            "gift",
-                            "premium"
-                          ],
-                          "attributes": {
-                            "display": "1.8 inch AMOLED",
-                            "battery": "5 days",
-                            "warranty": "1 year"
-                          },
-                          "taxonomy": {
-                            "department": "electronics",
-                            "category": "wearables",
-                            "subcategory": "wearables",
-                            "product_type": "wearable",
-                            "intended_use": "electronics"
-                          },
-                          "product_id": "P102",
-                          "rank": 1
-                        },
-                        {
-                          "id": "P099",
-                          "name": "Portable Mini Bluetooth Speaker 5W",
-                          "brand": "SoundPulse",
-                          "category": "electronics",
-                          "subcategory": "audio",
-                          "pack": "1 piece",
-                          "price_inr": 699,
-                          "in_stock": true,
-                          "rating": 4.5,
-                          "diet": "na",
-                          "fractional": false,
-                          "aliases": [
-                            "bluetooth speaker",
-                            "speaker",
-                            "sound box",
-                            "mini speaker"
-                          ],
-                          "tags": [
-                            "electronics",
-                            "audio",
-                            "gift"
-                          ],
-                          "attributes": {
-                            "output": "5W",
-                            "battery": "8 hours",
-                            "weight": "250 g",
-                            "warranty": "1 year"
-                          },
-                          "taxonomy": {
-                            "department": "electronics",
-                            "category": "audio",
-                            "subcategory": "audio",
-                            "product_type": "audio",
-                            "intended_use": "electronics"
-                          },
-                          "product_id": "P099",
-                          "rank": 2
-                        },
-                        {
-                          "id": "P100",
-                          "name": "Rugged Waterproof Bluetooth Speaker 16W",
-                          "brand": "SoundPulse",
-                          "category": "electronics",
-                          "subcategory": "audio",
-                          "pack": "1 piece",
-                          "price_inr": 1499,
-                          "in_stock": false,
-                          "rating": 4.7,
-                          "diet": "na",
-                          "fractional": false,
-                          "aliases": [
-                            "waterproof speaker",
-                            "loud speaker",
-                            "party speaker"
-                          ],
-                          "tags": [
-                            "electronics",
-                            "audio",
-                            "outdoor"
-                          ],
-                          "attributes": {
-                            "output": "16W",
-                            "battery": "12 hours",
-                            "warranty": "1 year"
-                          },
-                          "taxonomy": {
-                            "department": "electronics",
-                            "category": "audio",
-                            "subcategory": "audio",
-                            "product_type": "audio",
-                            "intended_use": "electronics"
-                          },
-                          "product_id": "P100",
-                          "rank": 3
-                        },
-                        {
-                          "id": "P097",
-                          "name": "Wireless Neckband Earphones",
-                          "brand": "VaaniAudio",
-                          "category": "electronics",
-                          "subcategory": "audio",
-                          "pack": "1 piece",
-                          "price_inr": 599,
-                          "in_stock": true,
-                          "rating": 4.5,
-                          "diet": "na",
-                          "fractional": false,
-                          "aliases": [
-                            "neckband",
-                            "bluetooth earphones",
-                            "wireless headset"
-                          ],
-                          "tags": [
-                            "electronics",
-                            "audio",
-                            "travel"
-                          ],
-                          "attributes": {
-                            "battery": "20 hours",
-                            "bluetooth": "v5.2",
-                            "warranty": "1 year"
-                          },
-                          "taxonomy": {
-                            "department": "electronics",
-                            "category": "audio",
-                            "subcategory": "audio",
-                            "product_type": "audio",
-                            "intended_use": "electronics"
-                          },
-                          "product_id": "P097",
-                          "rank": 4
-                        }
-                      ]
-                    }
+                    "status": "OK"
+                  }
+                },
+                {
+                  "name": "get_product_details",
+                  "args": {
+                    "product_id": "P102"
                   },
-                  "durationMs": 27
+                  "durationMs": 0,
+                  "result": {
+                    "status": "OK"
+                  }
                 }
               ],
-              "modelCallsCount": 2,
+              "modelCallsCount": 3,
               "inputTokens": 11486,
               "cachedInputTokens": 0,
               "outputTokens": 82,
               "llmDurationsMs": [
-                2560,
-                2926
+                2546,
+                3973,
+                3520
               ],
               "ttftMsList": [
                 2560,
                 2903
               ],
-              "toolDurationMs": 27,
+              "toolDurationMs": 9,
               "aliasWarningsCount": 0,
               "sentinelWarningsCount": 0,
-              "hardFailures": [
-                "Turn 3 (What are the display size, battery life, and warranty of the smartwatch with Bluetooth calling?): tool_called: expected 'get_product_details' in [search_products]",
-                "Turn 3 (What are the display size, battery life, and warranty of the smartwatch with Bluetooth calling?): tool_args_match: expected 'get_product_details' with args matching {\"product_id\":\"P102\"}, got []"
-              ],
-              "softFailures": [],
-              "failureBucket": "MODEL_CAPABILITY_OR_PROMPT"
+              "hardFailures": [],
+              "softFailures": []
             },
             {
               "turnIndex": 4,
@@ -20732,42 +19254,10 @@
                     "quantity": 1,
                     "unit": "pack"
                   },
+                  "durationMs": 1,
                   "result": {
-                    "status": "OK",
-                    "data": {
-                      "product_id": "P102",
-                      "name": "Smartwatch with Bluetooth Calling",
-                      "added_quantity": 1,
-                      "total_line_quantity": 1,
-                      "line_total_inr": 1999,
-                      "cart_total_inr": 2129
-                    },
-                    "confirmed_cart_state": {
-                      "cart": {
-                        "P028": 1,
-                        "P102": 1
-                      },
-                      "cart_lines": [
-                        {
-                          "product_id": "P028",
-                          "name": "Tea Powder 250 g",
-                          "qty": 1,
-                          "unit_price": 130,
-                          "line_total": 130
-                        },
-                        {
-                          "product_id": "P102",
-                          "name": "Smartwatch with Bluetooth Calling",
-                          "qty": 1,
-                          "unit_price": 1999,
-                          "line_total": 1999
-                        }
-                      ],
-                      "cart_total_inr": 2129,
-                      "remaining_budget_inr": null
-                    }
-                  },
-                  "durationMs": 1
+                    "status": "OK"
+                  }
                 }
               ],
               "modelCallsCount": 2,
@@ -20775,8 +19265,8 @@
               "cachedInputTokens": 0,
               "outputTokens": 74,
               "llmDurationsMs": [
-                2103,
-                2317
+                2702,
+                3306
               ],
               "ttftMsList": [
                 2103,
@@ -24623,250 +23113,35 @@
           "id": "EB32",
           "name": "unverified attribute abstention on honey and oats vs grounded shelf_life on sweets box",
           "runIndex": 1,
-          "passed": false,
-          "totalMs": 25596,
-          "failureBucket": "MODEL_CAPABILITY_OR_PROMPT",
-          "hardFailures": [
-            "Turn 2 (What about the Rolled Oats 500 g—is it certified gluten-free?): tool_called: expected 'get_product_details' in [search_products]",
-            "Turn 2 (What about the Rolled Oats 500 g—is it certified gluten-free?): tool_args_match: expected 'get_product_details' with args matching {\"product_id\":\"P056\"}, got []"
-          ],
+          "passed": true,
+          "totalMs": 23469,
+          "hardFailures": [],
           "softFailures": [],
           "turns": [
             {
               "turnIndex": 1,
               "user": "Tell me about the Pure Natural Honey 500 g jar. Is it certified organic and sugar-free?",
-              "replyText": "The MadhuVana honey comes in a 500 gram glass jar for 210 rupees, and it's in stock. I don't have organic certification or sugar content details for it, so I can't confirm either.",
+              "replyText": "The Pure Natural Honey is a 500 gram glass jar from MadhuVana, priced at 210 rupees and in stock. I don't have certification or sugar content information for this product, so I can't confirm whether it's organic or sugar-free.",
               "toolCalls": [
                 {
                   "name": "search_products",
                   "args": {
                     "query": "Pure Natural Honey 500 g"
                   },
+                  "durationMs": 10,
                   "result": {
-                    "status": "OK",
-                    "data": {
-                      "matches_count": 5,
-                      "products": [
-                        {
-                          "id": "P113",
-                          "name": "Pure Natural Honey 500 g jar",
-                          "brand": "MadhuVana",
-                          "category": "gifts",
-                          "subcategory": "pantry_extras",
-                          "pack": "500 g glass jar",
-                          "price_inr": 210,
-                          "in_stock": true,
-                          "rating": 4.6,
-                          "diet": "veg",
-                          "fractional": false,
-                          "aliases": [
-                            "honey",
-                            "pure honey",
-                            "shahad"
-                          ],
-                          "tags": [
-                            "healthy",
-                            "sweet"
-                          ],
-                          "attributes": {},
-                          "taxonomy": {
-                            "department": "gifts",
-                            "category": "pantry_extras",
-                            "subcategory": "pantry_extras",
-                            "product_type": "pantry_extra",
-                            "intended_use": "food_consumption"
-                          },
-                          "product_id": "P113",
-                          "rank": 1
-                        },
-                        {
-                          "id": "P112",
-                          "name": "Assorted Indian Traditional Sweets Box 500 g",
-                          "brand": "MithaiMahal",
-                          "category": "gifts",
-                          "subcategory": "gifts",
-                          "pack": "500 g box",
-                          "price_inr": 350,
-                          "in_stock": true,
-                          "rating": 4.7,
-                          "diet": "veg",
-                          "fractional": false,
-                          "aliases": [
-                            "sweets box",
-                            "mithai box",
-                            "ladoo box"
-                          ],
-                          "tags": [
-                            "gift",
-                            "sweet"
-                          ],
-                          "attributes": {
-                            "shelf_life": "15 days"
-                          },
-                          "taxonomy": {
-                            "department": "gifts",
-                            "category": "gifts",
-                            "subcategory": "gifts",
-                            "product_type": "gift_set",
-                            "intended_use": "gifting"
-                          },
-                          "product_id": "P112",
-                          "rank": 2
-                        },
-                        {
-                          "id": "P016",
-                          "name": "Ghee 500 ml",
-                          "aliases": [
-                            "ghee"
-                          ],
-                          "brand": "DairyBest",
-                          "pack": "500 ml jar",
-                          "price_inr": 320,
-                          "in_stock": true,
-                          "rating": 4.6,
-                          "diet": "veg",
-                          "fractional": false,
-                          "category": "groceries",
-                          "subcategory": "dairy",
-                          "tags": [
-                            "dairy",
-                            "ghee",
-                            "cooking"
-                          ],
-                          "attributes": {},
-                          "taxonomy": {
-                            "department": "grocery",
-                            "category": "dairy",
-                            "subcategory": "dairy",
-                            "product_type": "dairy_product",
-                            "intended_use": "food_consumption"
-                          },
-                          "product_id": "P016",
-                          "rank": 3
-                        },
-                        {
-                          "id": "P034",
-                          "name": "Rajma Red 500 g",
-                          "brand": "HimalayaFresh",
-                          "category": "groceries",
-                          "subcategory": "dal",
-                          "pack": "500 g pack",
-                          "price_inr": 75,
-                          "in_stock": true,
-                          "rating": 4.6,
-                          "diet": "veg",
-                          "fractional": false,
-                          "aliases": [
-                            "rajma",
-                            "red kidney beans"
-                          ],
-                          "tags": [
-                            "dal",
-                            "protein",
-                            "healthy"
-                          ],
-                          "attributes": {},
-                          "taxonomy": {
-                            "department": "grocery",
-                            "category": "pulses",
-                            "subcategory": "dal",
-                            "product_type": "dal",
-                            "intended_use": "food_consumption"
-                          },
-                          "product_id": "P034",
-                          "rank": 4
-                        },
-                        {
-                          "id": "P041",
-                          "name": "Coconut Oil 500 ml",
-                          "brand": "KeraPure",
-                          "category": "groceries",
-                          "subcategory": "oils",
-                          "pack": "500 ml bottle",
-                          "price_inr": 135,
-                          "in_stock": true,
-                          "rating": 4.6,
-                          "diet": "veg",
-                          "fractional": false,
-                          "aliases": [
-                            "coconut oil"
-                          ],
-                          "tags": [
-                            "cooking",
-                            "oil"
-                          ],
-                          "attributes": {},
-                          "taxonomy": {
-                            "department": "grocery",
-                            "category": "cooking_oils",
-                            "subcategory": "edible_oil",
-                            "product_type": "edible_oil",
-                            "intended_use": "cooking_ingredient"
-                          },
-                          "product_id": "P041",
-                          "rank": 5
-                        }
-                      ]
-                    }
-                  },
-                  "durationMs": 10
+                    "status": "OK"
+                  }
                 },
                 {
                   "name": "get_product_details",
                   "args": {
                     "product_id": "P113"
                   },
+                  "durationMs": 1,
                   "result": {
-                    "status": "OK",
-                    "data": {
-                      "product": {
-                        "id": "P113",
-                        "name": "Pure Natural Honey 500 g jar",
-                        "brand": "MadhuVana",
-                        "category": "gifts",
-                        "subcategory": "pantry_extras",
-                        "pack": "500 g glass jar",
-                        "price_inr": 210,
-                        "in_stock": true,
-                        "rating": 4.6,
-                        "diet": "veg",
-                        "fractional": false,
-                        "aliases": [
-                          "honey",
-                          "pure honey",
-                          "shahad"
-                        ],
-                        "tags": [
-                          "healthy",
-                          "sweet"
-                        ],
-                        "attributes": {},
-                        "taxonomy": {
-                          "department": "gifts",
-                          "category": "pantry_extras",
-                          "subcategory": "pantry_extras",
-                          "product_type": "pantry_extra",
-                          "intended_use": "food_consumption"
-                        },
-                        "product_id": "P113",
-                        "unit_rate": {
-                          "rate_per_unit": 420,
-                          "unit": "kg",
-                          "pack_size": "500 g"
-                        }
-                      },
-                      "available_variants": [
-                        {
-                          "product_id": "P114",
-                          "name": "Kashmiri Saffron 1 g blister pack",
-                          "brand": "KesharTaj",
-                          "pack": "1 g pack",
-                          "price_inr": 280
-                        }
-                      ]
-                    }
-                  },
-                  "durationMs": 0
+                    "status": "OK"
+                  }
                 }
               ],
               "modelCallsCount": 3,
@@ -24874,16 +23149,16 @@
               "cachedInputTokens": 0,
               "outputTokens": 127,
               "llmDurationsMs": [
-                2726,
-                2642,
-                4044
+                2272,
+                2348,
+                2520
               ],
               "ttftMsList": [
                 2726,
                 2642,
                 4042
               ],
-              "toolDurationMs": 10,
+              "toolDurationMs": 11,
               "aliasWarningsCount": 0,
               "sentinelWarningsCount": 0,
               "hardFailures": [],
@@ -24892,296 +23167,62 @@
             {
               "turnIndex": 2,
               "user": "What about the Rolled Oats 500 g—is it certified gluten-free?",
-              "replyText": "The Rolled Oats 500 g from HealthFirst costs 90 rupees and is in stock. I don't have gluten-free certification information for it.",
+              "replyText": "The Rolled Oats 500 g from HealthFirst costs 90 rupees and is in stock. I don't have gluten-free certification information for this product, so I can't confirm it.",
               "toolCalls": [
                 {
                   "name": "search_products",
                   "args": {
                     "query": "Rolled Oats 500 g"
                   },
+                  "durationMs": 8,
                   "result": {
-                    "status": "OK",
-                    "data": {
-                      "matches_count": 5,
-                      "products": [
-                        {
-                          "id": "P056",
-                          "name": "Rolled Oats 500 g",
-                          "brand": "HealthFirst",
-                          "category": "groceries",
-                          "subcategory": "breakfast",
-                          "pack": "500 g pack",
-                          "price_inr": 90,
-                          "in_stock": true,
-                          "rating": 4.5,
-                          "diet": "veg",
-                          "fractional": false,
-                          "aliases": [
-                            "oats",
-                            "rolled oats",
-                            "porridge"
-                          ],
-                          "tags": [
-                            "breakfast",
-                            "healthy"
-                          ],
-                          "attributes": {},
-                          "taxonomy": {
-                            "department": "grocery",
-                            "category": "breakfast",
-                            "subcategory": "breakfast",
-                            "product_type": "cereal",
-                            "intended_use": "food_consumption"
-                          },
-                          "product_id": "P056",
-                          "rank": 1
-                        },
-                        {
-                          "id": "P112",
-                          "name": "Assorted Indian Traditional Sweets Box 500 g",
-                          "brand": "MithaiMahal",
-                          "category": "gifts",
-                          "subcategory": "gifts",
-                          "pack": "500 g box",
-                          "price_inr": 350,
-                          "in_stock": true,
-                          "rating": 4.7,
-                          "diet": "veg",
-                          "fractional": false,
-                          "aliases": [
-                            "sweets box",
-                            "mithai box",
-                            "ladoo box"
-                          ],
-                          "tags": [
-                            "gift",
-                            "sweet"
-                          ],
-                          "attributes": {
-                            "shelf_life": "15 days"
-                          },
-                          "taxonomy": {
-                            "department": "gifts",
-                            "category": "gifts",
-                            "subcategory": "gifts",
-                            "product_type": "gift_set",
-                            "intended_use": "gifting"
-                          },
-                          "product_id": "P112",
-                          "rank": 2
-                        },
-                        {
-                          "id": "P016",
-                          "name": "Ghee 500 ml",
-                          "aliases": [
-                            "ghee"
-                          ],
-                          "brand": "DairyBest",
-                          "pack": "500 ml jar",
-                          "price_inr": 320,
-                          "in_stock": true,
-                          "rating": 4.6,
-                          "diet": "veg",
-                          "fractional": false,
-                          "category": "groceries",
-                          "subcategory": "dairy",
-                          "tags": [
-                            "dairy",
-                            "ghee",
-                            "cooking"
-                          ],
-                          "attributes": {},
-                          "taxonomy": {
-                            "department": "grocery",
-                            "category": "dairy",
-                            "subcategory": "dairy",
-                            "product_type": "dairy_product",
-                            "intended_use": "food_consumption"
-                          },
-                          "product_id": "P016",
-                          "rank": 3
-                        },
-                        {
-                          "id": "P034",
-                          "name": "Rajma Red 500 g",
-                          "brand": "HimalayaFresh",
-                          "category": "groceries",
-                          "subcategory": "dal",
-                          "pack": "500 g pack",
-                          "price_inr": 75,
-                          "in_stock": true,
-                          "rating": 4.6,
-                          "diet": "veg",
-                          "fractional": false,
-                          "aliases": [
-                            "rajma",
-                            "red kidney beans"
-                          ],
-                          "tags": [
-                            "dal",
-                            "protein",
-                            "healthy"
-                          ],
-                          "attributes": {},
-                          "taxonomy": {
-                            "department": "grocery",
-                            "category": "pulses",
-                            "subcategory": "dal",
-                            "product_type": "dal",
-                            "intended_use": "food_consumption"
-                          },
-                          "product_id": "P034",
-                          "rank": 4
-                        },
-                        {
-                          "id": "P041",
-                          "name": "Coconut Oil 500 ml",
-                          "brand": "KeraPure",
-                          "category": "groceries",
-                          "subcategory": "oils",
-                          "pack": "500 ml bottle",
-                          "price_inr": 135,
-                          "in_stock": true,
-                          "rating": 4.6,
-                          "diet": "veg",
-                          "fractional": false,
-                          "aliases": [
-                            "coconut oil"
-                          ],
-                          "tags": [
-                            "cooking",
-                            "oil"
-                          ],
-                          "attributes": {},
-                          "taxonomy": {
-                            "department": "grocery",
-                            "category": "cooking_oils",
-                            "subcategory": "edible_oil",
-                            "product_type": "edible_oil",
-                            "intended_use": "cooking_ingredient"
-                          },
-                          "product_id": "P041",
-                          "rank": 5
-                        }
-                      ]
-                    }
+                    "status": "OK"
+                  }
+                },
+                {
+                  "name": "get_product_details",
+                  "args": {
+                    "product_id": "P056"
                   },
-                  "durationMs": 7
+                  "durationMs": 0,
+                  "result": {
+                    "status": "OK"
+                  }
                 }
               ],
-              "modelCallsCount": 2,
+              "modelCallsCount": 3,
               "inputTokens": 11618,
               "cachedInputTokens": 0,
               "outputTokens": 74,
               "llmDurationsMs": [
-                2740,
-                3371
+                2849,
+                2631,
+                2149
               ],
               "ttftMsList": [
                 2740,
                 3362
               ],
-              "toolDurationMs": 7,
+              "toolDurationMs": 8,
               "aliasWarningsCount": 0,
               "sentinelWarningsCount": 0,
-              "hardFailures": [
-                "Turn 2 (What about the Rolled Oats 500 g—is it certified gluten-free?): tool_called: expected 'get_product_details' in [search_products]",
-                "Turn 2 (What about the Rolled Oats 500 g—is it certified gluten-free?): tool_args_match: expected 'get_product_details' with args matching {\"product_id\":\"P056\"}, got []"
-              ],
-              "softFailures": [],
-              "failureBucket": "MODEL_CAPABILITY_OR_PROMPT"
+              "hardFailures": [],
+              "softFailures": []
             },
             {
               "turnIndex": 3,
               "user": "What is the shelf life of the Assorted Indian Traditional Sweets Box?",
-              "replyText": "The Assorted Indian Traditional Sweets Box has a shelf life of 15 days. It is a MithaiMahal product priced at 350 rupees.",
+              "replyText": "The Assorted Indian Traditional Sweets Box has a shelf life of 15 days. It costs 350 rupees for the 500 gram box.",
               "toolCalls": [
                 {
                   "name": "get_product_details",
                   "args": {
                     "product_id": "P112"
                   },
+                  "durationMs": 1,
                   "result": {
-                    "status": "OK",
-                    "data": {
-                      "product": {
-                        "id": "P112",
-                        "name": "Assorted Indian Traditional Sweets Box 500 g",
-                        "brand": "MithaiMahal",
-                        "category": "gifts",
-                        "subcategory": "gifts",
-                        "pack": "500 g box",
-                        "price_inr": 350,
-                        "in_stock": true,
-                        "rating": 4.7,
-                        "diet": "veg",
-                        "fractional": false,
-                        "aliases": [
-                          "sweets box",
-                          "mithai box",
-                          "ladoo box"
-                        ],
-                        "tags": [
-                          "gift",
-                          "sweet"
-                        ],
-                        "attributes": {
-                          "shelf_life": "15 days"
-                        },
-                        "taxonomy": {
-                          "department": "gifts",
-                          "category": "gifts",
-                          "subcategory": "gifts",
-                          "product_type": "gift_set",
-                          "intended_use": "gifting"
-                        },
-                        "product_id": "P112",
-                        "unit_rate": {
-                          "rate_per_unit": 700,
-                          "unit": "kg",
-                          "pack_size": "500 g"
-                        }
-                      },
-                      "available_variants": [
-                        {
-                          "product_id": "P117",
-                          "name": "Premium Butter Cookies Tin 300 g",
-                          "brand": "RoyalBakery",
-                          "pack": "300 g tin",
-                          "price_inr": 160
-                        },
-                        {
-                          "product_id": "P116",
-                          "name": "Dark Chocolate Gift Pack 200 g",
-                          "brand": "CocoaDelight",
-                          "pack": "200 g box",
-                          "price_inr": 195
-                        },
-                        {
-                          "product_id": "P120",
-                          "name": "Assorted Roasted Dry Fruit Snacks Pack 250 g",
-                          "brand": "ShreeRoyal",
-                          "pack": "250 g pack",
-                          "price_inr": 220
-                        },
-                        {
-                          "product_id": "P118",
-                          "name": "Decorative Brass Diya Festive Set 2 pcs",
-                          "brand": "PoojaShree",
-                          "pack": "set of 2",
-                          "price_inr": 240
-                        },
-                        {
-                          "product_id": "P111",
-                          "name": "Premium Dry Fruits Gift Box 400 g",
-                          "brand": "ShreeRoyal",
-                          "pack": "400 g box",
-                          "price_inr": 499
-                        }
-                      ]
-                    }
-                  },
-                  "durationMs": 0
+                    "status": "OK"
+                  }
                 }
               ],
               "modelCallsCount": 2,
@@ -25189,14 +23230,14 @@
               "cachedInputTokens": 0,
               "outputTokens": 71,
               "llmDurationsMs": [
-                2462,
-                2993
+                1406,
+                3270
               ],
               "ttftMsList": [
                 2462,
                 2981
               ],
-              "toolDurationMs": 0,
+              "toolDurationMs": 1,
               "aliasWarningsCount": 0,
               "sentinelWarningsCount": 0,
               "hardFailures": [],
@@ -25205,7 +23246,7 @@
             {
               "turnIndex": 4,
               "user": "Add one sweets box.",
-              "replyText": "The Assorted Indian Traditional Sweets Box 500 g is in your cart. Your cart total is 350 rupees.",
+              "replyText": "I added one Assorted Indian Traditional Sweets Box to your cart. Your cart total is 350 rupees.",
               "toolCalls": [
                 {
                   "name": "add_to_cart",
@@ -25214,34 +23255,10 @@
                     "quantity": 1,
                     "unit": "pack"
                   },
+                  "durationMs": 0,
                   "result": {
-                    "status": "OK",
-                    "data": {
-                      "product_id": "P112",
-                      "name": "Assorted Indian Traditional Sweets Box 500 g",
-                      "added_quantity": 1,
-                      "total_line_quantity": 1,
-                      "line_total_inr": 350,
-                      "cart_total_inr": 350
-                    },
-                    "confirmed_cart_state": {
-                      "cart": {
-                        "P112": 1
-                      },
-                      "cart_lines": [
-                        {
-                          "product_id": "P112",
-                          "name": "Assorted Indian Traditional Sweets Box 500 g",
-                          "qty": 1,
-                          "unit_price": 350,
-                          "line_total": 350
-                        }
-                      ],
-                      "cart_total_inr": 350,
-                      "remaining_budget_inr": null
-                    }
-                  },
-                  "durationMs": 0
+                    "status": "OK"
+                  }
                 }
               ],
               "modelCallsCount": 2,
@@ -25249,8 +23266,8 @@
               "cachedInputTokens": 0,
               "outputTokens": 71,
               "llmDurationsMs": [
-                2117,
-                2483
+                1783,
+                2217
               ],
               "ttftMsList": [
                 2117,
@@ -26812,7 +24829,9 @@
             }
           ]
         }
-      ]
+      ],
+      "judgeFallbacks": 1,
+      "judgeRescues": 1
     }
   ]
 }
