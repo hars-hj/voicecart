@@ -26,6 +26,7 @@
     "helmet": "^8.3.0",
     "multer": "^1.4.5-lts.1",
     "postgres": "^4.2.0",
+    "ws": "^8.23.2",
     "zod": "^3.24.2"
   },
   "devDependencies": {
@@ -35,6 +36,7 @@
     "@types/multer": "^1.4.12",
     "@types/node": "^22.13.4",
     "@types/supertest": "^6.0.2",
+    "@types/ws": "^8.18.2",
     "supertest": "^7.0.0",
     "tsx": "^4.19.2",
     "typescript": "^5.7.3",

@@ -25,6 +25,7 @@ import {
   logoutUser,
   sendTurn
 } from './api.js';
+import { sharedWsClient } from './wsClient.js';
 import { SentencePlaybackQueue } from './playback.js';
 import { AudioController, VAD_CONFIG } from './audio.js';
 import { UIController } from './ui.js';
@@ -758,6 +759,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         await loginUser(authEmailInput.value, authPasswordInput.value);
       }
       await initSession();
+      sharedWsClient.reconnect();
       authModal?.classList.add('hidden');
     } catch (err) {
       if (authErrorEl) {
@@ -769,6 +771,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   btnAuthLogout?.addEventListener('click', async () => {
     await logoutUser();
     await initSession();
+    sharedWsClient.reconnect();
     authModal?.classList.add('hidden');
   });
 
@@ -819,6 +822,12 @@ document.addEventListener('DOMContentLoaded', async () => {
     config = await fetchConfig();
     settings = getSettings({ ...VAD_CONFIG, ...(config?.vad || {}) });
     await initSession();
+    sharedWsClient.onSessionSync((sess) => {
+      if (sess && sess.mode === 'postgres' && !turnInFlight) {
+        applySessionToUI(sess);
+      }
+    });
+    sharedWsClient.connect();
 
     // Initialize Settings Controller
     settingsController = new SettingsController({

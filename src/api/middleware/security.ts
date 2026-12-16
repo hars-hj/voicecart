@@ -16,7 +16,7 @@ export function applySecurityMiddleware(app: Express): void {
           styleSrc: ["'self'", "'unsafe-inline'", 'https://fonts.googleapis.com'],
           fontSrc: ["'self'", 'https://fonts.gstatic.com'],
           mediaSrc: ["'self'", 'blob:', 'data:'],
-          connectSrc: ["'self'"],
+          connectSrc: ["'self'", 'ws:', 'wss:'],
           imgSrc: ["'self'", 'data:', 'blob:']
         }
       },

@@ -16,6 +16,7 @@ import { Catalog, defaultCatalog } from './tools/catalog';
 import { PostgresCatalog } from './tools/postgresCatalog';
 import { PostgresSessionStore } from './core/sessionStore';
 import { createEmbeddingAdapter } from './adapters/embedding';
+import { attachWebSocketServer } from './api/ws';
 
 export interface ServerDeps {
   dbConn?: DbConnection | null;
@@ -127,8 +128,13 @@ export async function startServer(port = config.port, host = '0.0.0.0') {
   const server = app.listen(port, host, () => {
     console.log(`[VSA] Server listening on http://${host}:${port}`);
   });
+  const wsServer = attachWebSocketServer(server, {
+    catalog: deps.catalog,
+    sessionStore: deps.sessionStore
+  });
 
   const shutdown = async () => {
+    await wsServer.close();
     server.close(async () => {
       await closeDbConnection();
       process.exit(0);

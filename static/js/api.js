@@ -1,5 +1,7 @@
 // static/js/api.js
-// Client-side API and SSE stream communication for Voice Shopping Assistant
+// Client-side API, WebSocket, and SSE stream communication for Voice Shopping Assistant
+
+import { sharedWsClient } from './wsClient.js';
 
 export async function fetchConfig() {
   try {
@@ -142,6 +144,19 @@ export function parseSSEBuffer(buffer) {
  * @returns {{ abort: () => void, isStateReceived: () => boolean }}
  */
 export async function sendTurn(options, onEvent) {
+  if (sharedWsClient.isConnected()) {
+    try {
+      return await sharedWsClient.sendTurn(options, onEvent);
+    } catch (err) {
+      const turnId = options?.turnId;
+      console.error(`[Browser:API] Turn ${turnId} WebSocket error:`, err);
+      if (typeof onEvent === 'function') {
+        onEvent('error', { turn_id: turnId, code: 'network_error', message: err.message, recoverable: true, spoken_key: 'error' }, turnId);
+      }
+      throw err;
+    }
+  }
+
   const {
     sessionId,
     turnId,
