@@ -4,7 +4,33 @@ import { TOOL_DEFINITIONS, executeToolAsync } from '../tools/registry';
 import { validateToolArgs, NormalizedAlias, SanitizedSentinel } from '../tools/schemas';
 import { buildConfirmedCartState, buildToolRejection } from '../tools/toolResponse';
 import { LLMAdapter, ChatMessage, LLMStreamEvent } from '../adapters/llm/types';
-import { throwIfAborted } from '../util/abort';
+import { isAbortError, throwIfAborted } from '../util/abort';
+
+export const READ_ONLY_TOOLS = new Set<string>([
+  'search_products',
+  'batch_search_products',
+  'get_product_details',
+  'recommend_complementary',
+  'compare_products',
+  'view_cart'
+]);
+
+export const MUTATING_TOOLS = new Set<string>([
+  'add_to_cart',
+  'batch_add_to_cart',
+  'update_quantity',
+  'remove_from_cart',
+  'replace_cart_item',
+  'clear_cart',
+  'set_budget',
+  'clear_budget',
+  'save_preference',
+  'remove_preference',
+  'save_instruction',
+  'clear_instructions',
+  'request_order_confirmation',
+  'place_order'
+]);
 
 export interface ToolLoopCallbacks {
   onTool?: (event: { name: string; args_summary: string; ok: boolean; ms: number }) => void;
@@ -32,6 +58,7 @@ export interface ToolLoopResult {
   ttftMsList: number[];
   aliasWarningsCount: number;
   sentinelWarningsCount: number;
+  interruptedInPhaseB?: boolean;
 }
 
 const TOOL_SYNTAX_LEAK_PATTERNS = [
@@ -61,6 +88,7 @@ export async function runToolLoop(
     userId?: string | null;
     turnId?: string;
     signal?: AbortSignal;
+    onMutatingToolStart?: () => void;
   } = {}
 ): Promise<ToolLoopResult> {
   const catalog = options.catalog || defaultCatalog;
@@ -80,9 +108,29 @@ export async function runToolLoop(
   const ttftMsList: number[] = [];
 
   let retryAttempted = false;
+  let hasMutated = false;
+
+  const buildInterruptedResult = (): ToolLoopResult => ({
+    replyText: '',
+    toolCallsExecuted: executedToolCalls,
+    modelCallsCount,
+    inputTokens: totalInputTokens,
+    cachedInputTokens: totalCachedInputTokens,
+    outputTokens: totalOutputTokens,
+    durationsMs,
+    ttftMsList,
+    aliasWarningsCount,
+    sentinelWarningsCount,
+    interruptedInPhaseB: true
+  });
 
   while (modelCallsCount < maxCalls) {
-    throwIfAborted(options.signal, 'Turn aborted before LLM call');
+    if (options.signal?.aborted) {
+      if (hasMutated) {
+        return buildInterruptedResult();
+      }
+      throwIfAborted(options.signal, 'Turn aborted before LLM call');
+    }
     modelCallsCount++;
     callbacks.onStatus?.({ phase: 'thinking' });
 
@@ -91,28 +139,40 @@ export async function runToolLoop(
     const textChunks: string[] = [];
     const turnToolCalls: Array<{ id: string; name: string; args: Record<string, any> }> = [];
 
-    const stream = adapter.generateStream(systemPrompt, loopMessages, TOOL_DEFINITIONS, {
-      signal: options.signal
-    });
+    try {
+      const stream = adapter.generateStream(systemPrompt, loopMessages, TOOL_DEFINITIONS, {
+        signal: options.signal
+      });
 
-    for await (const ev of stream) {
-      throwIfAborted(options.signal, 'Turn aborted during LLM stream');
-      if (ttftMs === null && (ev.type === 'text_delta' || ev.type === 'tool_call')) {
-        ttftMs = Date.now() - callStart;
+      for await (const ev of stream) {
+        if (options.signal?.aborted) {
+          if (hasMutated) {
+            return buildInterruptedResult();
+          }
+          throwIfAborted(options.signal, 'Turn aborted during LLM stream');
+        }
+        if (ttftMs === null && (ev.type === 'text_delta' || ev.type === 'tool_call')) {
+          ttftMs = Date.now() - callStart;
+        }
+        if (ev.type === 'text_delta' && ev.text) {
+          textChunks.push(ev.text);
+        } else if (ev.type === 'tool_call' && ev.tool_name) {
+          turnToolCalls.push({
+            id: ev.tool_call_id || `call_${turnToolCalls.length}`,
+            name: ev.tool_name,
+            args: ev.tool_args || {}
+          });
+        } else if (ev.type === 'usage') {
+          totalInputTokens += ev.input_tokens || 0;
+          totalCachedInputTokens += ev.cached_input_tokens || 0;
+          totalOutputTokens += ev.output_tokens || 0;
+        }
       }
-      if (ev.type === 'text_delta' && ev.text) {
-        textChunks.push(ev.text);
-      } else if (ev.type === 'tool_call' && ev.tool_name) {
-        turnToolCalls.push({
-          id: ev.tool_call_id || `call_${turnToolCalls.length}`,
-          name: ev.tool_name,
-          args: ev.tool_args || {}
-        });
-      } else if (ev.type === 'usage') {
-        totalInputTokens += ev.input_tokens || 0;
-        totalCachedInputTokens += ev.cached_input_tokens || 0;
-        totalOutputTokens += ev.output_tokens || 0;
+    } catch (streamErr: any) {
+      if (hasMutated && (options.signal?.aborted || isAbortError(streamErr))) {
+        return buildInterruptedResult();
       }
+      throw streamErr;
     }
 
     const callDuration = Date.now() - callStart;
@@ -197,7 +257,12 @@ export async function runToolLoop(
       });
 
       for (const tc of turnToolCalls) {
-        throwIfAborted(options.signal, 'Turn aborted before tool execution');
+        if (options.signal?.aborted) {
+          if (hasMutated) {
+            return buildInterruptedResult();
+          }
+          throwIfAborted(options.signal, 'Turn aborted before tool execution');
+        }
         const t0 = Date.now();
         const validation = validateToolArgs(tc.name, tc.args);
         let res: ToolResult;
@@ -223,7 +288,12 @@ export async function runToolLoop(
             confirmed_cart_state: buildConfirmedCartState(state, catalog)
           });
         } else {
+          if (MUTATING_TOOLS.has(tc.name)) {
+            hasMutated = true;
+            options.onMutatingToolStart?.();
+          }
           console.log(`[LLMLoop] Executing tool '${tc.name}' with args:`, JSON.stringify(validation.args));
+          // Mutating tools execute atomically to completion without aborting mid-flight
           res = await executeToolAsync(state, tc.name, validation.args, catalog, {
             userText: options.userText,
             sessionId: options.sessionId,
@@ -278,7 +348,16 @@ export async function runToolLoop(
         });
       }
 
+      if (options.signal?.aborted && hasMutated) {
+        return buildInterruptedResult();
+      }
+
       continue;
+    }
+
+    // No tool calls: check if aborted after a mutation before returning final reply
+    if (options.signal?.aborted && hasMutated) {
+      return buildInterruptedResult();
     }
 
     // No tool calls: this is the final spoken reply

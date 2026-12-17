@@ -1,8 +1,9 @@
+import crypto from 'crypto';
 import http from 'http';
 import { WebSocketServer, WebSocket, RawData } from 'ws';
 import { config } from '../config';
 import { verifySignedCookie } from '../core/auth';
-import { processTurn, TurnRequestPayload } from '../core/orchestrator';
+import { TurnRequestPayload } from '../core/orchestrator';
 import { PostgresSessionStore, SessionRecord } from '../core/sessionStore';
 import { createInitialState } from '../core/state';
 import { LLMAdapter } from '../adapters/llm';
@@ -10,12 +11,13 @@ import { STTAdapter } from '../adapters/stt';
 import { TTSAdapter } from '../adapters/tts';
 import { Catalog, defaultCatalog } from '../tools/catalog';
 import { getCartLines, getCartTotal } from '../tools/guards';
-import { RequestAbortedError } from '../util/abort';
 import { SESSION_COOKIE_NAME } from './middleware/session';
+import { SessionTurnManager } from './sessionTurnManager';
 
 export interface WebSocketServerDeps {
   catalog?: Catalog;
   sessionStore?: PostgresSessionStore | null;
+  turnManager?: SessionTurnManager;
   llmAdapterOverride?: LLMAdapter;
   sttAdapterOverride?: STTAdapter;
   ttsAdapterOverride?: TTSAdapter;
@@ -85,6 +87,7 @@ export function attachWebSocketServer(
 ): AttachedWebSocketServer {
   const catalog = deps.catalog || defaultCatalog;
   const sessionStore = deps.sessionStore || null;
+  const turnManager = deps.turnManager || new SessionTurnManager();
   const maxAudioBytes = config.limits.maxRequestMb * 1024 * 1024;
 
   const wss = new WebSocketServer({
@@ -133,7 +136,6 @@ export function attachWebSocketServer(
       (ws as any).__vsaAlive = true;
     });
 
-    const activeControllers = new Map<string, AbortController>();
     let activeSession: SessionRecord | null = null;
 
     if (sessionStore) {
@@ -155,18 +157,15 @@ export function attachWebSocketServer(
       }
     }
 
+    const sessionKey = activeSession ? activeSession.sessionId : `stateless_${crypto.randomUUID()}`;
+
     sendJson(ws, {
       type: 'session_sync',
       data: buildSessionSyncPayload(activeSession, catalog)
     });
 
     ws.on('close', () => {
-      for (const [turnId, controller] of activeControllers.entries()) {
-        if (!controller.signal.aborted) {
-          controller.abort(new RequestAbortedError(`WebSocket closed during turn ${turnId}`));
-        }
-      }
-      activeControllers.clear();
+      turnManager.cleanupSession(sessionKey);
     });
 
     ws.on('message', async (raw: RawData) => {
@@ -189,11 +188,12 @@ export function attachWebSocketServer(
       }
 
       if (msg.type === 'turn_abort') {
-        const abortTurnId = String(msg.turn_id || '');
-        const controller = activeControllers.get(abortTurnId);
-        if (controller && !controller.signal.aborted) {
-          controller.abort(new RequestAbortedError('Client aborted turn via WebSocket'));
-        }
+        turnManager.handleTurnAbort(sessionKey, String(msg.turn_id || ''));
+        return;
+      }
+
+      if (msg.type === 'playback_done') {
+        turnManager.handlePlaybackDone(sessionKey, String(msg.turn_id || ''));
         return;
       }
 
@@ -234,85 +234,25 @@ export function attachWebSocketServer(
         payload.audioBuffer = audioBuf;
       }
 
-      const abortController = new AbortController();
-      activeControllers.set(turnId, abortController);
-
-      const emitEvent = (eventName: string, data: any) => {
-        sendJson(ws, {
-          type: eventName,
-          turn_id: turnId,
-          data
-        });
-      };
-
-      const callbacks = {
-        onTranscript: (ev: any) => emitEvent('transcript', ev),
-        onStatus: (ev: any) => emitEvent('status', ev),
-        onTool: (ev: any) => emitEvent('tool', ev),
-        onProducts: (ev: any) => emitEvent('products', ev),
-        onState: (ev: any) => emitEvent('state', ev),
-        onSentence: (ev: any) => emitEvent('sentence', ev),
-        onDone: (ev: any) => emitEvent('done', ev),
-        onError: (ev: any) => emitEvent('error', ev)
-      };
-
-      try {
-        if (sessionStore && activeSession) {
-          const sessionId = activeSession.sessionId;
-          await sessionStore.withSessionLock(sessionId, async () => {
-            const freshSession = await sessionStore.loadSession(sessionId);
-
-            if (payload.interrupted && (payload as any).heard_text) {
-              await sessionStore.updateTruncatedAssistantMessage(
-                freshSession.sessionId,
-                String((payload as any).heard_text)
-              );
-              freshSession.messages = (await sessionStore.loadSession(freshSession.sessionId)).messages;
-            }
-
-            await processTurn(payload, callbacks, {
-              catalog,
-              sessionId: freshSession.sessionId,
-              userId: freshSession.userId,
-              overrideState: freshSession.state,
-              overrideMessages: freshSession.messages,
-              onPersistTurn: async ({ state, userText, assistantText, turnId: tid }) => {
-                await sessionStore.saveTurnOutcome({
-                  sessionId: freshSession.sessionId,
-                  state,
-                  userText,
-                  assistantText,
-                  turnId: tid
-                });
-              },
-              signal: abortController.signal,
-              adapterOverride: deps.llmAdapterOverride,
-              sttAdapterOverride: deps.sttAdapterOverride,
-              ttsAdapterOverride: deps.ttsAdapterOverride
-            });
-          });
-        } else {
-          await processTurn(payload, callbacks, {
-            catalog,
-            signal: abortController.signal,
-            adapterOverride: deps.llmAdapterOverride,
-            sttAdapterOverride: deps.sttAdapterOverride,
-            ttsAdapterOverride: deps.ttsAdapterOverride
+      void turnManager.handleTurnStart(
+        sessionKey,
+        payload,
+        {
+          catalog,
+          sessionStore,
+          sessionRecord: activeSession,
+          llmAdapterOverride: deps.llmAdapterOverride,
+          sttAdapterOverride: deps.sttAdapterOverride,
+          ttsAdapterOverride: deps.ttsAdapterOverride
+        },
+        (eventName, tid, data) => {
+          sendJson(ws, {
+            type: eventName,
+            turn_id: tid,
+            data
           });
         }
-      } catch (err: any) {
-        if (!abortController.signal.aborted) {
-          emitEvent('error', {
-            turn_id: turnId,
-            code: 'unhandled_error',
-            recoverable: false,
-            spoken_key: 'error',
-            message: err?.message || 'Server error.'
-          });
-        }
-      } finally {
-        activeControllers.delete(turnId);
-      }
+      );
     });
   });
 

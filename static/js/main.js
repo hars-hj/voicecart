@@ -66,8 +66,11 @@ document.addEventListener('DOMContentLoaded', async () => {
     },
     onQueueEmpty: () => {
       if (audioController) audioController.setBotSpeaking(false);
-      // If the active turn's SSE stream has completed, release lock now that audio finished dictating
+      // If the active turn's stream has completed, release lock and notify backend
       if (turnInFlight && turnDoneReceived) {
+        if (sharedWsClient.isConnected()) {
+          sharedWsClient.sendPlaybackDone(turnInFlight);
+        }
         ui.setVoiceState('listening');
         releaseTurnLock('playback-complete');
       } else if (!turnInFlight) {
@@ -115,17 +118,19 @@ document.addEventListener('DOMContentLoaded', async () => {
 
         // Voice barge-in interruption takes priority over queued turns
         turnQueue.length = 0;
-        turnDoneReceived = false;
-        turnInFlight = null;
         clearSafetyTimer();
         clearSlowTimer();
+        if (!sharedWsClient.isConnected()) {
+          turnDoneReceived = false;
+          turnInFlight = null;
+        }
         ui.setVoiceState('listening');
       }
 
-      // Rule 6: If playback is stopped by barge-in while a turn is in flight, stop audio as usual,
-      // but keep reading the stream until state has arrived.
-      // Rule 2: After state has arrived, aborting the rest of the stream is allowed.
-      if (activeTurnController && activeTurnController.isStateReceived()) {
+      // On WebSocket, do not send turn_abort on VAD onset/realStart alone;
+      // let onSpeechEnd send turn_start so the 3-phase coordinator handles Phase A/B/C.
+      // Keep Rule 2 abort guard for SSE fallback only.
+      if (!sharedWsClient.isConnected() && activeTurnController && activeTurnController.isStateReceived()) {
         activeTurnController.abort();
       }
     },
@@ -357,9 +362,19 @@ document.addEventListener('DOMContentLoaded', async () => {
     }
   }
 
-  // 7. Turn intake and single-turn-in-flight queueing (Rule 1 & Rule 3)
+  // 7. Turn intake and single-turn-in-flight queueing (SSE fallback) or immediate 3-phase WS barge-in
   function handleUtterance({ audioBlob = null, text = null }) {
     if (!audioBlob && !text) return;
+
+    if (sharedWsClient.isConnected()) {
+      // Stop playback immediately if user initiates a new turn (e.g. typing or PTT) while TTS is playing
+      if (playbackQueue.isPlaying) {
+        lastInterruptionStats = playbackQueue.stop();
+      }
+      // Send turn_start immediately over /ws; backend SessionTurnManager handles Phase A/B/C
+      executeTurn({ audioBlob, text });
+      return;
+    }
 
     if (turnInFlight !== null) {
       // Turn currently in flight: put in FIFO queue (max 3 items, drop oldest beyond that)
@@ -433,8 +448,11 @@ document.addEventListener('DOMContentLoaded', async () => {
         const tidSeq = turnSeqMap.get(tid) || 0;
 
         console.log(`[Browser:SSE] ◀ ${eventName}:`, eventData);
+        const isSuperseded = tidSeq < turnSeqCounter;
+
         switch (eventName) {
           case 'transcript': {
+            if (isSuperseded) break;
             const transcriptText = eventData?.text ? eventData.text.trim() : '';
             if (transcriptText.length > 0) {
               const thisSeq = turnSeqMap.get(tid) || 0;
@@ -458,6 +476,7 @@ document.addEventListener('DOMContentLoaded', async () => {
           }
 
           case 'status':
+            if (isSuperseded) break;
             if (eventData?.phase === 'thinking') {
               ui.setVoiceState('thinking');
             }
@@ -468,6 +487,7 @@ document.addEventListener('DOMContentLoaded', async () => {
             break;
 
           case 'products':
+            if (isSuperseded) break;
             if (eventData) {
               const items = Array.isArray(eventData.items) ? eventData.items : [];
               ui.renderProductCards(items, eventData.kind || (items.length > 0 ? 'search' : 'clear'));
@@ -496,7 +516,9 @@ document.addEventListener('DOMContentLoaded', async () => {
             // Append assistant message to stored history exactly once per turn_id, show in chat, save to storage
             if (eventData?.assistant_text && !recordedAssistantTurns.has(tid)) {
               recordedAssistantTurns.add(tid);
-              ui.addTranscriptMessage('assistant', eventData.assistant_text);
+              if (eventData.assistant_text !== '[Interrupted before speaking]') {
+                ui.addTranscriptMessage('assistant', eventData.assistant_text);
+              }
               conversation.messages.push({
                 role: 'assistant',
                 text: eventData.assistant_text,
@@ -516,6 +538,10 @@ document.addEventListener('DOMContentLoaded', async () => {
             break;
 
           case 'sentence': {
+            if (isSuperseded) {
+              console.log(`stale audio skipped (${tid})`);
+              break;
+            }
             clearSlowTimer();
             debug.recordSentence(eventData, tid);
 
@@ -537,6 +563,7 @@ document.addEventListener('DOMContentLoaded', async () => {
           }
 
           case 'done':
+            if (isSuperseded) break;
             clearSlowTimer();
             if (activeGeneratingTurnId === turnId) {
               activeGeneratingTurnId = null;
@@ -560,6 +587,9 @@ document.addEventListener('DOMContentLoaded', async () => {
 
             // If audio is not playing and queue is empty (e.g. silent turn or done), release lock now
             if (!playbackQueue.isPlaying && !playbackQueue.hasUnplayed() && playbackQueue.queue.length === 0) {
+              if (sharedWsClient.isConnected()) {
+                sharedWsClient.sendPlaybackDone(tid);
+              }
               ui.setVoiceState('listening');
               if (turnInFlight === turnId) {
                 releaseTurnLock('done');
@@ -631,10 +661,16 @@ document.addEventListener('DOMContentLoaded', async () => {
   };
 
   ui.onTapToTalkStart = () => {
-    playbackQueue.stop();
+    if (playbackQueue.isPlaying) {
+      lastInterruptionStats = playbackQueue.stop();
+    } else {
+      playbackQueue.stop();
+    }
     turnQueue.length = 0;
-    turnDoneReceived = false;
-    turnInFlight = null;
+    if (!sharedWsClient.isConnected()) {
+      turnDoneReceived = false;
+      turnInFlight = null;
+    }
     clearSafetyTimer();
     clearSlowTimer();
     audioController.startTapToTalk();

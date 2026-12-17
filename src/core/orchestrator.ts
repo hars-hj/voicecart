@@ -2,7 +2,7 @@ import { ShoppingState, CartLine } from '../types';
 import { Catalog, defaultCatalog } from '../tools/catalog';
 import { recomputeState } from './state';
 import { buildStaticSystemPrompt, formatUserTurnWithState } from './prompt';
-import { runToolLoop, ToolLoopCallbacks } from './llmLoop';
+import { runToolLoop, ToolLoopCallbacks, ToolCallExecutionRecord } from './llmLoop';
 import { LLMAdapter, ChatMessage } from '../adapters/llm/types';
 import { createLLMAdapter, ResilientLLMAdapter } from '../adapters/llm';
 import { STTAdapter } from '../adapters/stt/types';
@@ -77,6 +77,31 @@ export interface TurnCallbacks extends ToolLoopCallbacks {
   }) => void;
 }
 
+export interface ProcessTurnResult {
+  state: ShoppingState;
+  replyText: string;
+  userText?: string;
+  interruptedInPhaseB?: boolean;
+  executedToolCalls?: ToolCallExecutionRecord[];
+}
+
+export function formatPhaseBInterruptedMarker(toolCalls: ToolCallExecutionRecord[]): string {
+  if (!toolCalls || toolCalls.length === 0) {
+    return '[Interrupted before speaking]';
+  }
+  const summaries = toolCalls.map((tc) => {
+    const r = tc.result;
+    return `${tc.name}: ${JSON.stringify({
+      status: r.status,
+      ...(r.error_code ? { error_code: r.error_code } : {}),
+      ...(r.message ? { message: r.message } : {}),
+      ...(r.data ? { data: r.data } : {}),
+      ...(r.confirmed_cart_state ? { confirmed_cart_state: r.confirmed_cart_state } : {})
+    })}`;
+  });
+  return `[Tool trace before interruption: ${summaries.join(' | ')}]\n[Interrupted before speaking]`;
+}
+
 export async function processTurn(
   payload: TurnRequestPayload,
   callbacks: TurnCallbacks,
@@ -93,12 +118,16 @@ export async function processTurn(
       assistantText: string;
       turnId: string;
     }) => Promise<void>;
+    onMutatingToolStart?: () => void;
+    onSpeechStart?: () => void;
+    skipSTT?: boolean;
+    preTranscribedText?: string;
     adapterOverride?: LLMAdapter;
     llmAdapterOverride?: LLMAdapter;
     sttAdapterOverride?: STTAdapter;
     ttsAdapterOverride?: TTSAdapter;
   } = {}
-): Promise<{ state: ShoppingState; replyText: string }> {
+): Promise<ProcessTurnResult> {
   const turnStart = Date.now();
   const turnId = payload.turn_id || `turn_${Date.now()}`;
   const catalog = options.catalog || defaultCatalog;
@@ -116,11 +145,11 @@ export async function processTurn(
       : recomputeState(payload.state, catalog);
     state.turn_index += 1;
 
-    let userText = (payload.text || '').trim();
+    let userText = (options.preTranscribedText ?? payload.text ?? '').trim();
     let sttDurationMs = 0;
 
-    // 2. STT Transcription if audioBuffer is provided
-    if (payload.audioBuffer && payload.audioBuffer.length > 0) {
+    // 2. STT Transcription if audioBuffer is provided (unless already transcribed by coordinator)
+    if (!options.skipSTT && payload.audioBuffer && payload.audioBuffer.length > 0) {
       const sttAdapter = options.sttAdapterOverride || createSTTAdapter(payload.settings?.stt_provider);
       console.log(`[Pipeline:STT] Transcribing audio with adapter: ${sttAdapter.name}...`);
       try {
@@ -209,6 +238,7 @@ export async function processTurn(
     console.log(`[Pipeline:LLM] Running LLM tool loop with profile: '${adapter.name}'...`);
 
     let productsEmittedThisTurn = false;
+    let hasMutatedInTurn = false;
 
     const loopResult = await runToolLoop(
       systemPrompt,
@@ -222,6 +252,10 @@ export async function processTurn(
         userId: options.userId,
         turnId,
         signal: options.signal,
+        onMutatingToolStart: () => {
+          hasMutatedInTurn = true;
+          options.onMutatingToolStart?.();
+        },
         callbacks: {
           onTool: (t) => {
            console.log(`[Pipeline:Tool] Executed '${t.name}' -> ${t.ok ? 'success' : 'failed'}`);
@@ -294,6 +328,38 @@ export async function processTurn(
       }
     }
 
+    // Phase B atomic commit & speech suppression if aborted after a mutating tool ran
+    if (loopResult.interruptedInPhaseB || (options.signal?.aborted && hasMutatedInTurn)) {
+      const phaseBMarker = formatPhaseBInterruptedMarker(loopResult.toolCallsExecuted);
+      if (options.onPersistTurn) {
+        await options.onPersistTurn({
+          state,
+          userText,
+          assistantText: phaseBMarker,
+          turnId
+        });
+      }
+      const cartLines = getCartLines(state.cart, catalog);
+      const cartTotal = getCartTotal(state.cart, catalog);
+      callbacks.onState?.({
+        turn_id: turnId,
+        state,
+        cart_lines: cartLines,
+        cart_total: cartTotal,
+        order_event: orderEvent,
+        assistant_text: '[Interrupted before speaking]',
+        total_sentences: 0
+      });
+      console.log(`[Pipeline] ⏹ Turn ${turnId} committed Phase B mutations & suppressed speech`);
+      return {
+        state,
+        replyText: '',
+        userText,
+        interruptedInPhaseB: true,
+        executedToolCalls: loopResult.toolCallsExecuted
+      };
+    }
+
     // 8. Sentence splitting for TTS
     const displayReplyText = loopResult.replyText;
     const normalizedReply = normalizeForTTS(displayReplyText);
@@ -328,6 +394,10 @@ export async function processTurn(
     });
 
     let ttsFirstMs = 0;
+
+    if (sentences.length > 0) {
+      options.onSpeechStart?.();
+    }
 
     if (payload.no_audio_reply) {
       // Offline / tests mode without TTS
@@ -459,7 +529,12 @@ export async function processTurn(
       warnings: []
     });
 
-    return { state, replyText: displayReplyText };
+    return {
+      state,
+      replyText: displayReplyText,
+      userText,
+      executedToolCalls: loopResult.toolCallsExecuted
+    };
   } catch (err: any) {
     if (options.signal?.aborted || (isAbortError(err) && options.signal?.aborted)) {
       console.log(`[Pipeline] ⏹ Turn ${turnId} aborted by caller`);

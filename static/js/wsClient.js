@@ -177,6 +177,17 @@ export class WSClient {
     const eventName = msg.type;
     const data = msg.data && typeof msg.data === 'object' ? { ...msg.data, turn_id: msg.data.turn_id || turnId } : msg.data;
 
+    if (entry.superseded) {
+      if (eventName === 'state' && typeof entry.onEvent === 'function') {
+        entry.stateReceived = true;
+        entry.onEvent(eventName, data, turnId);
+      }
+      if (eventName === 'done' || eventName === 'error') {
+        this.activeTurns.delete(turnId);
+      }
+      return;
+    }
+
     if (eventName === 'state') {
       entry.stateReceived = true;
     }
@@ -233,6 +244,7 @@ export class WSClient {
     const entry = {
       onEvent,
       stateReceived: false,
+      superseded: false,
       aborted: false,
       settleResolve: () => {},
       settleReject: () => {}
@@ -242,6 +254,14 @@ export class WSClient {
       entry.settleResolve = resolve;
       entry.settleReject = reject;
     });
+
+    // Supersede any earlier in-flight turns so their promises settle while still allowing Phase B state events
+    for (const [prevTurnId, prevEntry] of this.activeTurns.entries()) {
+      if (prevTurnId !== turnId && !prevEntry.superseded) {
+        prevEntry.superseded = true;
+        prevEntry.settleResolve();
+      }
+    }
 
     this.activeTurns.set(turnId, entry);
 
@@ -298,6 +318,13 @@ export class WSClient {
       abort: abortFn,
       isStateReceived: () => entry.stateReceived
     };
+  }
+
+  sendPlaybackDone(turnId) {
+    if (!turnId || !this.isConnected()) return;
+    try {
+      this.ws.send(JSON.stringify({ type: 'playback_done', turn_id: turnId }));
+    } catch (_) {}
   }
 }
 
