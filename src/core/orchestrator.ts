@@ -13,6 +13,8 @@ import { config } from '../config';
 import { getCartLines, getCartTotal } from '../tools/guards';
 import { normalizeForTTS } from '../speech/normalize';
 import { splitSentences } from '../speech/sentences';
+import { StreamingTTSChunker, TTSChunk } from '../voice/ttsChunker';
+import { SarvamTTSWsClient } from '../voice/sarvamTtsWs';
 import { isAbortError, throwIfAborted } from '../util/abort';
 
 export interface TurnRequestPayload {
@@ -126,6 +128,7 @@ export async function processTurn(
     llmAdapterOverride?: LLMAdapter;
     sttAdapterOverride?: STTAdapter;
     ttsAdapterOverride?: TTSAdapter;
+    ttsWsClientOverride?: SarvamTTSWsClient;
   } = {}
 ): Promise<ProcessTurnResult> {
   const turnStart = Date.now();
@@ -240,35 +243,105 @@ export async function processTurn(
     let productsEmittedThisTurn = false;
     let hasMutatedInTurn = false;
 
-    const loopResult = await runToolLoop(
-      systemPrompt,
-      historyMessages,
-      state,
-      adapter,
-      {
-        catalog,
-        userText,
-        sessionId: options.sessionId,
-        userId: options.userId,
-        turnId,
-        signal: options.signal,
-        onMutatingToolStart: () => {
-          hasMutatedInTurn = true;
-          options.onMutatingToolStart?.();
-        },
-        callbacks: {
-          onTool: (t) => {
-           console.log(`[Pipeline:Tool] Executed '${t.name}' -> ${t.ok ? 'success' : 'failed'}`);
-            callbacks.onTool?.(t);
+    const effectiveTtsProvider = payload.settings?.tts_provider || config.tts.provider || 'sarvam';
+    const useSarvamWs =
+      Boolean(options.ttsWsClientOverride) ||
+      (!payload.no_audio_reply &&
+        !options.ttsAdapterOverride &&
+        effectiveTtsProvider === 'sarvam' &&
+        Boolean(config.sarvamApiKey));
+
+    const ttsChunker = useSarvamWs ? new StreamingTTSChunker() : null;
+    let wsClient: SarvamTTSWsClient | null = useSarvamWs
+      ? options.ttsWsClientOverride ||
+        new SarvamTTSWsClient({
+          speaker: payload.settings?.tts_speaker_en
+        })
+      : null;
+    let wsFailed = false;
+    const wsSentenceJobs: Array<{
+      index: number;
+      displayText: string;
+      ttsText: string;
+      promise: Promise<
+        | { ok: true; audio_b64: string; mime: string; ms_tts: number }
+        | { ok: false; error: any }
+      >;
+    }> = [];
+
+    const enqueueWsChunk = (chunk: TTSChunk) => {
+      if (!wsClient || wsFailed) return;
+      const idx = wsSentenceJobs.length;
+      const promise = wsClient
+        .synthesizeSentence(chunk.ttsText, options.signal)
+        .then((res) => ({ ok: true as const, ...res }))
+        .catch((err) => {
+          wsFailed = true;
+          if (!isAbortError(err)) {
+            console.warn(`[Pipeline:TTS-WS] Falling back to REST TTS: ${err?.message || err}`);
+          }
+          return { ok: false as const, error: err };
+        });
+      wsSentenceJobs.push({
+        index: idx,
+        displayText: chunk.displayText,
+        ttsText: chunk.ttsText,
+        promise
+      });
+    };
+
+    let loopResult;
+    try {
+      loopResult = await runToolLoop(
+        systemPrompt,
+        historyMessages,
+        state,
+        adapter,
+        {
+          catalog,
+          userText,
+          sessionId: options.sessionId,
+          userId: options.userId,
+          turnId,
+          signal: options.signal,
+          onMutatingToolStart: () => {
+            hasMutatedInTurn = true;
+            options.onMutatingToolStart?.();
           },
-          onProducts: (prodEvent) => {
-            productsEmittedThisTurn = true;
-            callbacks.onProducts?.(prodEvent);
+          onTextDelta: (delta) => {
+            if (!useSarvamWs || !ttsChunker || wsFailed) return;
+            for (const chunk of ttsChunker.push(delta)) {
+              enqueueWsChunk(chunk);
+            }
           },
-          onStatus: callbacks.onStatus
+          onTextStreamReset: () => {
+            if (!useSarvamWs || !ttsChunker) return;
+            ttsChunker.reset();
+            wsSentenceJobs.length = 0;
+            if (wsClient && !options.ttsWsClientOverride) {
+              wsClient.close();
+              wsClient = new SarvamTTSWsClient({
+                speaker: payload.settings?.tts_speaker_en
+              });
+            }
+          },
+          callbacks: {
+            onTool: (t) => {
+              console.log(`[Pipeline:Tool] Executed '${t.name}' -> ${t.ok ? 'success' : 'failed'}`);
+              callbacks.onTool?.(t);
+            },
+            onProducts: (prodEvent) => {
+              productsEmittedThisTurn = true;
+              callbacks.onProducts?.(prodEvent);
+            },
+            onStatus: callbacks.onStatus
+          }
         }
-      }
-    );
+      );
+    } catch (loopErr) {
+      wsClient?.close();
+      throw loopErr;
+    }
 
     console.log(`[Pipeline:LLM] LLM finished in ${loopResult.durationsMs.reduce((a, b) => a + b, 0)}ms. Tools executed: ${loopResult.toolCallsExecuted.length}. Reply: "${loopResult.replyText.slice(0, 120)}..."`);
 
@@ -330,6 +403,7 @@ export async function processTurn(
 
     // Phase B atomic commit & speech suppression if aborted after a mutating tool ran
     if (loopResult.interruptedInPhaseB || (options.signal?.aborted && hasMutatedInTurn)) {
+      wsClient?.close();
       const phaseBMarker = formatPhaseBInterruptedMarker(loopResult.toolCallsExecuted);
       if (options.onPersistTurn) {
         await options.onPersistTurn({
@@ -360,14 +434,30 @@ export async function processTurn(
       };
     }
 
-    // 8. Sentence splitting for TTS
+    // 8. Sentence splitting for TTS (or flush remaining chunks for streaming Sarvam WS)
     const displayReplyText = loopResult.replyText;
+    if (useSarvamWs && ttsChunker && !wsFailed) {
+      for (const chunk of ttsChunker.flushRemaining()) {
+        enqueueWsChunk(chunk);
+      }
+    }
+
+    const useStreamingWsResult = useSarvamWs && wsSentenceJobs.length > 0;
     const normalizedReply = normalizeForTTS(displayReplyText);
     const sentences = splitSentences(normalizedReply);
-    console.log(`[Pipeline:TTS] Split text into ${sentences.length} sentences for synthesis (en):`);
-    sentences.forEach((s, i) => console.log(`   [${i + 1}] "${s}"`));
+    const totalSentencesCount = useStreamingWsResult ? wsSentenceJobs.length : sentences.length;
 
-    throwIfAborted(options.signal, 'Turn aborted before TTS');
+    if (!useStreamingWsResult) {
+      console.log(`[Pipeline:TTS] Split text into ${sentences.length} sentences for synthesis (en):`);
+      sentences.forEach((s, i) => console.log(`   [${i + 1}] "${s}"`));
+    } else {
+      console.log(`[Pipeline:TTS-WS] Streaming ${wsSentenceJobs.length} chunks via Sarvam WebSocket`);
+    }
+
+    if (options.signal?.aborted) {
+      wsClient?.close();
+      throwIfAborted(options.signal, 'Turn aborted before TTS');
+    }
 
     // 9. Persist server-owned state & emit complete state event BEFORE any sentence events
     if (options.onPersistTurn) {
@@ -390,122 +480,175 @@ export async function processTurn(
       cart_total: cartTotal,
       order_event: orderEvent,
       assistant_text: displayReplyText,
-      total_sentences: sentences.length
+      total_sentences: totalSentencesCount
     });
 
     let ttsFirstMs = 0;
 
-    if (sentences.length > 0) {
+    if (totalSentencesCount > 0) {
       options.onSpeechStart?.();
     }
 
-    if (payload.no_audio_reply) {
-      // Offline / tests mode without TTS
-      for (let i = 0; i < sentences.length; i++) {
-        throwIfAborted(options.signal, 'Turn aborted during no-audio emission');
-        const sText = sentences[i];
-        const speaker = payload.settings?.tts_speaker_en || 'meera';
+    try {
+      if (payload.no_audio_reply) {
+        // Offline / tests mode without TTS
+        for (let i = 0; i < sentences.length; i++) {
+          throwIfAborted(options.signal, 'Turn aborted during no-audio emission');
+          const sText = sentences[i];
+          const speaker = payload.settings?.tts_speaker_en || 'meera';
 
-        if (process.env.DEBUG_LLM_INPUT === '1') {
-          console.log(JSON.stringify({
-            debug_type: 'tts_sentence',
-            sentence_index: i,
+          if (process.env.DEBUG_LLM_INPUT === '1') {
+            console.log(JSON.stringify({
+              debug_type: 'tts_sentence',
+              sentence_index: i,
+              text: sText,
+              language_code: 'en-IN',
+              speaker: speaker
+            }));
+          }
+
+          callbacks.onSentence?.({
+            index: i,
             text: sText,
-            language_code: 'en-IN',
-            speaker: speaker
-          }));
+            language: 'en',
+            mime: 'audio/wav',
+            audio_b64: '',
+            ms_tts: 0
+          });
         }
-
-        callbacks.onSentence?.({
-          index: i,
-          text: sText,
-          language: 'en',
-          mime: 'audio/wav',
-          audio_b64: '',
-          ms_tts: 0
-        });
-      }
-    } else {
-      // Concurrent TTS synthesis with in-order emission (Section 14.3)
-      const ttsAdapter = options.ttsAdapterOverride || createTTSAdapter(payload.settings?.tts_provider);
-
-      const synthPromises = sentences.map(async (sentenceText, idx) => {
-        if (options.signal?.aborted) {
-          return { aborted: true as const };
-        }
-
-        const normalizedSentence = normalizeForTTS(sentenceText);
+      } else if (useStreamingWsResult) {
+        const ttsAdapter = options.ttsAdapterOverride || createTTSAdapter(payload.settings?.tts_provider);
         const speaker = payload.settings?.tts_speaker_en || 'meera';
         const pace = payload.settings?.tts_pace;
-        const t0 = Date.now();
 
-        if (process.env.DEBUG_LLM_INPUT === '1') {
-          console.log(JSON.stringify({
-            debug_type: 'tts_sentence',
-            sentence_index: idx,
-            text: sentenceText,
-            language_code: 'en-IN',
-            speaker: speaker
-          }));
+        for (let i = 0; i < wsSentenceJobs.length; i++) {
+          const job = wsSentenceJobs[i];
+          const res = await job.promise;
+          throwIfAborted(options.signal, 'Turn aborted during Sarvam WS TTS emission');
+
+          if (res.ok) {
+            if (i === 0) ttsFirstMs = res.ms_tts;
+            callbacks.onSentence?.({
+              index: job.index,
+              text: job.displayText,
+              normalized_text: job.ttsText,
+              language: 'en',
+              mime: res.mime,
+              audio_b64: res.audio_b64,
+              ms_tts: res.ms_tts
+            });
+          } else {
+            // Automatic REST TTS fallback
+            const t0 = Date.now();
+            let fallbackAudio = '';
+            try {
+              const restRes = await ttsAdapter.synthesize(job.ttsText, 'en-IN', speaker, pace, {
+                signal: options.signal
+              });
+              fallbackAudio = restRes.audio_b64;
+            } catch (restErr: any) {
+              if (options.signal?.aborted || isAbortError(restErr)) {
+                throw restErr;
+              }
+              console.error(`[Pipeline:TTS] [ERROR] REST fallback failed for chunk ${i}: ${restErr?.message}`);
+            }
+            const ms = Date.now() - t0;
+            if (i === 0) ttsFirstMs = ms;
+            callbacks.onSentence?.({
+              index: job.index,
+              text: job.displayText,
+              normalized_text: job.ttsText,
+              language: 'en',
+              mime: 'audio/wav',
+              audio_b64: fallbackAudio,
+              ms_tts: ms
+            });
+          }
         }
+      } else {
+        // Concurrent TTS synthesis with in-order emission (Section 14.3)
+        const ttsAdapter = options.ttsAdapterOverride || createTTSAdapter(payload.settings?.tts_provider);
 
-        let audioB64 = '';
-        try {
-          const ttsRes = await ttsAdapter.synthesize(normalizedSentence, 'en-IN', speaker, pace, {
-            signal: options.signal
-          });
-          audioB64 = ttsRes.audio_b64;
-          console.log(`[Pipeline:TTS] Sentence ${idx + 1}/${sentences.length} synthesized in ${Date.now() - t0}ms (en)`);
-        } catch (errFirst: any) {
-          if (options.signal?.aborted || isAbortError(errFirst)) {
+        const synthPromises = sentences.map(async (sentenceText, idx) => {
+          if (options.signal?.aborted) {
             return { aborted: true as const };
           }
-          console.warn(`[Pipeline:TTS] [WARN] Sentence ${idx + 1} initial synthesis failed: ${errFirst?.message}. Retrying...`);
-          // Retry once on failure (Section 14.3)
+
+          const normalizedSentence = normalizeForTTS(sentenceText);
+          const speaker = payload.settings?.tts_speaker_en || 'meera';
+          const pace = payload.settings?.tts_pace;
+          const t0 = Date.now();
+
+          if (process.env.DEBUG_LLM_INPUT === '1') {
+            console.log(JSON.stringify({
+              debug_type: 'tts_sentence',
+              sentence_index: idx,
+              text: sentenceText,
+              language_code: 'en-IN',
+              speaker: speaker
+            }));
+          }
+
+          let audioB64 = '';
           try {
             const ttsRes = await ttsAdapter.synthesize(normalizedSentence, 'en-IN', speaker, pace, {
               signal: options.signal
             });
             audioB64 = ttsRes.audio_b64;
-            console.log(`[Pipeline:TTS] Sentence ${idx + 1} retry succeeded in ${Date.now() - t0}ms`);
-          } catch (errRetry: any) {
-            if (options.signal?.aborted || isAbortError(errRetry)) {
+            console.log(`[Pipeline:TTS] Sentence ${idx + 1}/${sentences.length} synthesized in ${Date.now() - t0}ms (en)`);
+          } catch (errFirst: any) {
+            if (options.signal?.aborted || isAbortError(errFirst)) {
               return { aborted: true as const };
             }
-            console.error(`[Pipeline:TTS] [ERROR] Sentence ${idx + 1} persistent failure: ${errRetry?.message}. Falling back to empty audio.`);
-            // Fall back to empty audio so text still displays
-            audioB64 = '';
+            console.warn(`[Pipeline:TTS] [WARN] Sentence ${idx + 1} initial synthesis failed: ${errFirst?.message}. Retrying...`);
+            // Retry once on failure (Section 14.3)
+            try {
+              const ttsRes = await ttsAdapter.synthesize(normalizedSentence, 'en-IN', speaker, pace, {
+                signal: options.signal
+              });
+              audioB64 = ttsRes.audio_b64;
+              console.log(`[Pipeline:TTS] Sentence ${idx + 1} retry succeeded in ${Date.now() - t0}ms`);
+            } catch (errRetry: any) {
+              if (options.signal?.aborted || isAbortError(errRetry)) {
+                return { aborted: true as const };
+              }
+              console.error(`[Pipeline:TTS] [ERROR] Sentence ${idx + 1} persistent failure: ${errRetry?.message}. Falling back to empty audio.`);
+              // Fall back to empty audio so text still displays
+              audioB64 = '';
+            }
           }
-        }
 
-        return {
-          aborted: false as const,
-          event: {
-            index: idx,
-            text: sentenceText,
-            normalized_text: normalizedSentence,
-            language: 'en' as const,
-            mime: 'audio/wav',
-            audio_b64: audioB64,
-            ms_tts: Date.now() - t0
+          return {
+            aborted: false as const,
+            event: {
+              index: idx,
+              text: sentenceText,
+              normalized_text: normalizedSentence,
+              language: 'en' as const,
+              mime: 'audio/wav',
+              audio_b64: audioB64,
+              ms_tts: Date.now() - t0
+            }
+          };
+        });
+
+        // Await in sequential order to emit sentence events in strict index order
+        for (let i = 0; i < synthPromises.length; i++) {
+          const result = await synthPromises[i];
+          throwIfAborted(options.signal, 'Turn aborted during TTS emission');
+          if (result.aborted) {
+            throwIfAborted(options.signal, 'Turn aborted during TTS synthesis');
+            continue;
           }
-        };
-      });
-
-      // Await in sequential order to emit sentence events in strict index order
-      for (let i = 0; i < synthPromises.length; i++) {
-        const result = await synthPromises[i];
-        throwIfAborted(options.signal, 'Turn aborted during TTS emission');
-        if (result.aborted) {
-          throwIfAborted(options.signal, 'Turn aborted during TTS synthesis');
-          continue;
+          const sentenceEvent = result.event;
+          if (i === 0) {
+            ttsFirstMs = sentenceEvent.ms_tts;
+          }
+          callbacks.onSentence?.(sentenceEvent);
         }
-        const sentenceEvent = result.event;
-        if (i === 0) {
-          ttsFirstMs = sentenceEvent.ms_tts;
-        }
-        callbacks.onSentence?.(sentenceEvent);
       }
+    } finally {
+      wsClient?.close();
     }
 
     throwIfAborted(options.signal, 'Turn aborted before done');

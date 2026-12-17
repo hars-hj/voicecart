@@ -89,6 +89,8 @@ export async function runToolLoop(
     turnId?: string;
     signal?: AbortSignal;
     onMutatingToolStart?: () => void;
+    onTextDelta?: (delta: string) => void;
+    onTextStreamReset?: () => void;
   } = {}
 ): Promise<ToolLoopResult> {
   const catalog = options.catalog || defaultCatalog;
@@ -156,6 +158,11 @@ export async function runToolLoop(
         }
         if (ev.type === 'text_delta' && ev.text) {
           textChunks.push(ev.text);
+          if (!hasToolSyntaxLeak(textChunks.join(''))) {
+            options.onTextDelta?.(ev.text);
+          } else {
+            options.onTextStreamReset?.();
+          }
         } else if (ev.type === 'tool_call' && ev.tool_name) {
           turnToolCalls.push({
             id: ev.tool_call_id || `call_${turnToolCalls.length}`,
@@ -241,8 +248,11 @@ export async function runToolLoop(
       }));
     }
 
-    // If model made tool calls, execute them and continue loop
+    // If model made tool calls, discard any pre-tool text stream, execute tools, and continue loop
     if (turnToolCalls.length > 0) {
+      if (textChunks.length > 0) {
+        options.onTextStreamReset?.();
+      }
       loopMessages.push({
         role: 'assistant',
         content: generatedText || undefined,
@@ -365,6 +375,7 @@ export async function runToolLoop(
 
     // Check for malformed output or tool-syntax leaks (Section 10.6)
     if (!rawReply || hasToolSyntaxLeak(rawReply)) {
+      options.onTextStreamReset?.();
       if (!retryAttempted) {
         retryAttempted = true;
         loopMessages.push({
