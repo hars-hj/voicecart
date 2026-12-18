@@ -78,6 +78,20 @@ export function resampleAudio(input, inRate, outRate = 16000) {
 }
 
 /**
+ * Converts normalized Float32Array samples [-1.0, 1.0] to 16-bit signed PCM Int16Array (linear16).
+ * @param {Float32Array} samples
+ * @returns {Int16Array}
+ */
+export function float32ToInt16(samples) {
+  const int16 = new Int16Array(samples.length);
+  for (let i = 0; i < samples.length; i++) {
+    const s = Math.max(-1, Math.min(1, samples[i]));
+    int16[i] = s < 0 ? s * 0x8000 : s * 0x7FFF;
+  }
+  return int16;
+}
+
+/**
  * Calculates Root Mean Square (RMS) energy of an audio buffer.
  * @param {Float32Array} buffer
  * @returns {number}
@@ -144,6 +158,8 @@ export class AudioController {
     this.audioContext = null;
     this.sourceNode = null;
     this.processorNode = null;
+    this.workletNode = null;
+    this._frameInterceptor = null;
 
     this.isListening = false;
     this.isRecording = false; // Actively capturing an utterance
@@ -152,6 +168,7 @@ export class AudioController {
     this.botSpeakingAtSpeechStart = false;
     this.activeSpeechMs = 0;
     this.lastClipDurationMs = 0;
+    this._streamUtteranceActive = false;
 
     // Preroll ring buffer
     this.prerollBuffer = [];
@@ -170,6 +187,11 @@ export class AudioController {
     this.onMisfire = options.onMisfire || null;               // Too short (restore)
     this.onAmbientCalibrated = options.onAmbientCalibrated || null;
     this.onRMSUpdate = options.onRMSUpdate || null;
+    this.shouldStream = options.shouldStream || null;
+    this.onAudioStreamStart = options.onAudioStreamStart || null;
+    this.onAudioChunk = options.onAudioChunk || null;
+    this.onAudioStreamEnd = options.onAudioStreamEnd || null;
+    this.onAudioStreamCancel = options.onAudioStreamCancel || null;
     this.ambientNoise = 0.01;
   }
 
@@ -210,20 +232,50 @@ export class AudioController {
     this.audioContext = new AudioContextClass();
     this.sourceNode = this.audioContext.createMediaStreamSource(this.mediaStream);
 
-    // ScriptProcessor for cross-browser audio frame capture
-    // Buffer size 2048 gives ~46 ms chunks at 44.1kHz or ~42 ms chunks at 48kHz
-    this.processorNode = this.audioContext.createScriptProcessor(2048, 1, 1);
-    this.processorNode.onaudioprocess = (e) => this._handleAudioProcess(e);
-
-    this.sourceNode.connect(this.processorNode);
     // Connecting to destination is required in some browsers to pump audio
     // Connect via a zero-gain node to prevent microphone feedback
     const silentGain = this.audioContext.createGain();
     silentGain.gain.value = 0;
-    this.processorNode.connect(silentGain);
-    silentGain.connect(this.audioContext.destination);
+
+    let workletReady = false;
+    if (this.audioContext.audioWorklet && typeof AudioWorkletNode !== 'undefined') {
+      try {
+        await this.audioContext.audioWorklet.addModule('/js/pcmWorklet.js');
+        this.workletNode = new AudioWorkletNode(this.audioContext, 'pcm-capture-processor');
+        this.workletNode.port.onmessage = (event) => {
+          const frame = event.data;
+          if (frame && frame.length > 0) {
+            this._dispatchFrame(frame, this.audioContext.sampleRate);
+          }
+        };
+        this.sourceNode.connect(this.workletNode);
+        this.workletNode.connect(silentGain);
+        silentGain.connect(this.audioContext.destination);
+        workletReady = true;
+      } catch (err) {
+        console.warn('[Browser:Audio] AudioWorklet unavailable, falling back to ScriptProcessorNode:', err?.message || err);
+      }
+    }
+
+    if (!workletReady) {
+      // ScriptProcessor fallback for cross-browser audio frame capture
+      this.processorNode = this.audioContext.createScriptProcessor(2048, 1, 1);
+      this.processorNode.onaudioprocess = (e) => {
+        this._dispatchFrame(e.inputBuffer.getChannelData(0), e.inputBuffer.sampleRate);
+      };
+      this.sourceNode.connect(this.processorNode);
+      this.processorNode.connect(silentGain);
+      silentGain.connect(this.audioContext.destination);
+    }
 
     return true;
+  }
+
+  _dispatchFrame(inputData, nativeSampleRate) {
+    if (typeof this._frameInterceptor === 'function') {
+      this._frameInterceptor(inputData);
+    }
+    this._handleAudioProcessFrame(inputData, nativeSampleRate);
   }
 
   /**
@@ -237,12 +289,12 @@ export class AudioController {
     const start = Date.now();
 
     return new Promise((resolve) => {
-      const calibrator = (e) => {
-        const input = e.inputBuffer.getChannelData(0);
+      this._frameInterceptor = (input) => {
         totalRms += computeRMS(input);
         count++;
 
         if (Date.now() - start >= durationMs) {
+          this._frameInterceptor = null;
           const avgNoise = count > 0 ? totalRms / count : 0.01;
           this.ambientNoise = avgNoise;
           // Set threshold to 2.5x ambient noise, capped between 0.015 and 0.08
@@ -253,14 +305,6 @@ export class AudioController {
             this.onAmbientCalibrated(this.getCalibration());
           }
           resolve(this.speechThreshold);
-        }
-      };
-
-      const originalHandler = this.processorNode.onaudioprocess;
-      this.processorNode.onaudioprocess = (e) => {
-        calibrator(e);
-        if (Date.now() - start >= durationMs) {
-          this.processorNode.onaudioprocess = originalHandler;
         }
       };
     });
@@ -287,6 +331,22 @@ export class AudioController {
     this.speechSamples = [];
   }
 
+  _isStreamingMode() {
+    return typeof this.shouldStream === 'function' && Boolean(this.shouldStream());
+  }
+
+  _emitPcmChunks(floatSamples) {
+    if (!this._streamUtteranceActive || typeof this.onAudioChunk !== 'function') return;
+    if (!floatSamples || floatSamples.length === 0) return;
+
+    const maxSamplesPerChunk = 1600; // 100 ms at 16 kHz (3,200 bytes)
+    const int16 = float32ToInt16(floatSamples);
+    for (let offset = 0; offset < int16.length; offset += maxSamplesPerChunk) {
+      const slice = int16.subarray(offset, Math.min(offset + maxSamplesPerChunk, int16.length));
+      this.onAudioChunk(slice);
+    }
+  }
+
   startTapToTalk() {
     console.log('mode switched (held)');
     console.log('held recording started');
@@ -299,9 +359,13 @@ export class AudioController {
     this.lastSpeechTimestamp = this.speechStartTimestamp;
     this.botSpeakingAtSpeechStart = this.botIsSpeaking;
     this.activeSpeechMs = 0;
+    this._streamUtteranceActive = this._isStreamingMode();
     console.log(`[VAD ${new Date().toISOString()}] Speech start | botIsSpeaking: ${this.botIsSpeaking}`);
     if (typeof this.onSpeechStart === 'function') {
       this.onSpeechStart();
+    }
+    if (this._streamUtteranceActive && typeof this.onAudioStreamStart === 'function') {
+      this.onAudioStreamStart();
     }
   }
 
@@ -315,6 +379,10 @@ export class AudioController {
     if (this.speechSamples.length === 0) {
       console.log('clip dropped (empty samples)');
       console.log(`held recording ended (${durationMs}, 0)`);
+      if (this._streamUtteranceActive && typeof this.onAudioStreamCancel === 'function') {
+        this.onAudioStreamCancel();
+      }
+      this._streamUtteranceActive = false;
       this.startListening();
       return null;
     }
@@ -333,10 +401,12 @@ export class AudioController {
   }
 
   _handleAudioProcess(e) {
+    this._handleAudioProcessFrame(e.inputBuffer.getChannelData(0), e.inputBuffer.sampleRate);
+  }
+
+  _handleAudioProcessFrame(inputData, nativeSampleRate) {
     if (!this.isListening) return;
 
-    const inputData = e.inputBuffer.getChannelData(0);
-    const nativeSampleRate = e.inputBuffer.sampleRate;
     const resampled16k = resampleAudio(inputData, nativeSampleRate, this.sampleRate);
     const rms = computeRMS(resampled16k);
     const now = Date.now();
@@ -352,6 +422,9 @@ export class AudioController {
         this.speechSamples.push(resampled16k[i]);
       }
       this.activeSpeechMs += frameDurationMs;
+      if (this._streamUtteranceActive) {
+        this._emitPcmChunks(resampled16k);
+      }
       return;
     }
 
@@ -376,6 +449,7 @@ export class AudioController {
         this.lastSpeechTimestamp = now;
         this.activeSpeechMs = frameDurationMs;
         this.botSpeakingAtSpeechStart = this.botIsSpeaking;
+        this._streamUtteranceActive = this._isStreamingMode();
 
         console.log(`[VAD ${new Date().toISOString()}] Speech start | botIsSpeaking: ${this.botIsSpeaking}`);
         console.log(`[Browser:Audio] ⚡ Speech onset detected: rms=${rms.toFixed(4)} >= thresh=${activeThreshold.toFixed(4)}`);
@@ -389,11 +463,18 @@ export class AudioController {
         if (typeof this.onSpeechStart === 'function') {
           this.onSpeechStart();
         }
+        if (this._streamUtteranceActive && typeof this.onAudioStreamStart === 'function') {
+          this.onAudioStreamStart();
+          this._emitPcmChunks(new Float32Array(this.speechSamples));
+        }
       }
     } else {
       // Actively recording an utterance
       for (let i = 0; i < resampled16k.length; i++) {
         this.speechSamples.push(resampled16k[i]);
+      }
+      if (this._streamUtteranceActive) {
+        this._emitPcmChunks(resampled16k);
       }
 
       // Negative speech threshold determines silence cutoff during ongoing speech (hysteresis)
@@ -456,6 +537,11 @@ export class AudioController {
     this.speechConfirmed = false;
     this.speechSamples = [];
     this.activeSpeechMs = 0;
+    const wasStreaming = this._streamUtteranceActive;
+    this._streamUtteranceActive = false;
+    if (wasStreaming && typeof this.onAudioStreamCancel === 'function') {
+      this.onAudioStreamCancel();
+    }
     if (typeof this.onMisfire === 'function') {
       this.onMisfire(actualSpeechDuration);
     }
@@ -467,9 +553,15 @@ export class AudioController {
 
     if (this.speechSamples.length === 0) {
       console.log('clip dropped (empty samples)');
+      if (this._streamUtteranceActive && typeof this.onAudioStreamCancel === 'function') {
+        this.onAudioStreamCancel();
+      }
+      this._streamUtteranceActive = false;
       return null;
     }
 
+    const wasStreaming = this._streamUtteranceActive;
+    this._streamUtteranceActive = false;
     const floatSamples = new Float32Array(this.speechSamples);
     this.speechSamples = [];
     this.activeSpeechMs = 0;
@@ -486,6 +578,17 @@ export class AudioController {
 
     const botSpeakingWhenStarted = Boolean(this.botSpeakingAtSpeechStart);
     this.lastClipDurationMs = totalClipLengthMs;
+
+    if (wasStreaming && typeof this.onAudioStreamEnd === 'function') {
+      console.log('clip sent (streaming PCM)');
+      console.log(`[VAD ${new Date().toISOString()}] Stream ended | speech duration: ${speechDurationMs}ms | total clip length: ${totalClipLengthMs}ms | bot was speaking when speech started: ${botSpeakingWhenStarted}`);
+      this.onAudioStreamEnd({
+        speechDurationMs,
+        totalClipLengthMs,
+        botSpeakingWhenStarted
+      });
+      return null;
+    }
 
     console.log('clip sent');
     // Requirement 4: For every clip that IS sent, log:
@@ -509,6 +612,11 @@ export class AudioController {
 
   destroy() {
     this.stopListening();
+    this._frameInterceptor = null;
+    if (this.workletNode) {
+      this.workletNode.disconnect();
+      this.workletNode.port.onmessage = null;
+    }
     if (this.processorNode) {
       this.processorNode.disconnect();
       this.processorNode.onaudioprocess = null;

@@ -6,6 +6,7 @@ import { config } from '../../config';
 export * from './types';
 export * from './mock';
 export * from './sarvam';
+export * from './sarvamWs';
 
 export function createSTTAdapter(providerOverride?: string): STTAdapter {
   const provider = providerOverride || config.stt.provider || 'sarvam';

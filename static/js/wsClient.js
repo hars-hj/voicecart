@@ -202,15 +202,141 @@ export class WSClient {
     }
   }
 
-  async _blobToBase64(blob) {
-    const buffer = await blob.arrayBuffer();
-    const bytes = new Uint8Array(buffer);
+  _bytesToBase64(bytes) {
     let binary = '';
     const chunkSize = 0x8000;
     for (let i = 0; i < bytes.length; i += chunkSize) {
       binary += String.fromCharCode(...bytes.subarray(i, i + chunkSize));
     }
     return btoa(binary);
+  }
+
+  async _blobToBase64(blob) {
+    const buffer = await blob.arrayBuffer();
+    return this._bytesToBase64(new Uint8Array(buffer));
+  }
+
+  startAudioStream(options, onEvent) {
+    if (!this.isConnected()) {
+      throw new Error('WebSocket is not connected');
+    }
+
+    const {
+      sessionId,
+      turnId,
+      state,
+      messages = [],
+      profile,
+      interrupted,
+      settings,
+      noAudioReply = false
+    } = options;
+
+    const entry = {
+      onEvent,
+      stateReceived: false,
+      superseded: false,
+      aborted: false,
+      settleResolve: () => {},
+      settleReject: () => {}
+    };
+
+    const completionPromise = new Promise((resolve, reject) => {
+      entry.settleResolve = resolve;
+      entry.settleReject = reject;
+    });
+
+    this.activeTurns.set(turnId, entry);
+
+    const abortFn = () => {
+      if (!entry.stateReceived) {
+        console.warn(`[Browser:WS] Cannot abort turn ${turnId} stream before 'state' event has arrived.`);
+        return false;
+      }
+      if (!entry.aborted) {
+        entry.aborted = true;
+        if (this.isConnected()) {
+          try {
+            this.ws.send(JSON.stringify({ type: 'turn_abort', turn_id: turnId }));
+          } catch (_) {}
+        }
+        this.activeTurns.delete(turnId);
+        entry.settleResolve();
+      }
+      return true;
+    };
+
+    this.ws.send(JSON.stringify({
+      type: 'audio_start',
+      session_id: sessionId,
+      turn_id: turnId,
+      no_audio_reply: Boolean(noAudioReply),
+      state: state || {},
+      messages: (messages || []).slice(-20),
+      ...(profile ? { profile } : {}),
+      ...(interrupted ? { interrupted, ...(interrupted.heard_text ? { heard_text: interrupted.heard_text } : {}) } : {}),
+      ...(settings ? { settings } : {})
+    }));
+
+    return {
+      controller: { abort: abortFn, isStateReceived: () => entry.stateReceived },
+      completionPromise
+    };
+  }
+
+  sendAudioChunk(int16OrBytes) {
+    if (!this.isConnected() || !int16OrBytes || int16OrBytes.byteLength === 0) return;
+    const bytes = int16OrBytes instanceof Uint8Array
+      ? int16OrBytes
+      : new Uint8Array(int16OrBytes.buffer, int16OrBytes.byteOffset, int16OrBytes.byteLength);
+    const audio_b64 = this._bytesToBase64(bytes);
+    try {
+      this.ws.send(JSON.stringify({ type: 'audio_chunk', audio_b64 }));
+    } catch (_) {}
+  }
+
+  cancelAudioStream(turnId) {
+    if (turnId) {
+      const entry = this.activeTurns.get(turnId);
+      if (entry) {
+        this.activeTurns.delete(turnId);
+        entry.settleResolve();
+      }
+    }
+    if (!this.isConnected()) return;
+    try {
+      this.ws.send(JSON.stringify({ type: 'audio_cancel', turn_id: turnId }));
+    } catch (_) {}
+  }
+
+  async endAudioStream(turnId, options = {}) {
+    if (!this.isConnected()) {
+      throw new Error('WebSocket is not connected');
+    }
+
+    const entry = this.activeTurns.get(turnId);
+    // Supersede earlier in-flight turns now that user speech is finalized
+    for (const [prevTurnId, prevEntry] of this.activeTurns.entries()) {
+      if (prevTurnId !== turnId && !prevEntry.superseded) {
+        prevEntry.superseded = true;
+        prevEntry.settleResolve();
+      }
+    }
+
+    const { state, messages, profile, interrupted, settings } = options;
+    this.ws.send(JSON.stringify({
+      type: 'audio_end',
+      turn_id: turnId,
+      ...(state ? { state } : {}),
+      ...(messages ? { messages: messages.slice(-20) } : {}),
+      ...(profile ? { profile } : {}),
+      ...(interrupted ? { interrupted, ...(interrupted.heard_text ? { heard_text: interrupted.heard_text } : {}) } : {}),
+      ...(settings ? { settings } : {})
+    }));
+
+    if (entry && options.completionPromise) {
+      await options.completionPromise;
+    }
   }
 
   /**

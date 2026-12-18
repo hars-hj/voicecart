@@ -28,6 +28,7 @@ export class UIController {
 
     // Transcript
     this.transcriptList = document.getElementById('transcript-list');
+    this._partialUserEl = null;
 
     // Cart & Budget
     this.cartLinesContainer = document.getElementById('cart-lines');
@@ -207,6 +208,45 @@ export class UIController {
   }
 
   /**
+   * Renders or updates a live interim user caption while speaking.
+   * @param {string} text
+   */
+  setPartialUserTranscript(text) {
+    if (!this.transcriptList) return;
+    const trimmed = (text || '').trim();
+    if (!trimmed) {
+      this.clearPartialUserTranscript();
+      return;
+    }
+
+    if (!this._partialUserEl) {
+      const li = document.createElement('li');
+      li.className = 'message-item user partial';
+      const bubble = document.createElement('div');
+      bubble.className = 'message-bubble';
+      li.appendChild(bubble);
+      this.transcriptList.appendChild(li);
+      this._partialUserEl = li;
+    }
+
+    const bubble = this._partialUserEl.querySelector('.message-bubble');
+    if (bubble) {
+      bubble.textContent = trimmed;
+    }
+    this.transcriptList.scrollTop = this.transcriptList.scrollHeight;
+  }
+
+  /**
+   * Removes the live interim user caption if present.
+   */
+  clearPartialUserTranscript() {
+    if (this._partialUserEl && this._partialUserEl.parentNode) {
+      this._partialUserEl.parentNode.removeChild(this._partialUserEl);
+    }
+    this._partialUserEl = null;
+  }
+
+  /**
    * Appends a message to the transcript.
    * @param {'user' | 'assistant'} role
    * @param {string} text
@@ -214,6 +254,10 @@ export class UIController {
    */
   addTranscriptMessage(role, text, animate = true) {
     if (!this.transcriptList || !text) return;
+
+    if (role === 'user') {
+      this.clearPartialUserTranscript();
+    }
 
     const li = document.createElement('li');
     li.className = `message-item ${role}`;
@@ -239,6 +283,7 @@ export class UIController {
    * Clears the transcript list.
    */
   clearTranscript() {
+    this.clearPartialUserTranscript();
     if (this.transcriptList) {
       this.transcriptList.innerHTML = '';
     }

@@ -7,7 +7,7 @@ import { TurnRequestPayload } from '../core/orchestrator';
 import { PostgresSessionStore, SessionRecord } from '../core/sessionStore';
 import { createInitialState } from '../core/state';
 import { LLMAdapter } from '../adapters/llm';
-import { STTAdapter } from '../adapters/stt';
+import { createSTTAdapter, SarvamSTTWsClient, STTAdapter } from '../adapters/stt';
 import { TTSAdapter } from '../adapters/tts';
 import { Catalog, defaultCatalog } from '../tools/catalog';
 import { getCartLines, getCartTotal } from '../tools/guards';
@@ -21,6 +21,7 @@ export interface WebSocketServerDeps {
   llmAdapterOverride?: LLMAdapter;
   sttAdapterOverride?: STTAdapter;
   ttsAdapterOverride?: TTSAdapter;
+  sttWsFactory?: () => SarvamSTTWsClient;
 }
 
 export interface AttachedWebSocketServer {
@@ -79,6 +80,31 @@ function buildSessionSyncPayload(session: SessionRecord | null, catalog: Catalog
     cart_total: getCartTotal(session.state.cart, catalog),
     messages: session.messages
   };
+}
+
+function buildTurnPayload(msg: any, turnId: string): TurnRequestPayload {
+  const payload: TurnRequestPayload = {
+    session_id: msg.session_id,
+    turn_id: turnId,
+    text: typeof msg.text === 'string' ? msg.text : undefined,
+    no_audio_reply: Boolean(msg.no_audio_reply),
+    state: msg.state,
+    messages: msg.messages,
+    profile: msg.profile,
+    interrupted: msg.interrupted,
+    settings: msg.settings
+  };
+  if (msg.heard_text) {
+    (payload as any).heard_text = msg.heard_text;
+  }
+  return payload;
+}
+
+interface ActiveAudioStream {
+  turnId: string;
+  payload: TurnRequestPayload;
+  totalBytes: number;
+  cancelled: boolean;
 }
 
 export function attachWebSocketServer(
@@ -164,7 +190,33 @@ export function attachWebSocketServer(
       data: buildSessionSyncPayload(activeSession, catalog)
     });
 
+    let activeAudioStream: ActiveAudioStream | null = null;
+    let sttWsClient: SarvamSTTWsClient | null = null;
+
+    const getSttWsClient = (): SarvamSTTWsClient => {
+      if (!sttWsClient) {
+        sttWsClient = deps.sttWsFactory ? deps.sttWsFactory() : new SarvamSTTWsClient();
+      }
+      return sttWsClient;
+    };
+
+    const emitTurnEvent = (eventName: string, tid: string, data: any) => {
+      sendJson(ws, {
+        type: eventName,
+        turn_id: tid,
+        data
+      });
+    };
+
     ws.on('close', () => {
+      if (activeAudioStream) {
+        activeAudioStream.cancelled = true;
+        activeAudioStream = null;
+      }
+      if (sttWsClient) {
+        sttWsClient.close();
+        sttWsClient = null;
+      }
       turnManager.cleanupSession(sessionKey);
     });
 
@@ -197,23 +249,140 @@ export function attachWebSocketServer(
         return;
       }
 
+      if (msg.type === 'audio_start') {
+        const turnId = String(msg.turn_id || `turn_${Date.now()}`);
+        activeAudioStream = {
+          turnId,
+          payload: buildTurnPayload(msg, turnId),
+          totalBytes: 0,
+          cancelled: false
+        };
+        const streamClient = getSttWsClient();
+        void streamClient.startUtterance((partialText) => {
+          if (activeAudioStream && !activeAudioStream.cancelled && activeAudioStream.turnId === turnId) {
+            sendJson(ws, {
+              type: 'stt_partial',
+              turn_id: turnId,
+              data: { turn_id: turnId, text: partialText }
+            });
+          }
+        });
+        return;
+      }
+
+      if (msg.type === 'audio_chunk') {
+        if (!activeAudioStream || activeAudioStream.cancelled) return;
+        if (typeof msg.audio_b64 === 'string' && msg.audio_b64.length > 0) {
+          const chunkBuf = Buffer.from(msg.audio_b64, 'base64');
+          activeAudioStream.totalBytes += chunkBuf.length;
+          if (activeAudioStream.totalBytes > maxAudioBytes) {
+            const turnId = activeAudioStream.turnId;
+            activeAudioStream.cancelled = true;
+            sttWsClient?.cancelUtterance();
+            activeAudioStream = null;
+            sendJson(ws, {
+              type: 'error',
+              turn_id: turnId,
+              data: {
+                turn_id: turnId,
+                code: 'payload_too_large',
+                recoverable: true,
+                spoken_key: 'error',
+                message: `Audio exceeds ${config.limits.maxRequestMb} MB limit.`
+              }
+            });
+            return;
+          }
+          sttWsClient?.sendAudioChunk(chunkBuf);
+        }
+        return;
+      }
+
+      if (msg.type === 'audio_cancel') {
+        if (activeAudioStream && (!msg.turn_id || activeAudioStream.turnId === String(msg.turn_id))) {
+          activeAudioStream.cancelled = true;
+          sttWsClient?.cancelUtterance();
+          activeAudioStream = null;
+        }
+        return;
+      }
+
+      if (msg.type === 'audio_end') {
+        const stream = activeAudioStream;
+        activeAudioStream = null;
+        if (!stream || stream.cancelled) return;
+
+        // Merge any fresh metadata provided at speech end (e.g., interrupted/heard_text/state/messages)
+        if (msg.interrupted !== undefined) stream.payload.interrupted = msg.interrupted;
+        if (msg.heard_text !== undefined) (stream.payload as any).heard_text = msg.heard_text;
+        if (msg.state !== undefined) stream.payload.state = msg.state;
+        if (msg.messages !== undefined) stream.payload.messages = msg.messages;
+        if (msg.profile !== undefined) stream.payload.profile = msg.profile;
+        if (msg.settings !== undefined) stream.payload.settings = msg.settings;
+
+        const restFallbackAdapter =
+          deps.sttAdapterOverride || createSTTAdapter(stream.payload.settings?.stt_provider);
+        const streamClient = getSttWsClient();
+
+        try {
+          const sttRes = await streamClient.endUtterance(restFallbackAdapter);
+          const transcribed = (sttRes.text || '').trim();
+          console.log(
+            `[API:WS] Streaming STT finalized (turn=${stream.turnId}, stt_ms=${sttRes.stt_ms}ms, fallback=${sttRes.usedFallback}, text="${transcribed}")`
+          );
+
+          const letters = transcribed.match(/\p{L}/gu) || [];
+          if (letters.length < 2) {
+            sendJson(ws, {
+              type: 'error',
+              turn_id: stream.turnId,
+              data: {
+                turn_id: stream.turnId,
+                code: 'empty_transcript',
+                recoverable: true,
+                spoken_key: 'didnt_catch',
+                message: 'Empty or unintelligible speech.'
+              }
+            });
+            return;
+          }
+
+          stream.payload.text = transcribed;
+          stream.payload.audioBuffer = undefined;
+
+          void turnManager.handleTurnStart(
+            sessionKey,
+            stream.payload,
+            {
+              catalog,
+              sessionStore,
+              sessionRecord: activeSession,
+              llmAdapterOverride: deps.llmAdapterOverride,
+              sttAdapterOverride: deps.sttAdapterOverride,
+              ttsAdapterOverride: deps.ttsAdapterOverride
+            },
+            emitTurnEvent
+          );
+        } catch (err: any) {
+          sendJson(ws, {
+            type: 'error',
+            turn_id: stream.turnId,
+            data: {
+              turn_id: stream.turnId,
+              code: 'stt_error',
+              recoverable: true,
+              spoken_key: 'error',
+              message: err?.message || 'Speech-to-text failure.'
+            }
+          });
+        }
+        return;
+      }
+
       if (msg.type !== 'turn_start') return;
 
       const turnId = String(msg.turn_id || `turn_${Date.now()}`);
-      const payload: TurnRequestPayload = {
-        session_id: msg.session_id,
-        turn_id: turnId,
-        text: typeof msg.text === 'string' ? msg.text : undefined,
-        no_audio_reply: Boolean(msg.no_audio_reply),
-        state: msg.state,
-        messages: msg.messages,
-        profile: msg.profile,
-        interrupted: msg.interrupted,
-        settings: msg.settings
-      };
-      if (msg.heard_text) {
-        (payload as any).heard_text = msg.heard_text;
-      }
+      const payload = buildTurnPayload(msg, turnId);
 
       if (typeof msg.audio_b64 === 'string' && msg.audio_b64.length > 0) {
         const audioBuf = Buffer.from(msg.audio_b64, 'base64');
@@ -245,13 +414,7 @@ export function attachWebSocketServer(
           sttAdapterOverride: deps.sttAdapterOverride,
           ttsAdapterOverride: deps.ttsAdapterOverride
         },
-        (eventName, tid, data) => {
-          sendJson(ws, {
-            type: eventName,
-            turn_id: tid,
-            data
-          });
-        }
+        emitTurnEvent
       );
     });
   });

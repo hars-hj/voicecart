@@ -56,6 +56,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   let lastInterruptionStats = null;
   let lastFullAssistantText = ''; // Stored to restore if false barge-in occurs
   let slowTimer = null;
+  let activeStreamingTurn = null; // { turnId, controller, completionPromise }
 
   // 1. Initialize playback queue
   const playbackQueue = new SentencePlaybackQueue({
@@ -150,6 +151,89 @@ document.addEventListener('DOMContentLoaded', async () => {
       console.log(`[VAD ${new Date().toISOString()}] Clip sent | speech duration: ${speechDur}ms | total clip length: ${totalLen}ms | bot was speaking when speech started: ${botSpeaking}`);
       console.log(`[Browser:VAD] 🎙 Speech ended! Recorded WAV blob: ${wavBlob.size} bytes. Initiating turn...`);
       handleUtterance({ audioBlob: wavBlob });
+    },
+    shouldStream: () => sharedWsClient.isConnected(),
+    onAudioStreamStart: () => {
+      if (!sharedWsClient.isConnected()) return;
+      const turnId = crypto.randomUUID ? crypto.randomUUID() : `turn-${Date.now()}`;
+      conversation = getConversation() || conversation;
+      const profile = getProfile();
+      try {
+        const { controller, completionPromise } = sharedWsClient.startAudioStream({
+          sessionId: conversation.id,
+          turnId,
+          state: conversation.state,
+          messages: conversation.messages,
+          profile,
+          interrupted: lastInterruptionStats,
+          settings: settings || {}
+        }, createTurnEventHandler(turnId, null));
+        activeStreamingTurn = { turnId, controller, completionPromise };
+      } catch (err) {
+        console.warn('[Browser:WS] Failed to start audio stream:', err?.message || err);
+        activeStreamingTurn = null;
+      }
+    },
+    onAudioChunk: (int16Chunk) => {
+      if (activeStreamingTurn && sharedWsClient.isConnected()) {
+        sharedWsClient.sendAudioChunk(int16Chunk);
+      }
+    },
+    onAudioStreamCancel: () => {
+      ui.clearPartialUserTranscript();
+      if (activeStreamingTurn) {
+        sharedWsClient.cancelAudioStream(activeStreamingTurn.turnId);
+        activeStreamingTurn = null;
+      }
+    },
+    onAudioStreamEnd: async () => {
+      const stream = activeStreamingTurn;
+      activeStreamingTurn = null;
+      if (!stream) return;
+
+      const { turnId, controller, completionPromise } = stream;
+      if (playbackQueue.isPlaying) {
+        lastInterruptionStats = playbackQueue.stop();
+      }
+
+      const turnSeq = ++turnSeqCounter;
+      turnSeqMap.set(turnId, turnSeq);
+      turnInFlight = turnId;
+      turnDoneReceived = false;
+      activeGeneratingTurnId = turnId;
+      activeTurnController = controller;
+      console.log(`turn sent (${turnId}, streaming PCM)`);
+
+      ui.setVoiceState('thinking');
+      clearSlowTimer();
+      startSlowTimer();
+      startSafetyTimer(turnId);
+
+      conversation = getConversation() || conversation;
+      const profile = getProfile();
+      const interruptedPayload = lastInterruptionStats;
+      lastInterruptionStats = null;
+
+      debug.startTurn(turnId, '');
+
+      try {
+        await sharedWsClient.endAudioStream(turnId, {
+          state: conversation.state,
+          messages: conversation.messages,
+          profile,
+          interrupted: interruptedPayload,
+          settings: settings || {},
+          completionPromise
+        });
+      } catch (err) {
+        clearSlowTimer();
+        console.error('Streaming turn execution error:', err);
+        ui.clearPartialUserTranscript();
+        if (turnInFlight === turnId) {
+          releaseTurnLock('stream-fail');
+        }
+        ui.setVoiceState('listening');
+      }
     },
     onRMSUpdate: (rms, thresh) => {
       debug.updateVAD(rms, thresh);
@@ -397,6 +481,210 @@ document.addEventListener('DOMContentLoaded', async () => {
     executeTurn({ audioBlob, text });
   }
 
+  // Shared turn event handler for both streaming PCM turns and standard WS/SSE turns
+  function createTurnEventHandler(turnId, typedText) {
+    return (eventName, eventData, eventTurnId) => {
+      const tid = eventTurnId || eventData?.turn_id || turnId;
+      const tidSeq = turnSeqMap.get(tid) || 0;
+
+      console.log(`[Browser:SSE] ◀ ${eventName}:`, eventData);
+      const isSuperseded = tidSeq > 0 && tidSeq < turnSeqCounter;
+
+      switch (eventName) {
+        case 'stt_partial': {
+          if (isSuperseded) break;
+          ui.setPartialUserTranscript(eventData?.text || '');
+          break;
+        }
+
+        case 'transcript': {
+          if (isSuperseded) break;
+          ui.clearPartialUserTranscript();
+          const transcriptText = eventData?.text ? eventData.text.trim() : '';
+          if (transcriptText.length > 0) {
+            const thisSeq = turnSeqMap.get(tid) || 0;
+            if (thisSeq > latestValidTurnSeq) {
+              latestValidTurnSeq = thisSeq;
+              latestValidTurnId = tid;
+              // Only reset the queue on true barge-in interruption
+              if (lastInterruptionStats) {
+                playbackQueue.resetTurn();
+              }
+            }
+          }
+          if (!typedText && transcriptText.length > 0) {
+            ui.addTranscriptMessage('user', eventData.text);
+            conversation.messages.push({ role: 'user', text: eventData.text, ts: new Date().toISOString() });
+            saveConversation(conversation);
+            console.log(`history length (${conversation.messages.length})`);
+          }
+          debug.recordTranscript(eventData?.text, tid);
+          break;
+        }
+
+        case 'status':
+          if (isSuperseded) break;
+          if (eventData?.phase === 'thinking') {
+            ui.setVoiceState('thinking');
+          }
+          break;
+
+        case 'tool':
+          debug.recordTool(eventData, tid);
+          break;
+
+        case 'products':
+          if (isSuperseded) break;
+          if (eventData) {
+            const items = Array.isArray(eventData.items) ? eventData.items : [];
+            ui.renderProductCards(items, eventData.kind || (items.length > 0 ? 'search' : 'clear'));
+          }
+          break;
+
+        case 'state':
+          if (eventData?.total_sentences !== undefined) {
+            turnTotalSentences.set(tid, eventData.total_sentences);
+          }
+          if (eventData?.state) {
+            conversation.state = eventData.state;
+            ui.updateCart(
+              eventData.cart_lines || [],
+              eventData.cart_total || 0,
+              eventData.state.budget,
+              eventData.state.budget !== null ? eventData.state.budget - (eventData.cart_total || 0) : null
+            );
+            ui.setPendingOrder(eventData.state.pending_order);
+
+            // Update storage and customer profile
+            updateProfileFromState(eventData.state);
+            saveConversation(conversation);
+          }
+
+          // Append assistant message to stored history exactly once per turn_id, show in chat, save to storage
+          if (eventData?.assistant_text && !recordedAssistantTurns.has(tid)) {
+            recordedAssistantTurns.add(tid);
+            if (eventData.assistant_text !== '[Interrupted before speaking]') {
+              ui.addTranscriptMessage('assistant', eventData.assistant_text);
+            }
+            conversation.messages.push({
+              role: 'assistant',
+              text: eventData.assistant_text,
+              ts: new Date().toISOString(),
+              turn_id: tid
+            });
+            saveConversation(conversation);
+            console.log(`assistant text stored (${tid})`);
+            console.log(`history length (${conversation.messages.length})`);
+          }
+
+          // Write session log entry from state event data (never missing)
+          debug.recordState(eventData, tid);
+          break;
+
+        case 'sentence': {
+          if (isSuperseded) {
+            console.log(`stale audio skipped (${tid})`);
+            break;
+          }
+          clearSlowTimer();
+          debug.recordSentence(eventData, tid);
+
+          const isNewerTranscript = latestValidTurnSeq > 0 && tidSeq < latestValidTurnSeq;
+          const isUserSpeaking = Boolean(audioController && (audioController.isRecording || audioController.isTapToTalk));
+
+          if (isNewerTranscript || isUserSpeaking) {
+            console.log(`stale audio skipped (${tid})`);
+            const totalS = turnTotalSentences.get(tid) || 1;
+            lastInterruptionStats = {
+              heard_sentences: 0,
+              total_sentences: totalS,
+              heard_text: ''
+            };
+          } else if (eventData?.audio_b64) {
+            playbackQueue.enqueue(eventData);
+          }
+          break;
+        }
+
+        case 'done':
+          if (isSuperseded) break;
+          clearSlowTimer();
+          if (activeGeneratingTurnId === turnId) {
+            activeGeneratingTurnId = null;
+          }
+          if (eventData?.assistant_text && !recordedAssistantTurns.has(tid)) {
+            recordedAssistantTurns.add(tid);
+            ui.addTranscriptMessage('assistant', eventData.assistant_text);
+            conversation.messages.push({
+              role: 'assistant',
+              text: eventData.assistant_text,
+              ts: new Date().toISOString(),
+              turn_id: tid
+            });
+            saveConversation(conversation);
+            console.log(`assistant text stored (${tid})`);
+            console.log(`history length (${conversation.messages.length})`);
+          }
+          debug.finishTurn(eventData, tid);
+          turnDoneReceived = true;
+
+          if (!playbackQueue.isPlaying && !playbackQueue.hasUnplayed() && playbackQueue.queue.length === 0) {
+            if (sharedWsClient.isConnected()) {
+              sharedWsClient.sendPlaybackDone(tid);
+            }
+            ui.setVoiceState('listening');
+            if (turnInFlight === turnId) {
+              releaseTurnLock('done');
+            }
+          }
+          break;
+
+        case 'error':
+          clearSlowTimer();
+          ui.clearPartialUserTranscript();
+          console.warn('Turn error event received:', eventData);
+
+          if (activeGeneratingTurnId === turnId) {
+            activeGeneratingTurnId = null;
+          }
+
+          if (turnInFlight === turnId) {
+            releaseTurnLock('error');
+          }
+
+          if (eventData?.code === 'empty_transcript') {
+            const hasOlderActiveTurn = (activeGeneratingTurnId !== null && activeGeneratingTurnId !== turnId);
+            const hasOlderSentences = playbackQueue.isPlaying || playbackQueue.hasUnplayed() || playbackQueue.queue.length > 0;
+
+            if (hasOlderActiveTurn || hasOlderSentences) {
+              console.log('False barge-in noise / empty_transcript detected; preserving older turn sentences.');
+              if (playbackQueue.isPlaying) {
+                playbackQueue.restore();
+              }
+              if (playbackQueue.hasUnplayed()) {
+                playbackQueue.resume();
+              }
+              if (lastFullAssistantText && conversation.messages.length > 0) {
+                for (let i = conversation.messages.length - 1; i >= 0; i--) {
+                  if (conversation.messages[i].role === 'assistant') {
+                    conversation.messages[i].text = lastFullAssistantText;
+                    break;
+                  }
+                }
+                saveConversation(conversation);
+              }
+            } else {
+              playbackQueue.playFixed('didnt_catch', config?.fixedPhrases);
+            }
+          } else if (eventData?.spoken_key) {
+            playbackQueue.playFixed(eventData.spoken_key, config?.fixedPhrases);
+          }
+          ui.setVoiceState('listening');
+          break;
+      }
+    };
+  }
+
   // Execute turn (Rule 1, Rule 4, Rule 5, Rule 7)
   async function executeTurn({ id = null, audioBlob = null, text = null }) {
     if (!audioBlob && !text) return;
@@ -443,204 +731,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     lastInterruptionStats = null;
 
     try {
-      activeTurnController = await sendTurn(turnOptions, (eventName, eventData, eventTurnId) => {
-        const tid = eventTurnId || eventData?.turn_id || turnId;
-        const tidSeq = turnSeqMap.get(tid) || 0;
-
-        console.log(`[Browser:SSE] ◀ ${eventName}:`, eventData);
-        const isSuperseded = tidSeq < turnSeqCounter;
-
-        switch (eventName) {
-          case 'transcript': {
-            if (isSuperseded) break;
-            const transcriptText = eventData?.text ? eventData.text.trim() : '';
-            if (transcriptText.length > 0) {
-              const thisSeq = turnSeqMap.get(tid) || 0;
-              if (thisSeq > latestValidTurnSeq) {
-                latestValidTurnSeq = thisSeq;
-                latestValidTurnId = tid;
-                // Only reset the queue on true barge-in interruption
-                if (lastInterruptionStats) {
-                  playbackQueue.resetTurn();
-                }
-              }
-            }
-            if (!text && transcriptText.length > 0) {
-              ui.addTranscriptMessage('user', eventData.text);
-              conversation.messages.push({ role: 'user', text: eventData.text, ts: new Date().toISOString() });
-              saveConversation(conversation);
-              console.log(`history length (${conversation.messages.length})`);
-            }
-            debug.recordTranscript(eventData?.text, tid);
-            break;
-          }
-
-          case 'status':
-            if (isSuperseded) break;
-            if (eventData?.phase === 'thinking') {
-              ui.setVoiceState('thinking');
-            }
-            break;
-
-          case 'tool':
-            debug.recordTool(eventData, tid);
-            break;
-
-          case 'products':
-            if (isSuperseded) break;
-            if (eventData) {
-              const items = Array.isArray(eventData.items) ? eventData.items : [];
-              ui.renderProductCards(items, eventData.kind || (items.length > 0 ? 'search' : 'clear'));
-            }
-            break;
-
-          case 'state':
-            if (eventData?.total_sentences !== undefined) {
-              turnTotalSentences.set(tid, eventData.total_sentences);
-            }
-            if (eventData?.state) {
-              conversation.state = eventData.state;
-              ui.updateCart(
-                eventData.cart_lines || [],
-                eventData.cart_total || 0,
-                eventData.state.budget,
-                eventData.state.budget !== null ? eventData.state.budget - (eventData.cart_total || 0) : null
-              );
-              ui.setPendingOrder(eventData.state.pending_order);
-
-              // Update storage and customer profile
-              updateProfileFromState(eventData.state);
-              saveConversation(conversation);
-            }
-
-            // Append assistant message to stored history exactly once per turn_id, show in chat, save to storage
-            if (eventData?.assistant_text && !recordedAssistantTurns.has(tid)) {
-              recordedAssistantTurns.add(tid);
-              if (eventData.assistant_text !== '[Interrupted before speaking]') {
-                ui.addTranscriptMessage('assistant', eventData.assistant_text);
-              }
-              conversation.messages.push({
-                role: 'assistant',
-                text: eventData.assistant_text,
-                ts: new Date().toISOString(),
-                turn_id: tid
-              });
-              saveConversation(conversation);
-              console.log(`assistant text stored (${tid})`);
-              console.log(`history length (${conversation.messages.length})`);
-            }
-
-            // Write session log entry from state event data (never missing)
-            debug.recordState(eventData, tid);
-
-            // Note: Lock is held until playback completes (or on done for silent turns)
-            // so queued turns do not cancel or talk over active dictation.
-            break;
-
-          case 'sentence': {
-            if (isSuperseded) {
-              console.log(`stale audio skipped (${tid})`);
-              break;
-            }
-            clearSlowTimer();
-            debug.recordSentence(eventData, tid);
-
-            const isNewerTranscript = latestValidTurnSeq > 0 && tidSeq < latestValidTurnSeq;
-            const isUserSpeaking = Boolean(audioController && (audioController.isRecording || audioController.isTapToTalk));
-
-            if (isNewerTranscript || isUserSpeaking) {
-              console.log(`stale audio skipped (${tid})`);
-              const totalS = turnTotalSentences.get(tid) || 1;
-              lastInterruptionStats = {
-                heard_sentences: 0,
-                total_sentences: totalS,
-                heard_text: ''
-              };
-            } else if (eventData?.audio_b64) {
-              playbackQueue.enqueue(eventData);
-            }
-            break;
-          }
-
-          case 'done':
-            if (isSuperseded) break;
-            clearSlowTimer();
-            if (activeGeneratingTurnId === turnId) {
-              activeGeneratingTurnId = null;
-            }
-            // Idempotent: sentence and done events must not add text again if already added on state
-            if (eventData?.assistant_text && !recordedAssistantTurns.has(tid)) {
-              recordedAssistantTurns.add(tid);
-              ui.addTranscriptMessage('assistant', eventData.assistant_text);
-              conversation.messages.push({
-                role: 'assistant',
-                text: eventData.assistant_text,
-                ts: new Date().toISOString(),
-                turn_id: tid
-              });
-              saveConversation(conversation);
-              console.log(`assistant text stored (${tid})`);
-              console.log(`history length (${conversation.messages.length})`);
-            }
-            debug.finishTurn(eventData, tid);
-            turnDoneReceived = true;
-
-            // If audio is not playing and queue is empty (e.g. silent turn or done), release lock now
-            if (!playbackQueue.isPlaying && !playbackQueue.hasUnplayed() && playbackQueue.queue.length === 0) {
-              if (sharedWsClient.isConnected()) {
-                sharedWsClient.sendPlaybackDone(tid);
-              }
-              ui.setVoiceState('listening');
-              if (turnInFlight === turnId) {
-                releaseTurnLock('done');
-              }
-            }
-            break;
-
-          case 'error':
-            clearSlowTimer();
-            console.warn('Turn error event received:', eventData);
-
-            if (activeGeneratingTurnId === turnId) {
-              activeGeneratingTurnId = null;
-            }
-
-            // Rule 1: Clear lock when an error event arrives
-            if (turnInFlight === turnId) {
-              releaseTurnLock('error');
-            }
-
-            if (eventData?.code === 'empty_transcript') {
-              const hasOlderActiveTurn = (activeGeneratingTurnId !== null && activeGeneratingTurnId !== turnId);
-              const hasOlderSentences = playbackQueue.isPlaying || playbackQueue.hasUnplayed() || playbackQueue.queue.length > 0;
-
-              if (hasOlderActiveTurn || hasOlderSentences) {
-                console.log('False barge-in noise / empty_transcript detected; preserving older turn sentences.');
-                if (playbackQueue.isPlaying) {
-                  playbackQueue.restore();
-                }
-                if (playbackQueue.hasUnplayed()) {
-                  playbackQueue.resume();
-                }
-                if (lastFullAssistantText && conversation.messages.length > 0) {
-                  for (let i = conversation.messages.length - 1; i >= 0; i--) {
-                    if (conversation.messages[i].role === 'assistant') {
-                      conversation.messages[i].text = lastFullAssistantText;
-                      break;
-                    }
-                  }
-                  saveConversation(conversation);
-                }
-              } else {
-                playbackQueue.playFixed('didnt_catch', config?.fixedPhrases);
-              }
-            } else if (eventData?.spoken_key) {
-              playbackQueue.playFixed(eventData.spoken_key, config?.fixedPhrases);
-            }
-            ui.setVoiceState('listening');
-            break;
-        }
-      });
+      activeTurnController = await sendTurn(turnOptions, createTurnEventHandler(turnId, text));
     } catch (err) {
       clearSlowTimer();
       console.error('Turn execution error:', err);

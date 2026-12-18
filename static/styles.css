@@ -289,6 +289,12 @@ body {
   border-bottom-right-radius: 2px;
 }
 
+.message-item.user.partial .message-bubble {
+  opacity: 0.72;
+  font-style: italic;
+  border: 1px dashed rgba(255, 255, 255, 0.55);
+}
+
 .message-item.assistant .message-bubble {
   background-color: var(--surface-alt);
   color: var(--text-main);
