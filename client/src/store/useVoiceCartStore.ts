@@ -8,11 +8,14 @@ import {
   type CartLine,
   type CatalogProduct,
   type ChatMessage,
+  type DrawerId,
   type EventLogEntry,
   type OrderSummary,
   type PublicUser,
   type ShoppingState,
   type StorageMode,
+  type ToastNotice,
+  type ToastTone,
   type TurnMetrics,
   type VoiceInputMode,
   type WsStatus
@@ -20,6 +23,29 @@ import {
 import { voiceController } from '../services/voiceController';
 
 const MAX_EVENT_LOG_ENTRIES = 50;
+const LOCAL_ORDERS_KEY = 'vsa.client.v1.orders';
+
+function loadLocalOrders(): OrderSummary[] {
+  try {
+    if (typeof localStorage === 'undefined') return [];
+    const raw = localStorage.getItem(LOCAL_ORDERS_KEY);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? (parsed as OrderSummary[]) : [];
+  } catch {
+    return [];
+  }
+}
+
+function saveLocalOrders(orders: OrderSummary[]): void {
+  try {
+    if (typeof localStorage !== 'undefined') {
+      localStorage.setItem(LOCAL_ORDERS_KEY, JSON.stringify(orders));
+    }
+  } catch {
+    // Ignore storage failures.
+  }
+}
 
 let eventSeq = 0;
 let toastTimer: ReturnType<typeof setTimeout> | null = null;
@@ -65,8 +91,10 @@ export interface VoiceCartStoreState {
   // Debug telemetry & lightweight UI overlays
   lastMetrics: TurnMetrics | null;
   eventLog: EventLogEntry[];
-  debugOpen: boolean;
-  toastNotice: string | null;
+  activeDrawer: DrawerId;
+  busyActionKeys: Record<string, boolean>;
+  localOrders: OrderSummary[];
+  toastNotice: ToastNotice | null;
 
   // Internal state updaters (called by voiceController)
   setServerOnline: (online: boolean) => void;
@@ -107,8 +135,19 @@ export interface VoiceCartStoreState {
     turnId?: string
   ) => void;
   clearEventLog: () => void;
-  toggleDebug: () => void;
-  showToast: (message: string) => void;
+  openDrawer: (drawer: Exclude<DrawerId, null>) => void;
+  closeDrawer: () => void;
+  setActionBusy: (key: string, busy: boolean) => void;
+  addLocalOrder: (order: OrderSummary) => void;
+  clearLocalOrders: () => void;
+  showToast: (
+    message: string,
+    options?: {
+      tone?: ToastTone;
+      action?: ToastNotice['action'];
+      durationMs?: number;
+    }
+  ) => void;
   clearToast: () => void;
 
   // Public UI actions delegating directly to voiceController
@@ -151,7 +190,9 @@ export const useVoiceCartStore = create<VoiceCartStoreState>((set) => ({
 
   lastMetrics: null,
   eventLog: [],
-  debugOpen: false,
+  activeDrawer: null,
+  busyActionKeys: {},
+  localOrders: loadLocalOrders(),
   toastNotice: null,
 
   setServerOnline: (serverOnline) => set({ serverOnline }),
@@ -235,16 +276,56 @@ export const useVoiceCartStore = create<VoiceCartStoreState>((set) => ({
     }),
 
   clearEventLog: () => set({ eventLog: [] }),
-  toggleDebug: () => set((state) => ({ debugOpen: !state.debugOpen })),
-  showToast: (message) => {
+  openDrawer: (drawer) => set({ activeDrawer: drawer }),
+  closeDrawer: () => set({ activeDrawer: null }),
+  setActionBusy: (key, busy) =>
+    set((state) => {
+      if (busy) {
+        if (state.busyActionKeys[key]) return state;
+        return { busyActionKeys: { ...state.busyActionKeys, [key]: true } };
+      }
+      if (!state.busyActionKeys[key]) return state;
+      const next = { ...state.busyActionKeys };
+      delete next[key];
+      return { busyActionKeys: next };
+    }),
+  addLocalOrder: (order) =>
+    set((state) => {
+      if (state.localOrders.some((o) => o.id === order.id)) return state;
+      const next = [order, ...state.localOrders].slice(0, 25);
+      saveLocalOrders(next);
+      return { localOrders: next };
+    }),
+  clearLocalOrders: () => {
+    try {
+      if (typeof localStorage !== 'undefined') {
+        localStorage.removeItem(LOCAL_ORDERS_KEY);
+      }
+    } catch {
+      // Ignore storage failures.
+    }
+    set({ localOrders: [] });
+  },
+  showToast: (message, options) => {
     if (toastTimer) {
       clearTimeout(toastTimer);
+      toastTimer = null;
     }
-    set({ toastNotice: message });
+    const notice: ToastNotice = {
+      message,
+      tone: options?.tone ?? 'default',
+      ...(options?.action ? { action: options.action } : {})
+    };
+    set({ toastNotice: notice });
+    // Keep actionable confirmation/override toasts open until clicked or dismissed.
+    if (options?.action && options.durationMs === undefined) {
+      return;
+    }
+    const durationMs = options?.durationMs ?? 3600;
     toastTimer = setTimeout(() => {
       toastTimer = null;
       set({ toastNotice: null });
-    }, 3200);
+    }, durationMs);
   },
   clearToast: () => {
     if (toastTimer) {

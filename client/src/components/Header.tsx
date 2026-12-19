@@ -95,10 +95,11 @@ const VoiceStatusPill = memo(function VoiceStatusPill() {
 });
 
 const SettingsMenu = memo(function SettingsMenu() {
-  const debugOpen = useVoiceCartStore((s) => s.debugOpen);
+  const debugOpen = useVoiceCartStore((s) => s.activeDrawer === 'debug');
+  const openDrawer = useVoiceCartStore((s) => s.openDrawer);
+  const closeDrawer = useVoiceCartStore((s) => s.closeDrawer);
   const resetSession = useVoiceCartStore((s) => s.resetSession);
   const clearAllData = useVoiceCartStore((s) => s.clearAllData);
-  const toggleDebug = useVoiceCartStore((s) => s.toggleDebug);
 
   const [open, setOpen] = useState(false);
   const [confirmClear, setConfirmClear] = useState(false);
@@ -170,7 +171,11 @@ const SettingsMenu = memo(function SettingsMenu() {
             role="menuitemcheckbox"
             aria-checked={debugOpen}
             onClick={() => {
-              toggleDebug();
+              if (debugOpen) {
+                closeDrawer();
+              } else {
+                openDrawer('debug');
+              }
               setOpen(false);
             }}
             className="flex w-full items-center justify-between gap-2 rounded-lg px-3 py-2 text-left text-sm font-medium text-ink transition-colors hover:bg-soft focus-visible:outline-2 focus-visible:outline-botanical"
@@ -231,7 +236,7 @@ const SettingsMenu = memo(function SettingsMenu() {
 });
 
 export const Header = memo(function Header() {
-  const showToast = useVoiceCartStore((s) => s.showToast);
+  const openDrawer = useVoiceCartStore((s) => s.openDrawer);
 
   return (
     <header className="shrink-0 border-b border-stone bg-surface px-3 py-2.5 sm:px-5">
@@ -256,7 +261,7 @@ export const Header = memo(function Header() {
           <button
             type="button"
             aria-label="Orders"
-            onClick={() => showToast('Order history drawer is coming in Phase 4.')}
+            onClick={() => openDrawer('orders')}
             className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-stone bg-surface px-2.5 text-sm font-medium text-ink transition-colors hover:bg-soft focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-botanical sm:px-3"
           >
             <Package className="h-4 w-4 shrink-0 text-ink-muted" aria-hidden="true" />
@@ -266,7 +271,7 @@ export const Header = memo(function Header() {
           <button
             type="button"
             aria-label="Preferences"
-            onClick={() => showToast('Preferences drawer is coming in Phase 4.')}
+            onClick={() => openDrawer('preferences')}
             className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-stone bg-surface px-2.5 text-sm font-medium text-ink transition-colors hover:bg-soft focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-botanical sm:px-3"
           >
             <SlidersHorizontal className="h-4 w-4 shrink-0 text-ink-muted" aria-hidden="true" />

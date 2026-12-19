@@ -20,6 +20,8 @@ import {
   type StateEventData,
   type TranscriptEventData,
   type TurnController,
+  type UiActionArgs,
+  type UiActionResultData,
   type VoiceInputMode,
   type VoiceSettings
 } from '../types/protocol';
@@ -458,6 +460,22 @@ export class VoiceController {
       useVoiceCartStore.getState().setLastError(err.message || err.code);
     });
 
+    this.wsClient.onUiActionState((stateData) => {
+      if (!stateData?.state) return;
+      const cartLines = Array.isArray(stateData.cart_lines) ? stateData.cart_lines : [];
+      const cartTotal = typeof stateData.cart_total === 'number' ? stateData.cart_total : 0;
+      this.conversation.state = stateData.state;
+      this.conversation.cartLines = cartLines;
+      this.conversation.cartTotal = cartTotal;
+      updateLocalProfileFromState(stateData.state);
+      this.persistIfStateless();
+      useVoiceCartStore.getState().applyServerState({
+        shoppingState: stateData.state,
+        cartLines,
+        cartTotal
+      });
+    });
+
     this.wsClient.onSessionSync((sess) => {
       if (sess.mode === 'postgres') {
         this.storageMode = 'postgres';
@@ -733,6 +751,145 @@ export class VoiceController {
     this.handleUtterance({ text });
   }
 
+  public async sendUiAction(
+    args: UiActionArgs,
+    options: { busyKey?: string; quietSuccess?: boolean } = {}
+  ): Promise<UiActionResultData | null> {
+    const store = useVoiceCartStore.getState();
+    if (!this.wsClient.isConnected()) {
+      store.showToast('Socket disconnected. Reconnect or use voice/text.', {
+        tone: 'warning'
+      });
+      return null;
+    }
+
+    const busyKey = options.busyKey;
+    if (busyKey) {
+      store.setActionBusy(busyKey, true);
+    }
+
+    try {
+      this.syncConversationFromStorageIfStateless();
+      const result = await this.wsClient.sendUiAction(args, {
+        sessionId: this.conversation.id,
+        ...(this.storageMode === 'stateless'
+          ? {
+              state: this.conversation.state,
+              messages: this.conversation.messages
+            }
+          : {})
+      });
+
+      if (result.state) {
+        const cartLines = Array.isArray(result.cart_lines)
+          ? result.cart_lines
+          : this.conversation.cartLines || [];
+        const cartTotal =
+          typeof result.cart_total === 'number'
+            ? result.cart_total
+            : this.conversation.cartTotal || 0;
+        this.conversation.state = result.state;
+        this.conversation.cartLines = cartLines;
+        this.conversation.cartTotal = cartTotal;
+        this.persistIfStateless();
+        store.applyServerState({
+          shoppingState: result.state,
+          cartLines,
+          cartTotal
+        });
+      }
+
+      if (result.ok) {
+        if (result.context_note) {
+          this.appendMessage({
+            role: 'user',
+            text: result.context_note,
+            turn_id: result.action_id,
+            ts: new Date().toISOString()
+          });
+        }
+
+        if (args.action === 'place_order' && result.order_event) {
+          const orderId =
+            result.order_event.order_id || result.order_event.id || generateId('ORD');
+          const orderTotal = Number(result.order_event.total ?? 0);
+          const items = Array.isArray(result.order_event.items)
+            ? result.order_event.items.map((it) => ({
+                product_id: it.product_id,
+                product_name: it.name,
+                quantity: it.qty,
+                unit_price_inr: it.unit_price
+              }))
+            : [];
+          store.addLocalOrder({
+            id: orderId,
+            total_inr: orderTotal,
+            status: 'placed',
+            created_at: new Date().toISOString(),
+            items
+          });
+          if (this.storageMode === 'postgres') {
+            void this.refreshOrders();
+          }
+          store.showToast(result.summary || 'Order placed!', { tone: 'success' });
+        } else if (!options.quietSuccess && result.summary) {
+          store.showToast(result.summary, {
+            tone: args.action === 'request_order_confirmation' ? 'default' : 'success'
+          });
+        }
+      } else {
+        if (result.error_code === 'OVER_BUDGET' && args.action === 'add_to_cart') {
+          store.showToast(result.message || 'Adding this item exceeds your budget.', {
+            tone: 'warning',
+            action: {
+              label: 'Override Budget',
+              onClick: () => {
+                store.clearToast();
+                void this.sendUiAction(
+                  { ...args, confirm_over_budget: true },
+                  { busyKey }
+                );
+              }
+            }
+          });
+        } else if (
+          result.error_code === 'CONFIRMATION_REQUIRED' &&
+          args.action === 'clear_cart'
+        ) {
+          store.showToast('Clear all items from your cart?', {
+            tone: 'warning',
+            action: {
+              label: 'Confirm Clear',
+              onClick: () => {
+                store.clearToast();
+                void this.sendUiAction(
+                  { action: 'clear_cart', confirm: true },
+                  { busyKey: 'cart:clear' }
+                );
+              }
+            }
+          });
+        } else {
+          store.showToast(result.message || `Action failed (${result.error_code || 'error'}).`, {
+            tone: 'error'
+          });
+        }
+      }
+
+      return result;
+    } catch (err) {
+      store.showToast(
+        err instanceof Error ? err.message : 'Unable to complete action.',
+        { tone: 'error' }
+      );
+      return null;
+    } finally {
+      if (busyKey) {
+        store.setActionBusy(busyKey, false);
+      }
+    }
+  }
+
   public async refreshOrders(): Promise<void> {
     try {
       const orders = await fetchOrders();
@@ -835,6 +992,7 @@ export class VoiceController {
 
     const store = useVoiceCartStore.getState();
     store.setOrders([]);
+    store.clearLocalOrders();
     store.clearEventLog();
     await this.resetSession({ silentToast: true });
     if (this.storageMode === 'stateless') {

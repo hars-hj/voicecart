@@ -10,8 +10,11 @@ import type {
   ServerEvent,
   SessionSyncData,
   ShoppingState,
+  StateEventData,
   TurnController,
   TurnEventCallback,
+  UiActionArgs,
+  UiActionResultData,
   VoiceSettings,
   WsStatus
 } from '../types/protocol';
@@ -93,6 +96,8 @@ function summarizeClientEvent(msg: ClientEvent): string {
       return msg.turn_id || '';
     case 'ping':
       return 'keepalive';
+    case 'ui_action':
+      return msg.action;
   }
 }
 
@@ -113,10 +118,19 @@ export class WSClient {
   private statusHandlers = new Set<(status: WsStatus) => void>();
   private sessionSyncHandlers = new Set<(data: SessionSyncData) => void>();
   private globalErrorHandlers = new Set<(data: ErrorEventData) => void>();
+  private uiActionStateHandlers = new Set<(data: StateEventData, actionId: string) => void>();
   private logHandler: ((direction: 'in' | 'out', type: string, summary: string, turnId?: string) => void) | null =
     null;
 
   private activeTurns = new Map<string, ActiveTurnEntry>();
+  private pendingUiActions = new Map<
+    string,
+    {
+      resolve: (res: UiActionResultData) => void;
+      reject: (err: Error) => void;
+      timer: ReturnType<typeof setTimeout>;
+    }
+  >();
 
   constructor(options: WSClientOptions = {}) {
     this.path = options.path || '/ws';
@@ -176,6 +190,15 @@ export class WSClient {
     };
   }
 
+  public onUiActionState(
+    handler: (data: StateEventData, actionId: string) => void
+  ): () => void {
+    this.uiActionStateHandlers.add(handler);
+    return () => {
+      this.uiActionStateHandlers.delete(handler);
+    };
+  }
+
   private setStatus(next: WsStatus): void {
     if (this.status === next) return;
     this.status = next;
@@ -232,10 +255,15 @@ export class WSClient {
         this.ws = null;
         this.setStatus('disconnected');
 
-        // Reject any in-flight turns so callers recover cleanly or fall back.
+        // Reject any in-flight turns & UI actions on unexpected disconnect.
         for (const [turnId, entry] of this.activeTurns.entries()) {
           this.activeTurns.delete(turnId);
           entry.settleReject(new Error('WebSocket disconnected during turn'));
+        }
+        for (const [actionId, pending] of this.pendingUiActions.entries()) {
+          clearTimeout(pending.timer);
+          this.pendingUiActions.delete(actionId);
+          pending.reject(new Error('WebSocket disconnected during UI action'));
         }
 
         if (this.shouldReconnect) {
@@ -375,8 +403,26 @@ export class WSClient {
         summary = `${msg.data.code}`;
       } else if (msg.type === 'tool') {
         summary = `${msg.data.name} (${msg.data.ok ? 'ok' : 'rej'})`;
+      } else if (msg.type === 'ui_action_result') {
+        summary = `${msg.data.action} (${msg.data.ok ? 'ok' : msg.data.error_code || 'rej'})`;
       }
       this.logHandler('in', msg.type, summary, msgTurnId);
+    }
+
+    const pendingUi = this.pendingUiActions.get(msgTurnId);
+    if (pendingUi) {
+      if (msg.type === 'state') {
+        for (const handler of this.uiActionStateHandlers) {
+          handler(msg.data, msgTurnId);
+        }
+        return;
+      }
+      if (msg.type === 'ui_action_result') {
+        clearTimeout(pendingUi.timer);
+        this.pendingUiActions.delete(msgTurnId);
+        pendingUi.resolve(msg.data);
+        return;
+      }
     }
 
     const entry = this.activeTurns.get(msgTurnId);
@@ -676,6 +722,54 @@ export class WSClient {
     } catch {
       // Ignore send failure.
     }
+  }
+
+  public sendUiAction(
+    args: UiActionArgs,
+    options: {
+      actionId?: string;
+      sessionId?: string | null;
+      state?: Partial<ShoppingState>;
+      messages?: ChatMessage[];
+      timeoutMs?: number;
+    } = {}
+  ): Promise<UiActionResultData> {
+    if (!this.isConnected()) {
+      return Promise.reject(new Error('WebSocket is not connected'));
+    }
+
+    const actionId =
+      options.actionId ||
+      (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
+        ? `ui_${crypto.randomUUID()}`
+        : `ui_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`);
+    const timeoutMs = options.timeoutMs ?? 15000;
+
+    return new Promise<UiActionResultData>((resolve, reject) => {
+      const timer = setTimeout(() => {
+        this.pendingUiActions.delete(actionId);
+        reject(new Error(`UI action '${args.action}' timed out`));
+      }, timeoutMs);
+
+      this.pendingUiActions.set(actionId, { resolve, reject, timer });
+
+      const frame: ClientEvent = {
+        type: 'ui_action',
+        action_id: actionId,
+        session_id: options.sessionId ?? this.sessionId,
+        ...(options.state ? { state: options.state } : {}),
+        ...(options.messages ? { messages: options.messages.slice(-20) } : {}),
+        ...args
+      };
+
+      try {
+        this.sendFrame(frame);
+      } catch (err) {
+        clearTimeout(timer);
+        this.pendingUiActions.delete(actionId);
+        reject(err instanceof Error ? err : new Error('Failed to send UI action'));
+      }
+    });
   }
 }
 

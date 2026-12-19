@@ -15,6 +15,107 @@ export type WsStatus = 'connecting' | 'connected' | 'disconnected';
 
 export type StorageMode = 'postgres' | 'stateless';
 
+export type DrawerId = 'orders' | 'preferences' | 'debug' | null;
+
+export type ToastTone = 'default' | 'success' | 'warning' | 'error';
+
+export interface ToastNotice {
+  message: string;
+  tone?: ToastTone;
+  action?: {
+    label: string;
+    onClick: () => void;
+  };
+}
+
+export type UiActionName =
+  | 'add_to_cart'
+  | 'update_quantity'
+  | 'remove_from_cart'
+  | 'clear_cart'
+  | 'set_budget'
+  | 'clear_budget'
+  | 'save_preference'
+  | 'remove_preference'
+  | 'save_instruction'
+  | 'clear_instructions'
+  | 'request_order_confirmation'
+  | 'place_order';
+
+export type UiActionArgs =
+  | {
+      action: 'add_to_cart';
+      product_id: string;
+      quantity?: number;
+      unit?: 'pack' | 'piece' | 'kg' | 'g' | 'l' | 'ml';
+      confirm_over_budget?: boolean;
+    }
+  | {
+      action: 'update_quantity';
+      product_id: string;
+      quantity: number;
+      unit?: 'pack' | 'piece' | 'kg' | 'g' | 'l' | 'ml';
+    }
+  | {
+      action: 'remove_from_cart';
+      product_id: string;
+    }
+  | {
+      action: 'clear_cart';
+      confirm?: boolean;
+    }
+  | {
+      action: 'set_budget';
+      amount_inr: number;
+    }
+  | {
+      action: 'clear_budget';
+    }
+  | {
+      action: 'save_preference';
+      key: 'diet' | 'brand_preference' | 'avoided_ingredients' | 'default_pack_size';
+      value: string | string[];
+    }
+  | {
+      action: 'remove_preference';
+      key: 'diet' | 'brand_preference' | 'avoided_ingredients' | 'default_pack_size';
+    }
+  | {
+      action: 'save_instruction';
+      text: string;
+    }
+  | {
+      action: 'clear_instructions';
+    }
+  | {
+      action: 'request_order_confirmation';
+    }
+  | {
+      action: 'place_order';
+      confirmation_id: string;
+    };
+
+export interface UiActionResultData {
+  ok: boolean;
+  action_id?: string;
+  action: UiActionName | string;
+  summary?: string;
+  context_note?: string;
+  order_event?: {
+    id?: string;
+    order_id?: string;
+    items?: CartLine[];
+    total?: number;
+  };
+  state?: ShoppingState;
+  cart_lines?: CartLine[];
+  cart_total?: number;
+  error_code?: string;
+  message?: string;
+  details?: Record<string, unknown>;
+  suggested_next_action?: string;
+}
+
 export type DietType = 'veg' | 'non_veg' | 'na';
 
 export interface CatalogProduct {
@@ -309,6 +410,7 @@ export type ServerEvent =
   | { type: 'sentence'; turn_id?: string; data: SentenceEventData }
   | { type: 'reply'; turn_id?: string; data: ReplyEventData }
   | { type: 'done'; turn_id?: string; data: DoneEventData }
+  | { type: 'ui_action_result'; turn_id?: string; data: UiActionResultData }
   | { type: 'error'; turn_id?: string; data: ErrorEventData };
 
 export type ServerEventName = ServerEvent['type'];
@@ -355,7 +457,14 @@ export type ClientEvent =
       settings?: Partial<VoiceSettings>;
     }
   | { type: 'turn_abort'; turn_id: string }
-  | { type: 'playback_done'; turn_id: string };
+  | { type: 'playback_done'; turn_id: string }
+  | ({
+      type: 'ui_action';
+      action_id: string;
+      session_id?: string | null;
+      state?: Partial<ShoppingState>;
+      messages?: ChatMessage[];
+    } & UiActionArgs);
 
 export interface TurnController {
   abort: () => boolean;

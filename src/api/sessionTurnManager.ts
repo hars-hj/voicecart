@@ -9,8 +9,11 @@ import {
 import { PostgresSessionStore, SessionRecord } from '../core/sessionStore';
 import { createInitialState, recomputeState } from '../core/state';
 import { Catalog, defaultCatalog } from '../tools/catalog';
+import { getCartLines, getCartTotal } from '../tools/guards';
+import { executeToolAsync } from '../tools/registry';
 import { ShoppingState } from '../types';
 import { RequestAbortedError } from '../util/abort';
+import { buildUiActionSummary, parseUiAction } from './uiAction';
 
 export type BargeInPhase =
   | 'IDLE'
@@ -39,6 +42,8 @@ export interface SessionTurnRuntime {
   hasMutatedInTurn: boolean;
   pendingTurn2: PendingTurn2 | null;
   lastCommittedSnapshot: CommittedSnapshot | null;
+  pendingOverBudgetTurn: number | null;
+  pendingClearCartTurn: number | null;
   execChain: Promise<void>;
 }
 
@@ -60,6 +65,8 @@ function createRuntime(): SessionTurnRuntime {
     hasMutatedInTurn: false,
     pendingTurn2: null,
     lastCommittedSnapshot: null,
+    pendingOverBudgetTurn: null,
+    pendingClearCartTurn: null,
     execChain: Promise.resolve()
   };
 }
@@ -100,7 +107,197 @@ export class SessionTurnManager {
       rt.activeAbortController.abort(new RequestAbortedError('Session closed'));
     }
     rt.pendingTurn2 = null;
+    rt.pendingOverBudgetTurn = null;
+    rt.pendingClearCartTurn = null;
     this.sessions.delete(sessionKey);
+  }
+
+  /**
+   * Executes a deterministic, non-LLM UI mutation inside the exact same per-session
+   * serialization lock as voice turns so taps never race with voice mutations.
+   */
+  public handleUiAction(
+    sessionKey: string,
+    rawMsg: any,
+    deps: SessionTurnDeps,
+    emit: TurnEventEmitter
+  ): Promise<void> {
+    const parsed = parseUiAction(rawMsg);
+    if (!parsed.ok) {
+      emit('ui_action_result', parsed.actionId, {
+        ok: false,
+        action_id: parsed.actionId,
+        action: parsed.action,
+        error_code: 'INVALID_PARAMETER',
+        message: parsed.message
+      });
+      return Promise.resolve();
+    }
+
+    const { actionId, action, toolArgs, state: clientState, messages: clientMessages } = parsed.value;
+    const rt = this.getRuntime(sessionKey);
+    const catalog = deps.catalog || defaultCatalog;
+    const sessionStore = deps.sessionStore || null;
+    const sessionRecord = deps.sessionRecord || null;
+
+    const executeAgainstState = async (
+      state: ShoppingState,
+      baseMessages: Array<{ role: 'user' | 'assistant'; text: string }>,
+      sessionId: string | undefined,
+      userId: string | null | undefined,
+      persist: (params: {
+        state: ShoppingState;
+        contextNote?: string;
+        nextMessages: Array<{ role: 'user' | 'assistant'; text: string }>;
+      }) => Promise<void>
+    ) => {
+      state.turn_index += 1;
+
+      const result = await executeToolAsync(state, action, toolArgs, catalog, {
+        sessionId,
+        userId: userId ?? null,
+        turnId: actionId,
+        userText: `[UI action: ${action}]`
+      });
+
+      // Track transient later-turn guard indices in runtime memory (supports postgres mode without DB migration).
+      rt.pendingOverBudgetTurn =
+        typeof state.pending_over_budget_turn === 'number'
+          ? state.pending_over_budget_turn
+          : null;
+      rt.pendingClearCartTurn =
+        typeof state.pending_clear_cart_turn === 'number'
+          ? state.pending_clear_cart_turn
+          : null;
+
+      const cartLines = getCartLines(state.cart, catalog);
+      const cartTotal = getCartTotal(state.cart, catalog);
+      const orderEvent = result.data?.order_event ?? result.order_event;
+
+      if (result.status === 'OK') {
+        const { summary, contextNote } = buildUiActionSummary(
+          action,
+          toolArgs,
+          result,
+          catalog,
+          cartTotal
+        );
+        const nextMessages = [...cloneMessages(baseMessages), { role: 'user' as const, text: contextNote }];
+        await persist({ state, contextNote, nextMessages });
+
+        emit('state', actionId, {
+          turn_id: actionId,
+          state,
+          cart_lines: cartLines,
+          cart_total: cartTotal,
+          ...(orderEvent ? { order_event: orderEvent } : {})
+        });
+        emit('ui_action_result', actionId, {
+          ok: true,
+          action_id: actionId,
+          action,
+          summary,
+          context_note: contextNote,
+          ...(orderEvent ? { order_event: orderEvent } : {}),
+          state,
+          cart_lines: cartLines,
+          cart_total: cartTotal
+        });
+        return;
+      }
+
+      // Persist updated turn_index / guard_hits / invalidated pending_order without mutating cart.
+      await persist({ state, nextMessages: cloneMessages(baseMessages) });
+
+      emit('state', actionId, {
+        turn_id: actionId,
+        state,
+        cart_lines: cartLines,
+        cart_total: cartTotal
+      });
+      emit('ui_action_result', actionId, {
+        ok: false,
+        action_id: actionId,
+        action,
+        error_code: result.error_code || 'REJECTED',
+        message: result.message || 'Action rejected.',
+        details: result.details,
+        suggested_next_action: result.suggested_next_action
+      });
+    };
+
+    const runTask = async () => {
+      try {
+        if (sessionStore && sessionRecord) {
+          await sessionStore.withSessionLock(sessionRecord.sessionId, async () => {
+            const freshSession = await sessionStore.loadSession(sessionRecord.sessionId);
+            const state = recomputeState(freshSession.state, catalog);
+            if (rt.pendingOverBudgetTurn !== null) {
+              state.pending_over_budget_turn = rt.pendingOverBudgetTurn;
+            }
+            if (rt.pendingClearCartTurn !== null) {
+              state.pending_clear_cart_turn = rt.pendingClearCartTurn;
+            }
+
+            await executeAgainstState(
+              state,
+              freshSession.messages,
+              freshSession.sessionId,
+              freshSession.userId,
+              async ({ state: nextState, contextNote }) => {
+                await sessionStore.saveTurnOutcome({
+                  sessionId: freshSession.sessionId,
+                  state: nextState,
+                  userText: contextNote,
+                  assistantText: '',
+                  turnId: actionId
+                });
+              }
+            );
+          });
+          return;
+        }
+
+        // Stateless mode: prefer server runtime snapshot when it is newer than client payload.
+        const clientTurnIndex =
+          typeof clientState?.turn_index === 'number' ? clientState.turn_index : -1;
+        const snapTurnIndex = rt.lastCommittedSnapshot?.state.turn_index ?? -1;
+        const useSnapshot = Boolean(
+          rt.lastCommittedSnapshot && (!clientState || snapTurnIndex > clientTurnIndex)
+        );
+        const state = useSnapshot
+          ? recomputeState(rt.lastCommittedSnapshot!.state, catalog)
+          : recomputeState(clientState, catalog);
+        const baseMessages = useSnapshot
+          ? cloneMessages(rt.lastCommittedSnapshot!.messages)
+          : cloneMessages(clientMessages);
+
+        await executeAgainstState(
+          state,
+          baseMessages,
+          undefined,
+          null,
+          async ({ state: nextState, nextMessages }) => {
+            rt.lastCommittedSnapshot = {
+              state: recomputeState(nextState, catalog),
+              messages: nextMessages
+            };
+          }
+        );
+      } catch (err: any) {
+        emit('ui_action_result', actionId, {
+          ok: false,
+          action_id: actionId,
+          action,
+          error_code: 'SERVER_ERROR',
+          message: err?.message || 'Failed to execute UI action.'
+        });
+      }
+    };
+
+    const nextChain = rt.execChain.then(runTask, runTask);
+    rt.execChain = nextChain;
+    return nextChain;
   }
 
   public handlePlaybackDone(sessionKey: string, turnId: string): void {
@@ -325,6 +522,12 @@ export class SessionTurnManager {
             }
 
             const freshSession = await sessionStore.loadSession(sessionRecord.sessionId);
+            if (rt.pendingOverBudgetTurn !== null) {
+              freshSession.state.pending_over_budget_turn = rt.pendingOverBudgetTurn;
+            }
+            if (rt.pendingClearCartTurn !== null) {
+              freshSession.state.pending_clear_cart_turn = rt.pendingClearCartTurn;
+            }
             const result = await processTurn(
               payload,
               {
@@ -373,6 +576,14 @@ export class SessionTurnManager {
               }
             );
 
+            rt.pendingOverBudgetTurn =
+              typeof result.state.pending_over_budget_turn === 'number'
+                ? result.state.pending_over_budget_turn
+                : null;
+            rt.pendingClearCartTurn =
+              typeof result.state.pending_clear_cart_turn === 'number'
+                ? result.state.pending_clear_cart_turn
+                : null;
             this.handlePostTurnTransition(sessionKey, rt, payload, result, deps, catalog);
           });
         } else {

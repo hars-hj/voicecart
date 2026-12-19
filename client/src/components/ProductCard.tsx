@@ -10,6 +10,7 @@ import {
   Wheat
 } from 'lucide-react';
 import { cartActions } from '../services/cartActions';
+import { useVoiceCartStore } from '../store/useVoiceCartStore';
 import type { DietType, DisplayProduct } from '../types/protocol';
 import { formatCategoryLabel, formatInr } from '../utils/productDisplay';
 
@@ -68,6 +69,7 @@ export const ProductCard = memo(function ProductCard({
   product: DisplayProduct;
 }) {
   const [failedSrc, setFailedSrc] = useState<string | null>(null);
+  const isBusy = useVoiceCartStore((s) => Boolean(s.busyActionKeys[`add:${product.product_id}`]));
   const showImage = Boolean(product.image_url && failedSrc !== product.image_url);
 
   return (
@@ -167,17 +169,18 @@ export const ProductCard = memo(function ProductCard({
 
           <button
             type="button"
-            disabled={!product.in_stock}
+            disabled={!product.in_stock || isBusy}
             onClick={() =>
-              cartActions.addProduct({
+              void cartActions.addProduct({
                 product_id: product.product_id,
-                name: product.name
+                name: product.name,
+                fractional: product.fractional
               })
             }
             className="inline-flex shrink-0 items-center gap-1 rounded-lg bg-botanical px-2.5 py-1.5 text-xs font-semibold text-white transition-colors hover:bg-botanical-hover disabled:cursor-not-allowed disabled:bg-stone disabled:text-ink-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-botanical"
           >
             <Plus className="h-3.5 w-3.5" aria-hidden="true" />
-            Add
+            {isBusy ? 'Adding...' : 'Add'}
           </button>
         </div>
       </div>

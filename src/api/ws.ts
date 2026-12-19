@@ -249,6 +249,20 @@ export function attachWebSocketServer(
         return;
       }
 
+      if (msg.type === 'ui_action') {
+        void turnManager.handleUiAction(
+          sessionKey,
+          msg,
+          {
+            catalog,
+            sessionStore,
+            sessionRecord: activeSession
+          },
+          emitTurnEvent
+        );
+        return;
+      }
+
       if (msg.type === 'audio_start') {
         const turnId = String(msg.turn_id || `turn_${Date.now()}`);
         activeAudioStream = {

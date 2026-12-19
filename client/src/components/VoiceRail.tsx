@@ -91,6 +91,13 @@ const EmptyPromptState = memo(function EmptyPromptState() {
   );
 });
 
+function parseUiContextNote(text: string): string | null {
+  const match = text.match(/^\[User [^\]]+ via UI:\s*(.+)\]$/);
+  if (!match) return null;
+  const note = match[1].trim();
+  return note ? note.charAt(0).toUpperCase() + note.slice(1) : null;
+}
+
 const TranscriptFeed = memo(function TranscriptFeed() {
   const messages = useVoiceCartStore((s) => s.messages);
   const partialTranscript = useVoiceCartStore((s) => s.partialTranscript);
@@ -117,6 +124,20 @@ const TranscriptFeed = memo(function TranscriptFeed() {
       ) : (
         <div className="space-y-3">
           {messages.map((msg, idx) => {
+            const uiNote = msg.role === 'user' ? parseUiContextNote(msg.text) : null;
+            if (uiNote) {
+              return (
+                <div
+                  key={msg.turn_id ? `${msg.turn_id}-ui-${idx}` : `ui-${idx}`}
+                  className="flex justify-center px-2"
+                >
+                  <span className="rounded-full border border-stone bg-soft px-3 py-1 text-center text-[11px] font-medium text-ink-muted">
+                    {uiNote}
+                  </span>
+                </div>
+              );
+            }
+
             const isUser = msg.role === 'user';
             const timeLabel = formatTimestamp(msg.ts);
             return (

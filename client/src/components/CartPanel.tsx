@@ -1,11 +1,14 @@
-import { memo, useState } from 'react';
+import { memo, useState, type FormEvent } from 'react';
 import {
   AlertTriangle,
+  Check,
   Minus,
+  Pencil,
   Plus,
   ShieldCheck,
   ShoppingBag,
-  Trash2
+  Trash2,
+  X
 } from 'lucide-react';
 import { cartActions } from '../services/cartActions';
 import { useVoiceCartStore } from '../store/useVoiceCartStore';
@@ -16,25 +19,28 @@ import { CategoryFallbackIcon } from './ProductCard';
 const BudgetProgressBar = memo(function BudgetProgressBar() {
   const budget = useVoiceCartStore((s) => s.shoppingState.budget);
   const cartTotal = useVoiceCartStore((s) => s.cartTotal);
+  const isBusy = useVoiceCartStore((s) => Boolean(s.busyActionKeys.budget));
 
-  if (budget === null) {
-    return (
-      <div className="shrink-0 border-b border-stone bg-alabaster px-4 py-2.5">
-        <div className="flex items-center justify-between text-xs">
-          <span className="tabular-nums font-medium text-ink">
-            Spent: {formatInr(cartTotal)}
-          </span>
-          <span className="text-ink-muted">Budget: Uncapped</span>
-        </div>
-        <div className="mt-1.5 h-1.5 w-full overflow-hidden rounded-full bg-stone" />
-      </div>
-    );
-  }
+  const [editing, setEditing] = useState(false);
+  const [draft, setDraft] = useState('');
 
-  const ratio = budget > 0 ? cartTotal / budget : 0;
-  const pct = Math.min(100, Math.max(0, ratio * 100));
-  const isOver = cartTotal > budget;
-  const isNearLimit = !isOver && ratio >= 0.85;
+  const openEdit = () => {
+    setDraft(budget !== null ? String(budget) : '');
+    setEditing(true);
+  };
+
+  const handleSave = (event: FormEvent) => {
+    event.preventDefault();
+    const parsed = parseFloat(draft.trim());
+    if (!Number.isFinite(parsed) || parsed <= 0) return;
+    setEditing(false);
+    void cartActions.setBudget(parsed);
+  };
+
+  const ratio = budget !== null && budget > 0 ? cartTotal / budget : 0;
+  const pct = budget !== null ? Math.min(100, Math.max(0, ratio * 100)) : 0;
+  const isOver = budget !== null && cartTotal > budget;
+  const isNearLimit = budget !== null && !isOver && ratio >= 0.85;
 
   const barColor = isOver
     ? 'bg-danger'
@@ -54,32 +60,90 @@ const BudgetProgressBar = memo(function BudgetProgressBar() {
         <span className="tabular-nums font-semibold text-ink">
           Spent: {formatInr(cartTotal)}
         </span>
-        <span className={`tabular-nums font-medium ${statusTone}`}>
-          Budget: {formatInr(budget)}
-        </span>
+
+        {editing ? (
+          <form onSubmit={handleSave} className="flex items-center gap-1">
+            <input
+              id="cart-budget-input"
+              name="budget"
+              type="number"
+              min="1"
+              step="1"
+              autoFocus
+              value={draft}
+              onChange={(e) => setDraft(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === 'Escape') {
+                  e.preventDefault();
+                  setEditing(false);
+                }
+              }}
+              placeholder="₹ limit"
+              aria-label="Budget amount in rupees"
+              className="tabular-nums w-20 rounded border border-stone bg-surface px-1.5 py-0.5 text-xs text-ink focus:border-botanical focus:outline-none"
+            />
+            <button
+              type="submit"
+              disabled={isBusy}
+              aria-label="Save budget"
+              className="inline-flex h-6 w-6 items-center justify-center rounded bg-botanical text-white hover:bg-botanical-hover disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-botanical"
+            >
+              <Check className="h-3 w-3" aria-hidden="true" />
+            </button>
+            <button
+              type="button"
+              onClick={() => setEditing(false)}
+              aria-label="Cancel budget edit"
+              className="inline-flex h-6 w-6 items-center justify-center rounded border border-stone bg-surface text-ink-muted hover:text-ink focus-visible:outline-2 focus-visible:outline-botanical"
+            >
+              <X className="h-3 w-3" aria-hidden="true" />
+            </button>
+          </form>
+        ) : (
+          <div className="flex items-center gap-1.5">
+            <span className={`tabular-nums font-medium ${statusTone}`}>
+              Budget: {budget !== null ? formatInr(budget) : 'Uncapped'}
+            </span>
+            <button
+              type="button"
+              disabled={isBusy}
+              onClick={openEdit}
+              aria-label={budget !== null ? 'Edit budget' : 'Set budget'}
+              title={budget !== null ? 'Edit budget' : 'Set budget'}
+              className="inline-flex h-5 w-5 items-center justify-center rounded text-ink-muted transition-colors hover:bg-soft hover:text-ink disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-botanical"
+            >
+              <Pencil className="h-3 w-3" aria-hidden="true" />
+            </button>
+          </div>
+        )}
       </div>
-      <div
-        role="progressbar"
-        aria-label="Budget usage"
-        aria-valuemin={0}
-        aria-valuemax={budget}
-        aria-valuenow={Math.round(cartTotal * 100) / 100}
-        className="mt-1.5 h-2 w-full overflow-hidden rounded-full bg-stone"
-      >
-        <div
-          className={`h-full rounded-full transition-[width,background-color] duration-300 ${barColor}`}
-          style={{ width: `${pct}%` }}
-        />
-      </div>
-      {isOver ? (
-        <p className="mt-1 text-[11px] font-medium text-danger">
-          Over budget limit
-        </p>
-      ) : isNearLimit ? (
-        <p className="mt-1 text-[11px] font-medium text-[#92400e]">
-          Approaching budget limit
-        </p>
-      ) : null}
+
+      {budget !== null ? (
+        <>
+          <div
+            role="progressbar"
+            aria-label="Budget usage"
+            aria-valuemin={0}
+            aria-valuemax={budget}
+            aria-valuenow={Math.min(budget, Math.round(cartTotal * 100) / 100)}
+            className="mt-1.5 h-2 w-full overflow-hidden rounded-full bg-stone"
+          >
+            <div
+              className={`h-full rounded-full transition-[width,background-color] duration-300 ${barColor}`}
+              style={{ width: `${pct}%` }}
+            />
+          </div>
+          {isOver ? (
+            <p className="mt-1 text-[11px] font-medium text-danger">Over budget limit</p>
+          ) : isNearLimit ? (
+            <p className="mt-1 text-[11px] font-medium text-[#92400e]">
+              Approaching budget limit
+            </p>
+          ) : null}
+        </>
+      ) : (
+        <div className="mt-1.5 h-1.5 w-full overflow-hidden rounded-full bg-stone" />
+      )}
     </div>
   );
 });
@@ -92,6 +156,7 @@ const CartLineRow = memo(function CartLineRow({
   meta?: CatalogProduct;
 }) {
   const [failedSrc, setFailedSrc] = useState<string | null>(null);
+  const isBusy = useVoiceCartStore((s) => Boolean(s.busyActionKeys[`line:${line.product_id}`]));
   const imageUrl = meta?.image_url?.trim() || null;
   const showImage = Boolean(imageUrl && failedSrc !== imageUrl);
   const displayName =
@@ -104,21 +169,38 @@ const CartLineRow = memo(function CartLineRow({
   const handleDecrement = () => {
     const nextQty = Math.round((line.qty - step) * 100) / 100;
     if (nextQty <= 0) {
-      cartActions.removeItem({ product_id: line.product_id, name: displayName });
+      void cartActions.removeItem({
+        product_id: line.product_id,
+        name: displayName,
+        fractional: isFractional
+      });
     } else {
-      cartActions.updateQuantity({ product_id: line.product_id, name: displayName }, nextQty);
+      void cartActions.updateQuantity(
+        {
+          product_id: line.product_id,
+          name: displayName,
+          fractional: isFractional
+        },
+        nextQty
+      );
     }
   };
 
   const handleIncrement = () => {
     const nextQty = Math.round((line.qty + step) * 100) / 100;
-    cartActions.updateQuantity({ product_id: line.product_id, name: displayName }, nextQty);
+    void cartActions.updateQuantity(
+      {
+        product_id: line.product_id,
+        name: displayName,
+        fractional: isFractional
+      },
+      nextQty
+    );
   };
 
   return (
-    <li className="py-3">
+    <li className={`py-3 ${isBusy ? 'opacity-65' : ''}`}>
       <div className="flex items-start gap-2.5">
-        {/* Thumbnail / fallback */}
         <div className="flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-stone/80 bg-[#f3f4f6]">
           {showImage ? (
             <img
@@ -137,7 +219,6 @@ const CartLineRow = memo(function CartLineRow({
           )}
         </div>
 
-        {/* Details & controls */}
         <div className="min-w-0 flex-1">
           <div className="flex items-start justify-between gap-2">
             <p className="min-w-0 truncate text-sm font-medium leading-snug text-ink">
@@ -160,9 +241,10 @@ const CartLineRow = memo(function CartLineRow({
             >
               <button
                 type="button"
+                disabled={isBusy}
                 aria-label={`Decrease ${displayName}`}
                 onClick={handleDecrement}
-                className="inline-flex h-7 w-7 items-center justify-center rounded-l-lg text-ink-muted transition-colors hover:bg-soft hover:text-ink focus-visible:outline-2 focus-visible:outline-botanical"
+                className="inline-flex h-7 w-7 items-center justify-center rounded-l-lg text-ink-muted transition-colors hover:bg-soft hover:text-ink disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-botanical"
               >
                 <Minus className="h-3 w-3" aria-hidden="true" />
               </button>
@@ -171,9 +253,10 @@ const CartLineRow = memo(function CartLineRow({
               </span>
               <button
                 type="button"
+                disabled={isBusy}
                 aria-label={`Increase ${displayName}`}
                 onClick={handleIncrement}
-                className="inline-flex h-7 w-7 items-center justify-center rounded-r-lg text-ink-muted transition-colors hover:bg-soft hover:text-ink focus-visible:outline-2 focus-visible:outline-botanical"
+                className="inline-flex h-7 w-7 items-center justify-center rounded-r-lg text-ink-muted transition-colors hover:bg-soft hover:text-ink disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-botanical"
               >
                 <Plus className="h-3 w-3" aria-hidden="true" />
               </button>
@@ -181,11 +264,16 @@ const CartLineRow = memo(function CartLineRow({
 
             <button
               type="button"
+              disabled={isBusy}
               aria-label={`Remove ${displayName}`}
               onClick={() =>
-                cartActions.removeItem({ product_id: line.product_id, name: displayName })
+                void cartActions.removeItem({
+                  product_id: line.product_id,
+                  name: displayName,
+                  fractional: isFractional
+                })
               }
-              className="inline-flex h-7 w-7 items-center justify-center rounded-lg text-ink-muted transition-colors hover:bg-danger-soft hover:text-danger focus-visible:outline-2 focus-visible:outline-danger"
+              className="inline-flex h-7 w-7 items-center justify-center rounded-lg text-ink-muted transition-colors hover:bg-danger-soft hover:text-danger disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-danger"
             >
               <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
             </button>
@@ -267,6 +355,8 @@ export const CartPanel = memo(function CartPanel() {
   const cartTotal = useVoiceCartStore((s) => s.cartTotal);
   const pendingOrder = useVoiceCartStore((s) => s.shoppingState.pending_order);
   const catalogById = useVoiceCartStore((s) => s.catalogById);
+  const isClearing = useVoiceCartStore((s) => Boolean(s.busyActionKeys['cart:clear']));
+  const isCheckoutBusy = useVoiceCartStore((s) => Boolean(s.busyActionKeys.checkout));
 
   const itemCount = cartLines.reduce((sum, line) => sum + line.qty, 0);
   const displayCount = formatQuantity(itemCount);
@@ -277,7 +367,6 @@ export const CartPanel = memo(function CartPanel() {
       aria-label="Shopping cart and budget panel"
       className="flex h-full min-h-0 flex-col bg-surface lg:border-l lg:border-stone"
     >
-      {/* Header aligned flush with Conversation and Market shelf */}
       <div className="flex shrink-0 items-center justify-between gap-2 border-b border-stone px-4 py-3">
         <h2 className="tabular-nums truncate text-sm font-semibold text-ink">
           Shopping Cart ({displayCount} {itemCount === 1 ? 'item' : 'items'})
@@ -285,18 +374,17 @@ export const CartPanel = memo(function CartPanel() {
         {hasItems ? (
           <button
             type="button"
-            onClick={() => cartActions.clearCart()}
-            className="shrink-0 text-xs font-medium text-ink-muted transition-colors hover:text-danger focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-danger"
+            disabled={isClearing}
+            onClick={() => void cartActions.clearCart()}
+            className="shrink-0 text-xs font-medium text-ink-muted transition-colors hover:text-danger disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-danger"
           >
-            Clear
+            {isClearing ? 'Clearing...' : 'Clear'}
           </button>
         ) : null}
       </div>
 
-      {/* Live Budget Progress Bar */}
       <BudgetProgressBar />
 
-      {/* Scrollable itemized cart lines */}
       <div className="vc-scroll flex-1 min-h-0 overflow-y-auto px-4">
         {!hasItems ? (
           <div className="flex h-full min-h-[220px] flex-col items-center justify-center py-8 text-center">
@@ -305,7 +393,7 @@ export const CartPanel = memo(function CartPanel() {
             </div>
             <p className="text-sm font-semibold text-ink">Your cart is empty</p>
             <p className="mt-1 max-w-[26ch] text-xs leading-relaxed text-ink-muted">
-              Say “Add 2 kg onions and 1 L milk” to fill your basket.
+              Tap + Add on a product or say “Add 2 kg onions and 1 L milk”.
             </p>
           </div>
         ) : (
@@ -321,10 +409,8 @@ export const CartPanel = memo(function CartPanel() {
         )}
       </div>
 
-      {/* Pending Order Confirmation Card */}
       {pendingOrder ? <PendingOrderCard pendingOrder={pendingOrder} /> : null}
 
-      {/* Sticky footer */}
       <div className="shrink-0 space-y-2.5 border-t border-stone bg-alabaster px-4 py-3.5">
         <div className="space-y-1 text-xs">
           <div className="flex items-center justify-between text-ink-muted">
@@ -343,11 +429,11 @@ export const CartPanel = memo(function CartPanel() {
 
         <button
           type="button"
-          disabled={!hasItems}
+          disabled={!hasItems || isCheckoutBusy}
           onClick={() =>
             pendingOrder
-              ? cartActions.confirmOrder()
-              : cartActions.proceedToCheckout()
+              ? void cartActions.confirmOrder(pendingOrder.confirmation_id)
+              : void cartActions.proceedToCheckout()
           }
           className={`tabular-nums inline-flex w-full items-center justify-center rounded-xl px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition-colors disabled:cursor-not-allowed disabled:bg-stone disabled:text-ink-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-botanical ${
             pendingOrder
@@ -355,9 +441,11 @@ export const CartPanel = memo(function CartPanel() {
               : 'bg-botanical hover:bg-botanical-hover'
           }`}
         >
-          {pendingOrder
-            ? 'Confirm & Place Order'
-            : `Proceed to Checkout · ${formatInr(cartTotal)}`}
+          {isCheckoutBusy
+            ? 'Working...'
+            : pendingOrder
+              ? 'Confirm & Place Order'
+              : `Proceed to Checkout · ${formatInr(cartTotal)}`}
         </button>
 
         <p className="text-center text-[11px] text-ink-muted">
