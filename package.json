@@ -14,7 +14,9 @@
     "test": "vitest run",
     "db:migrate": "tsx src/db/migrate.ts",
     "db:seed": "tsx scripts/seedCatalog.ts",
-    "llm:eval": "tsx scripts/llmEval.ts"
+    "llm:eval": "tsx scripts/llmEval.ts",
+    "dev:client": "npm --prefix client run dev",
+    "build:client": "npm --prefix client run build"
   },
   "dependencies": {
     "@huggingface/transformers": "^4.3.2",

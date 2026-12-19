@@ -3,7 +3,7 @@ PRODUCTION_FEATURES.md
 PROBLEMS_FACED.md
 docs
 # Local
-
+.agents/
 graphify-out/*
 
  ONNX / Hugging Face model cache & test outputs
