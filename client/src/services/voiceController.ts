@@ -232,6 +232,7 @@ export class VoiceController {
 
   private slowTimer: ReturnType<typeof setTimeout> | null = null;
   private safetyTimer: ReturnType<typeof setTimeout> | null = null;
+  private interruptedTimer: ReturnType<typeof setTimeout> | null = null;
 
   constructor() {
     this.deviceId = getOrCreateDeviceId();
@@ -301,7 +302,7 @@ export class VoiceController {
             this.turnDoneReceived = false;
             this.turnInFlight = null;
           }
-          store.setAgentPhase('interrupted');
+          this.flashInterrupted();
           store.pushEventLog(
             'sys',
             'barge_in',
@@ -729,9 +730,10 @@ export class VoiceController {
     this.playbackQueue.resume();
   }
 
-  public async resetSession(): Promise<void> {
+  public async resetSession(options: { silentToast?: boolean } = {}): Promise<void> {
     this.clearSlowTimer();
     this.clearSafetyTimer();
+    this.clearInterruptedTimer();
     if (this.activeTurnController) {
       try {
         this.activeTurnController.abort();
@@ -801,6 +803,46 @@ export class VoiceController {
 
     store.setAgentPhase(store.isStarted ? 'listening' : 'idle');
     store.pushEventLog('sys', 'session_reset', 'fresh state');
+    if (!options.silentToast) {
+      store.showToast('New conversation started.');
+    }
+  }
+
+  public async clearAllData(): Promise<void> {
+    safeStorageRemove(STORAGE_KEYS.CONVERSATION);
+    safeStorageRemove(STORAGE_KEYS.PROFILE);
+    safeStorageRemove(STORAGE_KEYS.DEVICE_ID);
+    this.deviceId = getOrCreateDeviceId();
+
+    const store = useVoiceCartStore.getState();
+    store.setOrders([]);
+    store.clearEventLog();
+    await this.resetSession({ silentToast: true });
+    if (this.storageMode === 'stateless') {
+      this.wsClient.setSessionId(this.deviceId);
+    }
+    store.pushEventLog('sys', 'data_cleared', 'local storage and session cleared');
+    store.showToast('Session and local data cleared.');
+  }
+
+  private flashInterrupted(): void {
+    this.clearInterruptedTimer();
+    const store = useVoiceCartStore.getState();
+    store.setAgentPhase('interrupted');
+    this.interruptedTimer = setTimeout(() => {
+      this.interruptedTimer = null;
+      const current = useVoiceCartStore.getState();
+      if (current.agentPhase === 'interrupted') {
+        current.setAgentPhase(current.isStarted ? 'listening' : 'idle');
+      }
+    }, 900);
+  }
+
+  private clearInterruptedTimer(): void {
+    if (this.interruptedTimer) {
+      clearTimeout(this.interruptedTimer);
+      this.interruptedTimer = null;
+    }
   }
 
   private handleUtterance({

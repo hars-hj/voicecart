@@ -21,6 +21,7 @@ import { voiceController } from '../services/voiceController';
 const MAX_EVENT_LOG_ENTRIES = 50;
 
 let eventSeq = 0;
+let toastTimer: ReturnType<typeof setTimeout> | null = null;
 
 function formatClock(date = new Date()): string {
   return date.toLocaleTimeString('en-IN', {
@@ -57,9 +58,11 @@ export interface VoiceCartStoreState {
   messages: ChatMessage[];
   orders: OrderSummary[];
 
-  // Debug telemetry
+  // Debug telemetry & lightweight UI overlays
   lastMetrics: TurnMetrics | null;
   eventLog: EventLogEntry[];
+  debugOpen: boolean;
+  toastNotice: string | null;
 
   // Internal state updaters (called by voiceController)
   setServerOnline: (online: boolean) => void;
@@ -99,6 +102,9 @@ export interface VoiceCartStoreState {
     turnId?: string
   ) => void;
   clearEventLog: () => void;
+  toggleDebug: () => void;
+  showToast: (message: string) => void;
+  clearToast: () => void;
 
   // Public UI actions delegating directly to voiceController
   startSession: () => Promise<void>;
@@ -108,6 +114,7 @@ export interface VoiceCartStoreState {
   stopHoldToTalk: () => void;
   sendText: (text: string) => Promise<void>;
   resetSession: () => Promise<void>;
+  clearAllData: () => Promise<void>;
   refreshOrders: () => Promise<void>;
   dismissError: () => void;
   resumeAudioAfterBlock: () => void;
@@ -138,6 +145,8 @@ export const useVoiceCartStore = create<VoiceCartStoreState>((set) => ({
 
   lastMetrics: null,
   eventLog: [],
+  debugOpen: false,
+  toastNotice: null,
 
   setServerOnline: (serverOnline) => set({ serverOnline }),
   setWsStatus: (wsStatus) => set({ wsStatus }),
@@ -200,6 +209,24 @@ export const useVoiceCartStore = create<VoiceCartStoreState>((set) => ({
     }),
 
   clearEventLog: () => set({ eventLog: [] }),
+  toggleDebug: () => set((state) => ({ debugOpen: !state.debugOpen })),
+  showToast: (message) => {
+    if (toastTimer) {
+      clearTimeout(toastTimer);
+    }
+    set({ toastNotice: message });
+    toastTimer = setTimeout(() => {
+      toastTimer = null;
+      set({ toastNotice: null });
+    }, 3200);
+  },
+  clearToast: () => {
+    if (toastTimer) {
+      clearTimeout(toastTimer);
+      toastTimer = null;
+    }
+    set({ toastNotice: null });
+  },
 
   startSession: () => voiceController.startSession(),
   setInputMode: (mode) => voiceController.setInputMode(mode),
@@ -208,6 +235,7 @@ export const useVoiceCartStore = create<VoiceCartStoreState>((set) => ({
   stopHoldToTalk: () => voiceController.stopHoldToTalk(),
   sendText: (text) => voiceController.sendText(text),
   resetSession: () => voiceController.resetSession(),
+  clearAllData: () => voiceController.clearAllData(),
   refreshOrders: () => voiceController.refreshOrders(),
   dismissError: () => set({ lastError: null }),
   resumeAudioAfterBlock: () => voiceController.resumeAudioAfterBlock()
