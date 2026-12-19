@@ -6,11 +6,13 @@ import {
   createInitialShoppingState,
   type AppConfig,
   type CartLine,
+  type CatalogProduct,
   type ChatMessage,
   type DoneEventData,
   type ErrorEventData,
   type InterruptionStats,
   type LocalProfile,
+  type ProductsEventData,
   type ReplyEventData,
   type SentenceEventData,
   type SessionSyncData,
@@ -25,6 +27,7 @@ import { AudioEngine, DEFAULT_VAD_CONFIG } from './audioEngine';
 import { SentencePlaybackQueue } from './playbackQueue';
 import {
   checkHealth,
+  fetchAllCatalogProducts,
   fetchConfig,
   fetchOrders,
   fetchSession,
@@ -181,7 +184,13 @@ function updateLocalProfileFromState(state: ShoppingState): void {
   safeStorageSet(STORAGE_KEYS.PROFILE, JSON.stringify(profile));
 }
 
-function deriveCartLinesFallback(state: ShoppingState): CartLine[] {
+function deriveCartLinesFallback(
+  state: ShoppingState,
+  savedCartLines?: CartLine[]
+): CartLine[] {
+  if (Array.isArray(savedCartLines) && savedCartLines.length > 0) {
+    return savedCartLines;
+  }
   if (Array.isArray(state.cart_lines) && state.cart_lines.length > 0) {
     return state.cart_lines;
   }
@@ -477,7 +486,15 @@ export class VoiceController {
       return;
     }
 
-    this.appConfig = await fetchConfig();
+    const [appConfig, catalogItems] = await Promise.all([
+      fetchConfig(),
+      fetchAllCatalogProducts(),
+      this.initSession()
+    ]);
+    this.appConfig = appConfig;
+    if (catalogItems.length > 0) {
+      useVoiceCartStore.getState().mergeCatalogProducts(catalogItems);
+    }
     if (this.appConfig.vad) {
       this.audioEngine.applyServerVadConfig(this.appConfig.vad);
       if (typeof this.appConfig.vad.duckVolume === 'number') {
@@ -492,7 +509,6 @@ export class VoiceController {
         this.settings.tts_speaker_en;
     }
 
-    await this.initSession();
     this.wsClient.setSessionId(
       this.storageMode === 'postgres' ? this.conversation.id : this.deviceId
     );
@@ -520,7 +536,10 @@ export class VoiceController {
       }
     }
 
-    const lines = deriveCartLinesFallback(this.conversation.state);
+    const lines = deriveCartLinesFallback(
+      this.conversation.state,
+      this.conversation.cartLines
+    );
     const total = this.conversation.cartTotal ?? this.conversation.state.order_total ?? 0;
 
     useVoiceCartStore.getState().applySessionSnapshot({
@@ -931,6 +950,15 @@ export class VoiceController {
           if (isSuperseded) return;
           if (dataObj.phase === 'thinking') {
             store.setAgentPhase('thinking');
+          }
+          return;
+        }
+
+        case 'products': {
+          if (isSuperseded) return;
+          const ev = dataObj as unknown as ProductsEventData;
+          if (ev.kind !== 'clear' && Array.isArray(ev.items) && ev.items.length > 0) {
+            store.mergeCatalogProducts(ev.items as CatalogProduct[]);
           }
           return;
         }

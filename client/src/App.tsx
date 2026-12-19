@@ -2,7 +2,9 @@ import { memo, useState } from 'react';
 import { X } from 'lucide-react';
 import { Header } from './components/Header';
 import { VoiceRail } from './components/VoiceRail';
-import { CartShell, DebugStrip, DiscoveryShell } from './components/ShellPanels';
+import { CartPanel } from './components/CartPanel';
+import { DiscoveryStage } from './components/DiscoveryStage';
+import { DebugStrip } from './components/ShellPanels';
 import { useVoiceCartStore } from './store/useVoiceCartStore';
 
 type MobileTab = 'voice' | 'browse' | 'cart';
@@ -74,7 +76,7 @@ const ToastBanner = memo(function ToastBanner() {
     <div
       role="status"
       aria-live="polite"
-      className="fixed top-16 right-4 z-50 flex max-w-sm items-center gap-3 rounded-xl border border-stone bg-ink px-3.5 py-2.5 text-xs font-medium text-white shadow-sm"
+      className="fixed bottom-5 left-1/2 z-50 flex max-w-[calc(100vw-2rem)] -translate-x-1/2 items-center gap-3 rounded-xl border border-stone bg-ink px-4 py-2.5 text-xs font-medium text-white shadow-sm"
     >
       <span>{toastNotice}</span>
       <button
@@ -97,7 +99,7 @@ export default function App() {
       <Header />
       <MobileTabBar activeTab={mobileTab} onSelect={setMobileTab} />
 
-      <div className="flex min-h-0 flex-1 flex-col overflow-hidden lg:grid lg:grid-cols-[minmax(280px,29%)_minmax(0,45%)_minmax(260px,26%)]">
+      <div className="flex min-h-0 flex-1 flex-col overflow-hidden lg:grid lg:grid-cols-[minmax(280px,28%)_minmax(0,44%)_minmax(280px,28%)]">
         <div
           className={`${
             mobileTab === 'voice' ? 'flex' : 'hidden'
@@ -111,7 +113,7 @@ export default function App() {
             mobileTab === 'browse' ? 'flex' : 'hidden'
           } min-h-0 flex-1 flex-col overflow-hidden lg:flex`}
         >
-          <DiscoveryShell />
+          <DiscoveryStage />
         </div>
 
         <div
@@ -119,7 +121,7 @@ export default function App() {
             mobileTab === 'cart' ? 'flex' : 'hidden'
           } min-h-0 flex-1 flex-col overflow-hidden lg:flex`}
         >
-          <CartShell />
+          <CartPanel />
         </div>
       </div>
 

@@ -6,6 +6,7 @@ import {
   createInitialShoppingState,
   type AgentPhase,
   type CartLine,
+  type CatalogProduct,
   type ChatMessage,
   type EventLogEntry,
   type OrderSummary,
@@ -58,6 +59,9 @@ export interface VoiceCartStoreState {
   messages: ChatMessage[];
   orders: OrderSummary[];
 
+  // Display-only product metadata cache (enriched from GET /api/products & /ws products events)
+  catalogById: Record<string, CatalogProduct>;
+
   // Debug telemetry & lightweight UI overlays
   lastMetrics: TurnMetrics | null;
   eventLog: EventLogEntry[];
@@ -94,6 +98,7 @@ export interface VoiceCartStoreState {
   }) => void;
   setMessages: (messages: ChatMessage[]) => void;
   setOrders: (orders: OrderSummary[]) => void;
+  mergeCatalogProducts: (products: CatalogProduct[]) => void;
   setLastMetrics: (metrics: TurnMetrics | null) => void;
   pushEventLog: (
     direction: EventLogEntry['direction'],
@@ -142,6 +147,7 @@ export const useVoiceCartStore = create<VoiceCartStoreState>((set) => ({
   cartTotal: 0,
   messages: [],
   orders: [],
+  catalogById: {},
 
   lastMetrics: null,
   eventLog: [],
@@ -188,6 +194,26 @@ export const useVoiceCartStore = create<VoiceCartStoreState>((set) => ({
 
   setMessages: (messages) => set({ messages }),
   setOrders: (orders) => set({ orders }),
+  mergeCatalogProducts: (products) =>
+    set((state) => {
+      if (!Array.isArray(products) || products.length === 0) return state;
+      const next: Record<string, CatalogProduct> = { ...state.catalogById };
+      let changed = false;
+      for (let i = 0; i < products.length; i += 1) {
+        const raw = products[i];
+        if (!raw || typeof raw !== 'object') continue;
+        const pid = raw.id || raw.product_id;
+        if (!pid) continue;
+        const existing = next[pid];
+        next[pid] = {
+          ...(existing || {}),
+          ...raw,
+          id: pid
+        };
+        changed = true;
+      }
+      return changed ? { catalogById: next } : state;
+    }),
   setLastMetrics: (lastMetrics) => set({ lastMetrics }),
 
   pushEventLog: (direction, type, summary, turnId) =>

@@ -22,25 +22,25 @@ const VoiceStatusPill = memo(function VoiceStatusPill() {
 
   let toneClasses = 'border-stone bg-soft text-ink-muted';
   let label = 'Tap Start Voice to begin';
-  let indicator = <span className="h-2 w-2 rounded-full bg-stone-strong" aria-hidden="true" />;
+  let indicator = <span className="h-2 w-2 shrink-0 rounded-full bg-stone-strong" aria-hidden="true" />;
 
   if (agentPhase === 'calibrating') {
     toneClasses = 'border-amber-border bg-amber-soft text-[#92400e]';
     label = 'Calibrating mic...';
-    indicator = <span className="h-2 w-2 rounded-full bg-amber vc-caption-dot" aria-hidden="true" />;
+    indicator = <span className="h-2 w-2 shrink-0 rounded-full bg-amber vc-caption-dot" aria-hidden="true" />;
   } else if (agentPhase === 'interrupted') {
     toneClasses = 'border-amber-border bg-amber-soft text-[#92400e]';
     label = 'Interrupted';
-    indicator = <span className="h-2 w-2 rounded-full bg-amber" aria-hidden="true" />;
+    indicator = <span className="h-2 w-2 shrink-0 rounded-full bg-amber" aria-hidden="true" />;
   } else if (agentPhase === 'thinking') {
     toneClasses = 'border-amber-border vc-thinking-shimmer text-[#92400e]';
     label = 'Thinking...';
-    indicator = <span className="h-2 w-2 rounded-full bg-amber vc-caption-dot" aria-hidden="true" />;
+    indicator = <span className="h-2 w-2 shrink-0 rounded-full bg-amber vc-caption-dot" aria-hidden="true" />;
   } else if (agentPhase === 'speaking') {
     toneClasses = 'border-botanical-border bg-botanical-soft text-botanical';
     label = 'Speaking (interrupt anytime)';
     indicator = (
-      <span className="inline-flex h-3.5 items-end gap-0.5" aria-hidden="true">
+      <span className="inline-flex h-3.5 shrink-0 items-end gap-0.5" aria-hidden="true">
         <span className="w-[3px] h-full rounded-full bg-botanical vc-eq-bar" />
         <span className="w-[3px] h-full rounded-full bg-botanical vc-eq-bar vc-eq-bar-delay-1" />
         <span className="w-[3px] h-full rounded-full bg-botanical vc-eq-bar vc-eq-bar-delay-2" />
@@ -55,9 +55,9 @@ const VoiceStatusPill = memo(function VoiceStatusPill() {
     label = inputMode === 'hold' ? 'Hold Space to speak' : 'Listening... Speak anytime';
     indicator =
       inputMode === 'hold' ? (
-        <span className="h-2 w-2 rounded-full bg-botanical" aria-hidden="true" />
+        <span className="h-2 w-2 shrink-0 rounded-full bg-botanical" aria-hidden="true" />
       ) : (
-        <span className="relative inline-flex h-2.5 w-2.5 items-center justify-center" aria-hidden="true">
+        <span className="relative inline-flex h-2.5 w-2.5 shrink-0 items-center justify-center" aria-hidden="true">
           <span className="absolute inline-flex h-full w-full rounded-full bg-botanical vc-pulse-ring" />
           <span className="relative inline-flex h-2 w-2 rounded-full bg-botanical" />
         </span>
@@ -235,8 +235,8 @@ export const Header = memo(function Header() {
 
   return (
     <header className="shrink-0 border-b border-stone bg-surface px-3 py-2.5 sm:px-5">
-      <div className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-2 sm:gap-4">
-        <div className="flex items-center gap-2.5">
+      <div className="flex flex-wrap items-center justify-between gap-2 md:grid md:grid-cols-[auto_minmax(0,1fr)_auto] md:gap-4">
+        <div className="flex shrink-0 items-center gap-2.5">
           <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-botanical text-white">
             <ShoppingBasket className="h-5 w-5" aria-hidden="true" />
           </div>
@@ -248,24 +248,28 @@ export const Header = memo(function Header() {
           </div>
         </div>
 
-        <VoiceStatusPill />
+        <div className="order-3 flex w-full justify-center md:order-2 md:w-auto md:min-w-0">
+          <VoiceStatusPill />
+        </div>
 
-        <nav aria-label="Shopper controls" className="flex items-center gap-1.5 sm:gap-2">
+        <nav aria-label="Shopper controls" className="order-2 flex shrink-0 items-center gap-1.5 sm:gap-2 md:order-3">
           <button
             type="button"
+            aria-label="Orders"
             onClick={() => showToast('Order history drawer is coming in Phase 4.')}
             className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-stone bg-surface px-2.5 text-sm font-medium text-ink transition-colors hover:bg-soft focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-botanical sm:px-3"
           >
-            <Package className="h-4 w-4 text-ink-muted" aria-hidden="true" />
+            <Package className="h-4 w-4 shrink-0 text-ink-muted" aria-hidden="true" />
             <span className="hidden md:inline">Orders</span>
           </button>
 
           <button
             type="button"
+            aria-label="Preferences"
             onClick={() => showToast('Preferences drawer is coming in Phase 4.')}
             className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-stone bg-surface px-2.5 text-sm font-medium text-ink transition-colors hover:bg-soft focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-botanical sm:px-3"
           >
-            <SlidersHorizontal className="h-4 w-4 text-ink-muted" aria-hidden="true" />
+            <SlidersHorizontal className="h-4 w-4 shrink-0 text-ink-muted" aria-hidden="true" />
             <span className="hidden md:inline">Preferences</span>
           </button>
 

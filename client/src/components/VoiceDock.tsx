@@ -94,6 +94,8 @@ export const VoiceDock = memo(function VoiceDock() {
     <form onSubmit={handleSubmit} className="flex w-full items-center gap-2">
       <input
         ref={inputRef}
+        id="voice-dock-text-input"
+        name="message"
         type="text"
         value={draft}
         onChange={(e) => setDraft(e.target.value)}
@@ -103,7 +105,7 @@ export const VoiceDock = memo(function VoiceDock() {
             closeKeyboard();
           }
         }}
-        placeholder="Type a message (Enter to send)"
+        placeholder="Type a message..."
         aria-label="Message input"
         className="min-w-0 flex-1 rounded-lg border border-stone bg-alabaster px-3 py-2 text-sm text-ink placeholder:text-ink-muted focus:border-botanical focus:bg-surface focus:outline-none"
       />

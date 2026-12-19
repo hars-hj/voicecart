@@ -3,6 +3,7 @@
 
 import type {
   AppConfig,
+  CatalogProduct,
   ChatMessage,
   InterruptionStats,
   OrderSummary,
@@ -91,6 +92,59 @@ export async function fetchOrders(): Promise<OrderSummary[]> {
   }
   const data = (await res.json()) as { orders?: OrderSummary[] };
   return Array.isArray(data.orders) ? data.orders : [];
+}
+
+interface ProductsPageResponse {
+  items?: CatalogProduct[];
+  total?: number;
+  page?: number;
+  pageSize?: number;
+}
+
+/**
+ * Loads display metadata for all catalog items (used strictly for brand, rating,
+ * diet, in_stock, category, and optional image_url enrichment—never price/cart math).
+ */
+export async function fetchAllCatalogProducts(): Promise<CatalogProduct[]> {
+  try {
+    const firstRes = await fetch('/api/products?page=1&page_size=100', {
+      credentials: 'include'
+    });
+    if (!firstRes.ok) {
+      return [];
+    }
+    const firstPage = (await firstRes.json()) as ProductsPageResponse;
+    const collected: CatalogProduct[] = Array.isArray(firstPage.items)
+      ? [...firstPage.items]
+      : [];
+    const total = typeof firstPage.total === 'number' ? firstPage.total : collected.length;
+    const pageSize = typeof firstPage.pageSize === 'number' && firstPage.pageSize > 0
+      ? firstPage.pageSize
+      : 100;
+
+    if (total > collected.length) {
+      const totalPages = Math.min(10, Math.ceil(total / pageSize));
+      const remainingPromises: Promise<CatalogProduct[]>[] = [];
+      for (let page = 2; page <= totalPages; page += 1) {
+        remainingPromises.push(
+          fetch(`/api/products?page=${page}&page_size=${pageSize}`, {
+            credentials: 'include'
+          })
+            .then((res) => (res.ok ? (res.json() as Promise<ProductsPageResponse>) : null))
+            .then((json) => (json && Array.isArray(json.items) ? json.items : []))
+            .catch(() => [])
+        );
+      }
+      const pages = await Promise.all(remainingPromises);
+      for (const items of pages) {
+        collected.push(...items);
+      }
+    }
+
+    return collected;
+  } catch {
+    return [];
+  }
 }
 
 export async function resetServerSession(): Promise<{

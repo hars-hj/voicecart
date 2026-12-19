@@ -15,6 +15,50 @@ export type WsStatus = 'connecting' | 'connected' | 'disconnected';
 
 export type StorageMode = 'postgres' | 'stateless';
 
+export type DietType = 'veg' | 'non_veg' | 'na';
+
+export interface CatalogProduct {
+  id: string;
+  product_id?: string;
+  name: string;
+  brand?: string | null;
+  category?: string;
+  subcategory?: string;
+  pack?: string;
+  price_inr: number;
+  in_stock: boolean;
+  rating?: number;
+  diet?: DietType;
+  fractional?: boolean;
+  image_url?: string | null;
+  aliases?: string[];
+  tags?: string[];
+  attributes?: Record<string, string | number>;
+}
+
+export interface DisplayProduct {
+  product_id: string;
+  rank?: number;
+  name: string;
+  brand: string | null;
+  pack: string;
+  price_inr: number;
+  in_stock: boolean;
+  rating: number | null;
+  diet: DietType;
+  fractional: boolean;
+  category: string;
+  subcategory: string;
+  image_url: string | null;
+}
+
+export interface ProductPriceChange {
+  product_id?: string;
+  name?: string;
+  old_unit_price?: number;
+  new_unit_price?: number;
+}
+
 export interface UnitRate {
   rate_per_unit: number;
   unit: string;
@@ -36,6 +80,7 @@ export interface PendingOrder {
   confirmation_turn: number;
   refreshed_by_cart_change?: boolean;
   items_count?: number;
+  price_changes?: ProductPriceChange[];
 }
 
 export interface LastShownItem {
@@ -45,6 +90,14 @@ export interface LastShownItem {
   price?: number;
   pack?: string;
   unit_rate?: UnitRate | null;
+  brand?: string | null;
+  rating?: number;
+  diet?: DietType;
+  in_stock?: boolean;
+  category?: string;
+  subcategory?: string;
+  fractional?: boolean;
+  image_url?: string | null;
 }
 
 export interface CartActionPointer {
