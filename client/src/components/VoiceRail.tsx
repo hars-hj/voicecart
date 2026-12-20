@@ -1,6 +1,7 @@
 import { memo, useEffect, useRef } from 'react';
 import { Mic, Volume2, X } from 'lucide-react';
 import { useVoiceCartStore } from '../store/useVoiceCartStore';
+import { formatUserMessageDisplay } from '../utils/transcriptDisplay';
 import { VoiceDock } from './VoiceDock';
 
 const EXAMPLE_PROMPTS = [
@@ -140,9 +141,11 @@ const TranscriptFeed = memo(function TranscriptFeed() {
 
             const isUser = msg.role === 'user';
             const timeLabel = formatTimestamp(msg.ts);
+            const messageKey = msg.turnId || msg.turn_id;
+            const displayText = isUser ? formatUserMessageDisplay(msg.text) : msg.text;
             return (
               <div
-                key={msg.turn_id ? `${msg.turn_id}-${msg.role}-${idx}` : `${msg.role}-${idx}`}
+                key={messageKey ? `${messageKey}-${msg.role}-${idx}` : `${msg.role}-${idx}`}
                 className={`flex flex-col ${isUser ? 'items-end' : 'items-start'}`}
               >
                 <div
@@ -152,7 +155,7 @@ const TranscriptFeed = memo(function TranscriptFeed() {
                       : 'rounded-bl-sm border-stone bg-soft text-ink'
                   }`}
                 >
-                  <p className="whitespace-pre-wrap break-words">{msg.text}</p>
+                  <p className="whitespace-pre-wrap break-words">{displayText}</p>
                 </div>
                 {timeLabel ? (
                   <span className="tabular-nums mt-1 px-1 text-[11px] text-ink-muted">

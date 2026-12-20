@@ -622,4 +622,260 @@ describe('3-Phase Barge-In State Machine (/ws)', () => {
 
     ws.close();
   });
+
+  it('Scenario 6 (Phase A single coalesce): emits clean combined transcript with coalesced=true and replaces_turn_id', async () => {
+    let t1Started!: () => void;
+    const t1StartedPromise = new Promise<void>((r) => {
+      t1Started = r;
+    });
+    const recordedUserPrompts: string[] = [];
+    let callCount = 0;
+
+    const llmAdapter: LLMAdapter = {
+      name: 'mock-coalesce-single',
+      modelId: 'mock',
+      async *generateStream(_sys: string, messages: ChatMessage[]): AsyncIterable<LLMStreamEvent> {
+        callCount++;
+        const lastUser = [...messages].reverse().find((m) => m.role === 'user')?.content || '';
+        recordedUserPrompts.push(lastUser);
+        if (callCount === 1) {
+          t1Started();
+          await delay(250);
+        }
+        yield { type: 'text_delta', text: 'Cheapest per kg option is Tomatoes at 30 rupees.' };
+        yield { type: 'done' };
+      }
+    };
+
+    const { baseUrl } = await startTestWsServer({ llmAdapter });
+    const ws = new WebSocket(`${baseUrl}/ws`);
+    const allMsgs = collectMessages(ws);
+    await waitForMessage(ws, (m) => m.type === 'session_sync');
+
+    ws.send(
+      JSON.stringify({
+        type: 'turn_start',
+        turn_id: 'coa-t1',
+        text: 'give me the cheapest option',
+        no_audio_reply: true,
+        state: {},
+        messages: []
+      })
+    );
+    await t1StartedPromise;
+
+    const t2Done = waitForMessage(ws, (m) => m.type === 'done' && m.turn_id === 'coa-t2');
+    ws.send(
+      JSON.stringify({
+        type: 'turn_start',
+        turn_id: 'coa-t2',
+        text: 'per kg',
+        no_audio_reply: true,
+        state: {},
+        messages: []
+      })
+    );
+    await t2Done;
+
+    const t2Transcript = allMsgs.find((m) => m.type === 'transcript' && m.turn_id === 'coa-t2');
+    expect(t2Transcript).toBeDefined();
+    expect(t2Transcript.data.text).toBe('give me the cheapest option — per kg');
+    expect(t2Transcript.data.text).not.toContain('[User added before reply]');
+    expect(t2Transcript.data.coalesced).toBe(true);
+    expect(t2Transcript.data.replaces_turn_id).toBe('coa-t1');
+
+    // LLM still receives both fragments for reasoning
+    const lastPrompt = recordedUserPrompts[recordedUserPrompts.length - 1];
+    expect(lastPrompt).toContain('give me the cheapest option');
+    expect(lastPrompt).toContain('per kg');
+
+    ws.close();
+  });
+
+  it('Scenario 7 (Phase A chained coalesce): accumulates 3 fragments cleanly without dropping Turn 1', async () => {
+    let t1Started!: () => void;
+    let t2Started!: () => void;
+    const t1StartedPromise = new Promise<void>((r) => {
+      t1Started = r;
+    });
+    const t2StartedPromise = new Promise<void>((r) => {
+      t2Started = r;
+    });
+
+    const recordedUserPrompts: string[] = [];
+    let callCount = 0;
+
+    const llmAdapter: LLMAdapter = {
+      name: 'mock-coalesce-chain',
+      modelId: 'mock',
+      async *generateStream(_sys: string, messages: ChatMessage[]): AsyncIterable<LLMStreamEvent> {
+        callCount++;
+        const lastUser = [...messages].reverse().find((m) => m.role === 'user')?.content || '';
+        recordedUserPrompts.push(lastUser);
+        if (callCount === 1) {
+          t1Started();
+          await delay(300);
+        } else if (callCount === 2) {
+          t2Started();
+          await delay(300);
+        }
+        yield { type: 'text_delta', text: 'Here are options under 100 rupees per kg.' };
+        yield { type: 'done' };
+      }
+    };
+
+    const { baseUrl } = await startTestWsServer({ llmAdapter });
+    const ws = new WebSocket(`${baseUrl}/ws`);
+    const allMsgs = collectMessages(ws);
+    await waitForMessage(ws, (m) => m.type === 'session_sync');
+
+    ws.send(
+      JSON.stringify({
+        type: 'turn_start',
+        turn_id: 'chain-t1',
+        text: 'give me the cheapest option',
+        no_audio_reply: true,
+        state: {},
+        messages: []
+      })
+    );
+    await t1StartedPromise;
+
+    ws.send(
+      JSON.stringify({
+        type: 'turn_start',
+        turn_id: 'chain-t2',
+        text: 'per kg',
+        no_audio_reply: true,
+        state: {},
+        messages: []
+      })
+    );
+    await t2StartedPromise;
+
+    const t3Done = waitForMessage(ws, (m) => m.type === 'done' && m.turn_id === 'chain-t3');
+    ws.send(
+      JSON.stringify({
+        type: 'turn_start',
+        turn_id: 'chain-t3',
+        text: 'under 100 rupees',
+        no_audio_reply: true,
+        state: {},
+        messages: []
+      })
+    );
+    await t3Done;
+
+    const t3Transcript = allMsgs.find((m) => m.type === 'transcript' && m.turn_id === 'chain-t3');
+    expect(t3Transcript).toBeDefined();
+    expect(t3Transcript.data.text).toBe(
+      'give me the cheapest option — per kg — under 100 rupees'
+    );
+    expect(t3Transcript.data.coalesced).toBe(true);
+    expect(t3Transcript.data.replaces_turn_id).toBe('chain-t2');
+
+    const lastPrompt = recordedUserPrompts[recordedUserPrompts.length - 1];
+    expect(lastPrompt).toContain('give me the cheapest option');
+    expect(lastPrompt).toContain('per kg');
+    expect(lastPrompt).toContain('under 100 rupees');
+
+    ws.close();
+  });
+
+  it('Scenario 8 (Phase B & C isolation): does NOT coalesce or set replaces_turn_id outside Phase A', async () => {
+    let t1AfterMutate!: () => void;
+    const t1AfterMutatePromise = new Promise<void>((r) => {
+      t1AfterMutate = r;
+    });
+    let callCount = 0;
+
+    const llmAdapter: LLMAdapter = {
+      name: 'mock-phase-bc-iso',
+      modelId: 'mock',
+      async *generateStream(): AsyncIterable<LLMStreamEvent> {
+        callCount++;
+        if (callCount === 1) {
+          yield {
+            type: 'tool_call',
+            tool_call_id: 'tc_add_iso',
+            tool_name: 'add_to_cart',
+            tool_args: { product_id: 'P001', quantity: 1, unit: 'pack', confirm_over_budget: false }
+          };
+          yield { type: 'done' };
+          return;
+        }
+        if (callCount === 2) {
+          t1AfterMutate();
+          await delay(200);
+          yield { type: 'text_delta', text: 'Added rice to your cart.' };
+          yield { type: 'done' };
+          return;
+        }
+        // Phase B Turn 2 and Phase C Turn 2
+        yield { type: 'text_delta', text: 'Follow-up reply.' };
+        yield { type: 'done' };
+      }
+    };
+
+    const { baseUrl } = await startTestWsServer({ llmAdapter });
+    const ws = new WebSocket(`${baseUrl}/ws`);
+    const allMsgs = collectMessages(ws);
+    await waitForMessage(ws, (m) => m.type === 'session_sync');
+
+    // Phase B: Turn 1 mutates cart, then Turn 2 barges in before speech starts
+    ws.send(
+      JSON.stringify({
+        type: 'turn_start',
+        turn_id: 'iso-b1',
+        text: 'Add rice',
+        no_audio_reply: false,
+        state: {},
+        messages: []
+      })
+    );
+    await t1AfterMutatePromise;
+
+    const b2Done = waitForMessage(ws, (m) => m.type === 'done' && m.turn_id === 'iso-b2');
+    ws.send(
+      JSON.stringify({
+        type: 'turn_start',
+        turn_id: 'iso-b2',
+        text: 'Also check milk',
+        no_audio_reply: false,
+        state: {},
+        messages: []
+      })
+    );
+    await b2Done;
+
+    const b2Transcript = allMsgs.find((m) => m.type === 'transcript' && m.turn_id === 'iso-b2');
+    expect(b2Transcript).toBeDefined();
+    expect(b2Transcript.data.text).toBe('Also check milk');
+    expect(b2Transcript.data.coalesced).toBeUndefined();
+    expect(b2Transcript.data.replaces_turn_id).toBeUndefined();
+
+    // Now Turn iso-b2 is in PHASE_C_SPEAKING (no playback_done sent yet). Send Phase C barge-in Turn c2.
+    const c2Done = waitForMessage(ws, (m) => m.type === 'done' && m.turn_id === 'iso-c2');
+    ws.send(
+      JSON.stringify({
+        type: 'turn_start',
+        turn_id: 'iso-c2',
+        text: 'Show my cart',
+        no_audio_reply: true,
+        interrupted: { heard_sentences: 1, total_sentences: 1 },
+        heard_text: 'Follow-up reply.',
+        state: {},
+        messages: []
+      })
+    );
+    await c2Done;
+
+    const c2Transcript = allMsgs.find((m) => m.type === 'transcript' && m.turn_id === 'iso-c2');
+    expect(c2Transcript).toBeDefined();
+    expect(c2Transcript.data.text).toBe('Show my cart');
+    expect(c2Transcript.data.coalesced).toBeUndefined();
+    expect(c2Transcript.data.replaces_turn_id).toBeUndefined();
+
+    ws.close();
+  });
 });

@@ -39,12 +39,29 @@ export interface SessionTurnRuntime {
   activeTurnId: string | null;
   activeAbortController: AbortController | null;
   activeUserText: string | null;
+  activeUserSegments: string[];
   hasMutatedInTurn: boolean;
   pendingTurn2: PendingTurn2 | null;
   lastCommittedSnapshot: CommittedSnapshot | null;
   pendingOverBudgetTurn: number | null;
   pendingClearCartTurn: number | null;
   execChain: Promise<void>;
+}
+
+const COALESCE_MARKER_REGEX = /\r?\n\[User added before reply\]:\s*/g;
+
+export function splitCoalesceSegments(text: string): string[] {
+  return text
+    .split(COALESCE_MARKER_REGEX)
+    .map((part) => part.trim())
+    .filter(Boolean);
+}
+
+export function formatCoalescedDisplayText(segments: string[]): string {
+  return segments
+    .map((part) => part.trim())
+    .filter(Boolean)
+    .join(' — ');
 }
 
 export interface SessionTurnDeps {
@@ -62,6 +79,7 @@ function createRuntime(): SessionTurnRuntime {
     activeTurnId: null,
     activeAbortController: null,
     activeUserText: null,
+    activeUserSegments: [],
     hasMutatedInTurn: false,
     pendingTurn2: null,
     lastCommittedSnapshot: null,
@@ -308,6 +326,7 @@ export class SessionTurnManager {
       rt.activeTurnId = null;
       rt.activeAbortController = null;
       rt.activeUserText = null;
+      rt.activeUserSegments = [];
       rt.hasMutatedInTurn = false;
     }
   }
@@ -325,6 +344,7 @@ export class SessionTurnManager {
       rt.phase = 'IDLE';
       rt.activeTurnId = null;
       rt.activeUserText = null;
+      rt.activeUserSegments = [];
       rt.hasMutatedInTurn = false;
     }
   }
@@ -390,9 +410,11 @@ export class SessionTurnManager {
 
     // Deterministic 3-Phase Transition
     if (rt.phase === 'IDLE') {
+      const firstText = (payload.text || '').trim();
       rt.phase = 'PHASE_A_THINKING';
       rt.activeTurnId = payload.turn_id;
-      rt.activeUserText = (payload.text || '').trim() || null;
+      rt.activeUserText = firstText || null;
+      rt.activeUserSegments = firstText ? [firstText] : [];
       rt.hasMutatedInTurn = false;
       this.enqueueExecution(sessionKey, rt, payload, deps, emit, {
         skipSTT,
@@ -403,11 +425,21 @@ export class SessionTurnManager {
 
     if (rt.phase === 'PHASE_A_THINKING') {
       // Abort Turn 1 & Coalesce Turn 1 + Turn 2 into a single user message
+      const abortedTurnId = rt.activeTurnId;
       const turn1Text = (rt.activeUserText || '').trim();
       const turn2Text = (preTranscribedText || '').trim();
       const mergedText = turn1Text
         ? `${turn1Text}\n[User added before reply]: ${turn2Text}`
         : turn2Text;
+
+      const existingSegments =
+        rt.activeUserSegments.length > 0
+          ? rt.activeUserSegments
+          : turn1Text
+            ? splitCoalesceSegments(turn1Text)
+            : [];
+      const nextSegments = turn2Text ? [...existingSegments, turn2Text] : [...existingSegments];
+      const displayText = formatCoalescedDisplayText(nextSegments);
 
       if (rt.activeAbortController && !rt.activeAbortController.signal.aborted) {
         rt.activeAbortController.abort(new RequestAbortedError('Barge-in Phase A coalesce'));
@@ -415,6 +447,7 @@ export class SessionTurnManager {
 
       rt.activeTurnId = payload.turn_id;
       rt.activeUserText = mergedText;
+      rt.activeUserSegments = nextSegments;
       rt.hasMutatedInTurn = false;
 
       const mergedPayload: TurnRequestPayload = {
@@ -423,9 +456,15 @@ export class SessionTurnManager {
         audioBuffer: undefined
       };
 
+      const coalesceMeta =
+        abortedTurnId && nextSegments.length > 1
+          ? { displayText, replacesTurnId: abortedTurnId }
+          : undefined;
+
       this.enqueueExecution(sessionKey, rt, mergedPayload, deps, emit, {
         skipSTT: true,
-        preTranscribedText: mergedText
+        preTranscribedText: mergedText,
+        coalesceMeta
       });
       return;
     }
@@ -457,6 +496,7 @@ export class SessionTurnManager {
       rt.phase = 'PHASE_A_THINKING';
       rt.activeTurnId = payload.turn_id;
       rt.activeUserText = turn2Text;
+      rt.activeUserSegments = turn2Text ? [turn2Text] : [];
       rt.hasMutatedInTurn = false;
 
       const turn2Payload: TurnRequestPayload = {
@@ -486,6 +526,10 @@ export class SessionTurnManager {
       truncateLastAssistantTo?: string;
       fromPhaseB?: boolean;
       catalog?: Catalog;
+      coalesceMeta?: {
+        displayText: string;
+        replacesTurnId: string;
+      };
     } = {}
   ): void {
     const runTask = async () => {
@@ -505,6 +549,23 @@ export class SessionTurnManager {
 
       const sessionStore = deps.sessionStore || null;
       const sessionRecord = deps.sessionRecord || null;
+
+      const emitTranscript = (ev: { turn_id: string; text: string }) => {
+        if (opts.coalesceMeta) {
+          safeEmit('transcript', {
+            turn_id: turnId,
+            text: opts.coalesceMeta.displayText,
+            coalesced: true,
+            replaces_turn_id: opts.coalesceMeta.replacesTurnId
+          });
+          return;
+        }
+        if (ev?.text) {
+          rt.activeUserText = ev.text;
+          rt.activeUserSegments = [ev.text];
+        }
+        safeEmit('transcript', ev);
+      };
 
       try {
         if (sessionStore && sessionRecord) {
@@ -531,10 +592,7 @@ export class SessionTurnManager {
             const result = await processTurn(
               payload,
               {
-                onTranscript: (ev) => {
-                  if (ev?.text) rt.activeUserText = ev.text;
-                  safeEmit('transcript', ev);
-                },
+                onTranscript: emitTranscript,
                 onStatus: (ev) => safeEmit('status', ev),
                 onTool: (ev) => safeEmit('tool', ev),
                 onProducts: (ev) => safeEmit('products', ev),
@@ -611,10 +669,7 @@ export class SessionTurnManager {
           const result = await processTurn(
             payload,
             {
-              onTranscript: (ev) => {
-                if (ev?.text) rt.activeUserText = ev.text;
-                safeEmit('transcript', ev);
-              },
+              onTranscript: emitTranscript,
               onStatus: (ev) => safeEmit('status', ev),
               onTool: (ev) => safeEmit('tool', ev),
               onProducts: (ev) => safeEmit('products', ev),
@@ -691,6 +746,7 @@ export class SessionTurnManager {
           rt.activeTurnId = null;
           rt.activeAbortController = null;
           rt.activeUserText = null;
+          rt.activeUserSegments = [];
           rt.hasMutatedInTurn = false;
         }
       }
@@ -716,6 +772,7 @@ export class SessionTurnManager {
       rt.phase = 'PHASE_A_THINKING';
       rt.activeTurnId = next.payload.turn_id;
       rt.activeUserText = next.preTranscribedText;
+      rt.activeUserSegments = next.preTranscribedText ? [next.preTranscribedText] : [];
       rt.hasMutatedInTurn = false;
       this.enqueueExecution(sessionKey, rt, next.payload, deps, next.emit, {
         skipSTT: true,
@@ -737,6 +794,7 @@ export class SessionTurnManager {
       rt.activeTurnId = null;
       rt.activeAbortController = null;
       rt.activeUserText = null;
+      rt.activeUserSegments = [];
       rt.hasMutatedInTurn = false;
     }
     // Otherwise stay in PHASE_C_SPEAKING until client sends playback_done or barges in

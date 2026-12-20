@@ -37,6 +37,7 @@ import {
   sendTurnSSE
 } from './sseFallback';
 import { useVoiceCartStore } from '../store/useVoiceCartStore';
+import { formatUserMessageDisplay } from '../utils/transcriptDisplay';
 import { WSClient } from './wsClient';
 
 const STORAGE_KEYS = {
@@ -577,8 +578,8 @@ export class VoiceController {
     const msgs: ChatMessage[] = Array.isArray(sess.messages)
       ? sess.messages.map((m) => ({
           role: m.role,
-          text: m.text,
-          ...(m.turn_id ? { turn_id: m.turn_id } : {})
+          text: m.role === 'user' ? formatUserMessageDisplay(m.text) : m.text,
+          ...(m.turn_id ? { turn_id: m.turn_id, turnId: m.turn_id } : {})
         }))
       : [];
 
@@ -1084,19 +1085,91 @@ export class VoiceController {
           if (isSuperseded) return;
           store.setPartialTranscript('');
           const ev = dataObj as unknown as TranscriptEventData;
-          const text = (ev.text || '').trim();
-          if (text.length > 0) {
+          const rawText = (ev.text || '').trim();
+          const displayText = formatUserMessageDisplay(rawText);
+          if (displayText.length > 0) {
             if (tidSeq > this.latestValidTurnSeq) {
               this.latestValidTurnSeq = tidSeq;
               if (this.lastInterruptionStats) {
                 this.playbackQueue.resetTurn();
               }
             }
-            if (!typedText) {
+
+            const replacesTurnId =
+              typeof ev.replaces_turn_id === 'string' && ev.replaces_turn_id.trim()
+                ? ev.replaces_turn_id.trim()
+                : undefined;
+
+            if (replacesTurnId || ev.coalesced) {
+              const msgs = [...this.conversation.messages];
+              let replacedIdx = -1;
+              if (replacesTurnId) {
+                for (let i = msgs.length - 1; i >= 0; i--) {
+                  const m = msgs[i];
+                  if (
+                    m.role === 'user' &&
+                    (m.turnId === replacesTurnId || m.turn_id === replacesTurnId)
+                  ) {
+                    replacedIdx = i;
+                    break;
+                  }
+                }
+              }
+
+              if (replacedIdx !== -1) {
+                const updated: ChatMessage = {
+                  ...msgs[replacedIdx],
+                  text: displayText,
+                  turn_id: tid,
+                  turnId: tid
+                };
+                msgs[replacedIdx] = updated;
+                // Remove any duplicate user bubble already appended for the coalescing turn (e.g., typed Turn 2).
+                const deduped = msgs.filter(
+                  (m, idx) =>
+                    idx === replacedIdx ||
+                    m.role !== 'user' ||
+                    (m.turnId !== tid && m.turn_id !== tid)
+                );
+                this.conversation.messages = deduped;
+                this.persistIfStateless();
+                store.setMessages([...deduped]);
+              } else {
+                // Turn 1 was never rendered (aborted before emitting transcript); update Turn 2 bubble if typed, else append once.
+                let existingIdx = -1;
+                for (let i = msgs.length - 1; i >= 0; i--) {
+                  const m = msgs[i];
+                  if (m.role === 'user' && (m.turnId === tid || m.turn_id === tid)) {
+                    existingIdx = i;
+                    break;
+                  }
+                }
+                if (existingIdx !== -1) {
+                  msgs[existingIdx] = {
+                    ...msgs[existingIdx],
+                    text: displayText,
+                    turn_id: tid,
+                    turnId: tid
+                  };
+                  this.conversation.messages = msgs;
+                  this.persistIfStateless();
+                  store.setMessages([...msgs]);
+                } else {
+                  this.appendMessage({
+                    role: 'user',
+                    text: displayText,
+                    turn_id: tid,
+                    turnId: tid,
+                    ts: new Date().toISOString()
+                  });
+                }
+              }
+            } else if (!typedText) {
               this.appendMessage({
                 role: 'user',
-                text,
+                text: displayText,
                 turn_id: tid,
+                turnId: tid,
                 ts: new Date().toISOString()
               });
             }
@@ -1322,6 +1395,7 @@ export class VoiceController {
         role: 'user',
         text,
         turn_id: turnId,
+        turnId,
         ts: new Date().toISOString()
       });
     }

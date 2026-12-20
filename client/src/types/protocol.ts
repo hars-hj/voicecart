@@ -241,6 +241,7 @@ export interface ChatMessage {
   role: 'user' | 'assistant';
   text: string;
   turn_id?: string;
+  turnId?: string;
   ts?: string;
 }
 
@@ -393,6 +394,8 @@ export interface StatusEventData {
 export interface TranscriptEventData {
   turn_id?: string;
   text: string;
+  coalesced?: boolean;
+  replaces_turn_id?: string;
 }
 
 // Server -> Client /ws frames.
