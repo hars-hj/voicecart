@@ -214,6 +214,17 @@ const SaveInstructionSchema = z
   })
   .passthrough();
 
+const GetOrderHistorySchema = z
+  .object({
+    limit: coerceNumber
+      .refine((n) => Number.isInteger(n) && n >= 1 && n <= 10, {
+        message: 'limit must be an integer between 1 and 10'
+      })
+      .optional()
+      .default(5)
+  })
+  .passthrough();
+
 export const TOOL_ARG_SCHEMAS: Record<string, z.ZodTypeAny> = {
   search_products: SearchProductsSchema,
   batch_search_products: BatchSearchProductsSchema,
@@ -234,7 +245,8 @@ export const TOOL_ARG_SCHEMAS: Record<string, z.ZodTypeAny> = {
   save_instruction: SaveInstructionSchema,
   clear_instructions: ClearInstructionsSchema,
   request_order_confirmation: EmptyArgsSchema,
-  place_order: PlaceOrderSchema
+  place_order: PlaceOrderSchema,
+  get_order_history: GetOrderHistorySchema
 };
 
 export interface NormalizedAlias {

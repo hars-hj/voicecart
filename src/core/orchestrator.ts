@@ -2,6 +2,7 @@ import { ShoppingState, CartLine } from '../types';
 import { Catalog, defaultCatalog } from '../tools/catalog';
 import { recomputeState } from './state';
 import { buildStaticSystemPrompt, formatUserTurnWithState } from './prompt';
+import { OrderHistoryProvider } from '../tools/registry';
 import { runToolLoop, ToolLoopCallbacks, ToolCallExecutionRecord } from './llmLoop';
 import { LLMAdapter, ChatMessage } from '../adapters/llm/types';
 import { createLLMAdapter, ResilientLLMAdapter } from '../adapters/llm';
@@ -112,6 +113,7 @@ export async function processTurn(
     signal?: AbortSignal;
     sessionId?: string;
     userId?: string | null;
+    sessionStore?: OrderHistoryProvider | null;
     overrideState?: ShoppingState;
     overrideMessages?: Array<{ role: 'user' | 'assistant'; text: string }>;
     onPersistTurn?: (data: {
@@ -303,6 +305,7 @@ export async function processTurn(
           sessionId: options.sessionId,
           userId: options.userId,
           turnId,
+          sessionStore: options.sessionStore,
           signal: options.signal,
           onMutatingToolStart: () => {
             hasMutatedInTurn = true;

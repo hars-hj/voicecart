@@ -3,6 +3,7 @@
 // All mutations route deterministically through backend `{ type: 'ui_action' }` handlers.
 
 import { voiceController } from './voiceController';
+import type { BatchAddItemArg } from '../types/protocol';
 
 export type CartUnit = 'pack' | 'piece' | 'kg' | 'g' | 'l' | 'ml';
 export type PreferenceKey =
@@ -34,6 +35,17 @@ export const cartActions = {
         unit
       },
       { busyKey: `add:${product.product_id}` }
+    );
+  },
+
+  reorder(orderId: string, items: BatchAddItemArg[], confirmOverBudget = false) {
+    return voiceController.sendUiAction(
+      {
+        action: 'batch_add_to_cart',
+        items,
+        ...(confirmOverBudget ? { confirm_over_budget: true } : {})
+      },
+      { busyKey: `reorder:${orderId}` }
     );
   },
 

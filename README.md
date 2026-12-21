@@ -258,10 +258,10 @@ Click the **`🛠️ Debug`** button (or press `Escape`) to toggle the built-in 
 | **Catalog Search & Fuzzy Matching** | Unicode NFC normalization and Sorensen-Dice n-gram similarity | [`src/util/text.ts`](src/util/text.ts), [`src/tools/catalog.ts`](src/tools/catalog.ts) |
 | **Budget Enforcement** | Real-time budget tracking; requires explicit user approval before exceeding budget | [`src/tools/guards.ts`](src/tools/guards.ts) |
 | **Order Safety & Refresh** | Two-turn order placement; cart edit during confirmation resets hash and requires re-confirmation | [`src/tools/guards.ts`](src/tools/guards.ts), [`src/tools/cart.ts`](src/tools/cart.ts) |
-| **Two-Stage Interruption** | Dynamic volume ducking (20%), sustained barge-in cutoff (350 ms), history truncation | [`static/js/playback.js`](static/js/playback.js), [`static/js/audio.js`](static/js/audio.js) |
+| **Two-Stage Interruption** | Dynamic volume ducking, sustained barge-in cutoff, history truncation | [`client/src/services/playbackQueue.ts`](client/src/services/playbackQueue.ts), [`client/src/services/audioEngine.ts`](client/src/services/audioEngine.ts) |
 | **Speech Normalization** | Currency expansion (`₹` -> `rupees`), markdown stripper, abbreviation protector | [`src/speech/normalize.ts`](src/speech/normalize.ts) |
-| **Stateless Resilience** | Client-held state in `localStorage` resubmitted each turn; survives page reloads | [`static/js/store.js`](static/js/store.js) |
-| **Observability** | Structured JSON logging; real-time in-app debug drawer; sanitized session log download | [`static/js/debug.js`](static/js/debug.js) |
+| **Stateless Resilience** | Client-held state in `localStorage` resubmitted each turn; survives page reloads | [`client/src/services/voiceController.ts`](client/src/services/voiceController.ts) |
+| **Observability** | Structured JSON logging; real-time in-app debug drawer with `/ws` event ring buffer | [`client/src/components/drawers/DebugDrawer.tsx`](client/src/components/drawers/DebugDrawer.tsx) |
 
 *For a full unscripted spoken evaluation script, see [`docs/demo_guide.md`](docs/demo_guide.md).*
 
@@ -308,19 +308,9 @@ Click the **`🛠️ Debug`** button (or press `Escape`) to toggle the built-in 
 │   ├── config.ts               # Environment configuration loader
 │   ├── server.ts               # Express server factory
 │   └── types.ts                # TypeScript data interfaces
-├── static/                     # Mobile-first frontend assets
-│   ├── audio/                  # Pre-rendered fixed audio clips (.wav)
-│   ├── js/                     # Modular client-side JavaScript
-│   │   ├── api.js              # Resilient SSE stream reader
-│   │   ├── audio.js            # Mic capture, 16kHz resampling, VAD & WAV
-│   │   ├── debug.js            # Telemetry drawer & session log export
-│   │   ├── main.js             # Application lifecycle orchestrator
-│   │   ├── playback.js         # Audio playback queue & interruption
-│   │   ├── settings.js         # Runtime tuning settings modal
-│   │   ├── store.js            # LocalStorage persistence manager
-│   │   └── ui.js               # Reactive DOM rendering & product cards
-│   ├── index.html              # Main single-page application
-│   └── styles.css              # Responsive styles & animations
+├── client/                     # React 19 + Vite + Tailwind v4 frontend (builds to dist/public/)
+│   ├── public/                 # Pre-rendered fixed audio clips (.wav) & pcmWorklet.js
+│   └── src/                    # Plain-TS services/, Zustand store/, components/ & drawers/
 ├── tests/                      # Automated test suites
 │   ├── scenarios/              # Milestone 6 scenario runner & tests
 │   │   ├── data/               # Extended test scenarios (TP1–TP3)

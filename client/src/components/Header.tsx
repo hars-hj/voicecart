@@ -2,6 +2,8 @@ import { memo, useEffect, useRef, useState } from 'react';
 import {
   Bug,
   Check,
+  ChevronDown,
+  LogOut,
   MicOff,
   MoreVertical,
   Package,
@@ -9,9 +11,12 @@ import {
   ShoppingBasket,
   SlidersHorizontal,
   Trash2,
+  User,
   WifiOff
 } from 'lucide-react';
 import { useVoiceCartStore } from '../store/useVoiceCartStore';
+import { voiceController } from '../services/voiceController';
+import { AuthModal } from './AuthModal';
 
 const VoiceStatusPill = memo(function VoiceStatusPill() {
   const agentPhase = useVoiceCartStore((s) => s.agentPhase);
@@ -235,52 +240,160 @@ const SettingsMenu = memo(function SettingsMenu() {
   );
 });
 
-export const Header = memo(function Header() {
-  const openDrawer = useVoiceCartStore((s) => s.openDrawer);
+const AccountControl = memo(function AccountControl({
+  onOpenAuth
+}: {
+  onOpenAuth: () => void;
+}) {
+  const storageMode = useVoiceCartStore((s) => s.storageMode);
+  const user = useVoiceCartStore((s) => s.user);
+  const [open, setOpen] = useState(false);
+  const menuRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!open) return;
+
+    const handlePointerDown = (event: MouseEvent) => {
+      if (menuRef.current && !menuRef.current.contains(event.target as Node)) {
+        setOpen(false);
+      }
+    };
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        setOpen(false);
+      }
+    };
+
+    document.addEventListener('mousedown', handlePointerDown);
+    document.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.removeEventListener('mousedown', handlePointerDown);
+      document.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [open]);
+
+  if (storageMode !== 'postgres') {
+    return null;
+  }
+
+  if (!user) {
+    return (
+      <button
+        type="button"
+        onClick={onOpenAuth}
+        className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-botanical-border bg-botanical-soft px-2.5 text-sm font-semibold text-botanical transition-colors hover:bg-botanical hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-botanical sm:px-3"
+      >
+        <User className="h-4 w-4 shrink-0" aria-hidden="true" />
+        <span className="hidden sm:inline">Sign in</span>
+      </button>
+    );
+  }
+
+  const initial = (user.name || user.email || '?').trim().charAt(0).toUpperCase();
+  const displayName = user.name?.trim().split(/\s+/)[0] || user.email;
 
   return (
-    <header className="shrink-0 border-b border-stone bg-surface px-3 py-2.5 sm:px-5">
-      <div className="flex flex-wrap items-center justify-between gap-2 md:grid md:grid-cols-[auto_minmax(0,1fr)_auto] md:gap-4">
-        <div className="flex shrink-0 items-center gap-2.5">
-          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-botanical text-white">
-            <ShoppingBasket className="h-5 w-5" aria-hidden="true" />
-          </div>
-          <div className="min-w-0 leading-tight">
-            <h1 className="text-base font-bold tracking-tight text-ink">VoiceCart</h1>
-            <p className="hidden text-xs text-ink-muted sm:block">
-              Voice Shopping Assistant
-            </p>
-          </div>
-        </div>
+    <div ref={menuRef} className="relative">
+      <button
+        type="button"
+        aria-label={`Account menu for ${user.name || user.email}`}
+        aria-haspopup="menu"
+        aria-expanded={open}
+        onClick={() => setOpen((prev) => !prev)}
+        className="inline-flex h-9 max-w-[140px] items-center gap-1.5 rounded-lg border border-stone bg-surface px-2 text-sm font-medium text-ink transition-colors hover:bg-soft focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-botanical"
+      >
+        <span
+          aria-hidden="true"
+          className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-botanical text-xs font-bold text-white"
+        >
+          {initial}
+        </span>
+        <span className="hidden truncate sm:inline">{displayName}</span>
+        <ChevronDown className="hidden h-3.5 w-3.5 shrink-0 text-ink-muted sm:block" aria-hidden="true" />
+      </button>
 
-        <div className="order-3 flex w-full justify-center md:order-2 md:w-auto md:min-w-0">
-          <VoiceStatusPill />
-        </div>
-
-        <nav aria-label="Shopper controls" className="order-2 flex shrink-0 items-center gap-1.5 sm:gap-2 md:order-3">
+      {open ? (
+        <div
+          role="menu"
+          aria-label="Account"
+          className="absolute right-0 z-40 mt-2 w-56 rounded-xl border border-stone bg-surface p-1.5 shadow-sm"
+        >
+          <div className="px-3 py-2">
+            <p className="truncate text-sm font-semibold text-ink">{user.name}</p>
+            <p className="truncate text-xs text-ink-muted">{user.email}</p>
+          </div>
+          <div className="my-1 border-t border-stone" />
           <button
             type="button"
-            aria-label="Orders"
-            onClick={() => openDrawer('orders')}
-            className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-stone bg-surface px-2.5 text-sm font-medium text-ink transition-colors hover:bg-soft focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-botanical sm:px-3"
+            role="menuitem"
+            onClick={() => {
+              setOpen(false);
+              void voiceController.logout();
+            }}
+            className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left text-sm font-medium text-ink transition-colors hover:bg-soft focus-visible:outline-2 focus-visible:outline-botanical"
           >
-            <Package className="h-4 w-4 shrink-0 text-ink-muted" aria-hidden="true" />
-            <span className="hidden md:inline">Orders</span>
+            <LogOut className="h-4 w-4 text-ink-muted" aria-hidden="true" />
+            Sign out
           </button>
+        </div>
+      ) : null}
+    </div>
+  );
+});
 
-          <button
-            type="button"
-            aria-label="Preferences"
-            onClick={() => openDrawer('preferences')}
-            className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-stone bg-surface px-2.5 text-sm font-medium text-ink transition-colors hover:bg-soft focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-botanical sm:px-3"
-          >
-            <SlidersHorizontal className="h-4 w-4 shrink-0 text-ink-muted" aria-hidden="true" />
-            <span className="hidden md:inline">Preferences</span>
-          </button>
+export const Header = memo(function Header() {
+  const openDrawer = useVoiceCartStore((s) => s.openDrawer);
+  const [authOpen, setAuthOpen] = useState(false);
 
-          <SettingsMenu />
-        </nav>
-      </div>
-    </header>
+  return (
+    <>
+      <header className="shrink-0 border-b border-stone bg-surface px-3 py-2.5 sm:px-5">
+        <div className="flex flex-wrap items-center justify-between gap-2 md:grid md:grid-cols-[auto_minmax(0,1fr)_auto] md:gap-4">
+          <div className="flex shrink-0 items-center gap-2.5">
+            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-botanical text-white">
+              <ShoppingBasket className="h-5 w-5" aria-hidden="true" />
+            </div>
+            <div className="min-w-0 leading-tight">
+              <h1 className="text-base font-bold tracking-tight text-ink">VoiceCart</h1>
+              <p className="hidden text-xs text-ink-muted sm:block">
+                Voice Shopping Assistant
+              </p>
+            </div>
+          </div>
+
+          <div className="order-3 flex w-full justify-center md:order-2 md:w-auto md:min-w-0">
+            <VoiceStatusPill />
+          </div>
+
+          <nav aria-label="Shopper controls" className="order-2 flex shrink-0 items-center gap-1.5 sm:gap-2 md:order-3">
+            <button
+              type="button"
+              aria-label="Orders"
+              onClick={() => openDrawer('orders')}
+              className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-stone bg-surface px-2.5 text-sm font-medium text-ink transition-colors hover:bg-soft focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-botanical sm:px-3"
+            >
+              <Package className="h-4 w-4 shrink-0 text-ink-muted" aria-hidden="true" />
+              <span className="hidden md:inline">Orders</span>
+            </button>
+
+            <button
+              type="button"
+              aria-label="Preferences"
+              onClick={() => openDrawer('preferences')}
+              className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-stone bg-surface px-2.5 text-sm font-medium text-ink transition-colors hover:bg-soft focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-botanical sm:px-3"
+            >
+              <SlidersHorizontal className="h-4 w-4 shrink-0 text-ink-muted" aria-hidden="true" />
+              <span className="hidden md:inline">Preferences</span>
+            </button>
+
+            <AccountControl onOpenAuth={() => setAuthOpen(true)} />
+
+            <SettingsMenu />
+          </nav>
+        </div>
+      </header>
+
+      <AuthModal open={authOpen} onClose={() => setAuthOpen(false)} />
+    </>
   );
 });

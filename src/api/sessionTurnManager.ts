@@ -175,7 +175,8 @@ export class SessionTurnManager {
         sessionId,
         userId: userId ?? null,
         turnId: actionId,
-        userText: `[UI action: ${action}]`
+        userText: `[UI action: ${action}]`,
+        sessionStore
       });
 
       // Track transient later-turn guard indices in runtime memory (supports postgres mode without DB migration).
@@ -216,6 +217,7 @@ export class SessionTurnManager {
           action,
           summary,
           context_note: contextNote,
+          ...(result.data ? { data: result.data } : {}),
           ...(orderEvent ? { order_event: orderEvent } : {}),
           state,
           cart_lines: cartLines,
@@ -605,6 +607,7 @@ export class SessionTurnManager {
                 catalog,
                 sessionId: freshSession.sessionId,
                 userId: freshSession.userId,
+                sessionStore,
                 overrideState: freshSession.state,
                 overrideMessages: freshSession.messages,
                 skipSTT: opts.skipSTT,

@@ -1,6 +1,6 @@
 import { ShoppingState, ToolResult } from '../types';
 import { Catalog, defaultCatalog } from '../tools/catalog';
-import { TOOL_DEFINITIONS, executeToolAsync } from '../tools/registry';
+import { TOOL_DEFINITIONS, executeToolAsync, OrderHistoryProvider } from '../tools/registry';
 import { validateToolArgs, NormalizedAlias, SanitizedSentinel } from '../tools/schemas';
 import { buildConfirmedCartState, buildToolRejection } from '../tools/toolResponse';
 import { LLMAdapter, ChatMessage, LLMStreamEvent } from '../adapters/llm/types';
@@ -12,7 +12,8 @@ export const READ_ONLY_TOOLS = new Set<string>([
   'get_product_details',
   'recommend_complementary',
   'compare_products',
-  'view_cart'
+  'view_cart',
+  'get_order_history'
 ]);
 
 export const MUTATING_TOOLS = new Set<string>([
@@ -87,6 +88,7 @@ export async function runToolLoop(
     sessionId?: string;
     userId?: string | null;
     turnId?: string;
+    sessionStore?: OrderHistoryProvider | null;
     signal?: AbortSignal;
     onMutatingToolStart?: () => void;
     onTextDelta?: (delta: string) => void;
@@ -308,7 +310,8 @@ export async function runToolLoop(
             userText: options.userText,
             sessionId: options.sessionId,
             userId: options.userId,
-            turnId: options.turnId
+            turnId: options.turnId,
+            sessionStore: options.sessionStore
           });
         }
         const tElapsed = Date.now() - t0;

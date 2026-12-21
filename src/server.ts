@@ -77,16 +77,16 @@ export function createApp(deps: ServerDeps = {}): Express {
     })
   );
 
-  // Determine static path (support running from dist/ or src/ or cwd)
+  // Determine built React frontend directory (support running from dist/ or src/ or cwd)
   const candidateStaticDirs = [
-    path.resolve(process.cwd(), 'static'),
-    path.join(__dirname, '..', 'static'),
-    path.join(__dirname, 'static')
+    path.resolve(process.cwd(), 'dist', 'public'),
+    path.join(__dirname, 'public'),
+    path.join(__dirname, '..', 'dist', 'public')
   ];
 
   const staticDir = candidateStaticDirs.find((d) => fs.existsSync(d)) || candidateStaticDirs[0];
 
-  // Serve static files
+  // Serve built frontend static assets
   app.use(express.static(staticDir));
 
   // Catch-all for HTML fallback

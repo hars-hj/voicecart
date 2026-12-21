@@ -119,5 +119,51 @@ describe.runIf(Boolean(dbUrl))('Wave A PostgreSQL Integration Tests', () => {
     // Verify orders list returns the persisted order
     const orders = await sessionStore.listOrders({ sessionId: guest.sessionId });
     expect(orders.some((o) => o.id === orderRes1.data!.order_event.id)).toBe(true);
+
+    // Verify get_order_history voice tool returns formatted orders
+    const histRes = await executeToolAsync(state, 'get_order_history', { limit: 5 }, catalog, {
+      sessionId: guest.sessionId,
+      sessionStore
+    });
+    expect(histRes.status).toBe('OK');
+    expect(histRes.data!.orders.some((o: any) => o.order_id === orderRes1.data!.order_event.id)).toBe(true);
+  });
+
+  it('persists signed-in user profile across resetSession', async () => {
+    const email = `profile-test-${Date.now()}@example.com`;
+    const inserted = await conn.sql<{ id: string }[]>`
+      INSERT INTO users (email, name, password_hash)
+      VALUES (${email}, 'Profile Tester', 'scrypt$test$hash')
+      RETURNING id
+    `;
+    const userId = String(inserted[0].id);
+    const guest = await sessionStore.getOrCreateSession(null);
+    const sessionId = await sessionStore.mergeGuestSessionIntoUser({
+      guestSessionId: guest.sessionId,
+      userId
+    });
+
+    const state = createInitialState();
+    state.preferences = { diet: 'veg' };
+    state.instructions = ['Keep replies short'];
+    state.budget = 500;
+    state.cart = { P013: 1 };
+
+    await sessionStore.saveTurnOutcome({
+      sessionId,
+      state,
+      turnId: 't-profile-1',
+      userText: 'Save my preferences',
+      assistantText: 'Saved.'
+    });
+
+    const afterReset = await sessionStore.resetSession(sessionId);
+    expect(afterReset.state.cart).toEqual({});
+    expect(afterReset.messages).toEqual([]);
+    expect(afterReset.state.preferences).toEqual({ diet: 'veg' });
+    expect(afterReset.state.instructions).toEqual(['Keep replies short']);
+    expect(afterReset.state.budget).toBe(500);
+
+    await conn.sql`DELETE FROM users WHERE id = ${userId}::uuid`;
   });
 });

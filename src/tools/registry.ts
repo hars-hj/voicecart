@@ -423,14 +423,52 @@ export const TOOL_DEFINITIONS = [
       },
       required: ['confirmation_id']
     }
+  },
+  {
+    name: 'get_order_history',
+    description: 'Fetch the customer’s recent completed orders (order_id, date, total, and items with verified product_id, name, quantity, and unit_price_inr). Call this when asked what they ordered previously or to reorder a past order.',
+    parameters: {
+      type: 'object',
+      properties: {
+        limit: {
+          type: 'number',
+          minimum: 1,
+          maximum: 10,
+          description: 'Number of recent orders to return (integer 1 to 10, default 5)'
+        }
+      }
+    }
   }
 ];
+
+export interface OrderHistoryItem {
+  product_id: string;
+  product_name: string;
+  quantity: number;
+  unit_price_inr: number;
+}
+
+export interface OrderHistoryProvider {
+  listOrders(params: {
+    sessionId: string;
+    userId?: string | null;
+    limit?: number;
+  }): Promise<
+    Array<{
+      id: string;
+      created_at: string;
+      total_inr: number;
+      items: OrderHistoryItem[];
+    }>
+  >;
+}
 
 export interface ToolExecutionContext {
   userText?: string;
   sessionId?: string;
   userId?: string | null;
   turnId?: string;
+  sessionStore?: OrderHistoryProvider | null;
 }
 
 function extractSearchOptions(item: Record<string, any>, state?: ShoppingState) {
@@ -573,6 +611,41 @@ export async function executeToolAsync(
       );
 
       return buildBatchSearchResult(state, catalog, searchResults);
+    }
+
+    if (name === 'get_order_history') {
+      if (!context?.sessionStore || !context?.sessionId) {
+        return buildToolSuccess({
+          orders: [],
+          note: 'Order history is unavailable in stateless mode.'
+        });
+      }
+
+      const parsedLimit =
+        args.limit !== undefined && args.limit !== null ? Number(args.limit) : 5;
+      const limit = Number.isInteger(parsedLimit)
+        ? Math.max(1, Math.min(10, parsedLimit))
+        : 5;
+
+      const rawOrders = await context.sessionStore.listOrders({
+        sessionId: context.sessionId,
+        userId: context.userId ?? null,
+        limit
+      });
+
+      const orders = rawOrders.slice(0, limit).map((o) => ({
+        order_id: o.id,
+        created_at: o.created_at,
+        total_inr: o.total_inr,
+        items: (o.items || []).map((it) => ({
+          product_id: it.product_id,
+          name: it.product_name,
+          quantity: it.quantity,
+          unit_price_inr: it.unit_price_inr
+        }))
+      }));
+
+      return buildToolSuccess({ orders });
     }
 
     if (

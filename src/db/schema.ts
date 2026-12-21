@@ -43,6 +43,8 @@ export const users = pgTable('users', {
   name: text('name').notNull(),
   passwordHash: text('password_hash').notNull(),
   preferences: jsonb('preferences').$type<Record<string, any>>().notNull().default({}),
+  instructions: jsonb('instructions').$type<string[]>().notNull().default([]),
+  defaultBudget: integer('default_budget'),
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
   updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow()
 });

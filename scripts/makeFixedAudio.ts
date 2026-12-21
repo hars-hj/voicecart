@@ -11,7 +11,7 @@ export const FIXED_PHRASES = {
 };
 
 export async function generateFixedAudio(outputDir?: string): Promise<Record<string, { durationSec: number; bytes: number }>> {
-  const targetDir = outputDir || path.resolve(process.cwd(), 'static', 'audio');
+  const targetDir = outputDir || path.resolve(process.cwd(), 'client', 'public', 'audio');
   if (!fs.existsSync(targetDir)) {
     fs.mkdirSync(targetDir, { recursive: true });
   }

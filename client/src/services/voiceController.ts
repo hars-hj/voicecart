@@ -33,6 +33,9 @@ import {
   fetchConfig,
   fetchOrders,
   fetchSession,
+  loginAccount,
+  logoutAccount,
+  registerAccount,
   resetServerSession,
   sendTurnSSE
 } from './sseFallback';
@@ -833,13 +836,89 @@ export class VoiceController {
             void this.refreshOrders();
           }
           store.showToast(result.summary || 'Order placed!', { tone: 'success' });
+        } else if (args.action === 'batch_add_to_cart') {
+          const processed = Array.isArray(result.data?.items_processed)
+            ? (result.data!.items_processed as Array<Record<string, any>>)
+            : [];
+          const overBudgetItems = processed
+            .filter((it) => it?.error_code === 'OVER_BUDGET' && it?.details?.product_id)
+            .map((it) => {
+              const pid = String(it.details.product_id);
+              const original = args.items.find((orig) => orig.product_id === pid);
+              return {
+                product_id: pid,
+                quantity: original?.quantity ?? 1,
+                ...(original?.unit ? { unit: original.unit } : {})
+              };
+            });
+
+          if (overBudgetItems.length > 0) {
+            store.showToast(
+              result.summary || 'Some items exceed your budget.',
+              {
+                tone: 'warning',
+                action: {
+                  label: 'Override budget',
+                  onClick: () => {
+                    store.clearToast();
+                    void this.sendUiAction(
+                      {
+                        action: 'batch_add_to_cart',
+                        items: overBudgetItems,
+                        confirm_over_budget: true
+                      },
+                      { busyKey }
+                    );
+                  }
+                }
+              }
+            );
+          } else if (!options.quietSuccess && result.summary) {
+            const hasSkipped = processed.some((it) => it?.status !== 'OK');
+            store.showToast(result.summary, {
+              tone: hasSkipped ? 'warning' : 'success'
+            });
+          }
         } else if (!options.quietSuccess && result.summary) {
           store.showToast(result.summary, {
             tone: args.action === 'request_order_confirmation' ? 'default' : 'success'
           });
         }
       } else {
-        if (result.error_code === 'OVER_BUDGET' && args.action === 'add_to_cart') {
+        if (result.error_code === 'OVER_BUDGET' && args.action === 'batch_add_to_cart') {
+          const processed = Array.isArray(result.details?.items_processed)
+            ? (result.details!.items_processed as Array<Record<string, any>>)
+            : [];
+          const overBudgetItems = processed
+            .filter((it) => it?.error_code === 'OVER_BUDGET' && it?.details?.product_id)
+            .map((it) => {
+              const pid = String(it.details.product_id);
+              const original = args.items.find((orig) => orig.product_id === pid);
+              return {
+                product_id: pid,
+                quantity: original?.quantity ?? 1,
+                ...(original?.unit ? { unit: original.unit } : {})
+              };
+            });
+          const retryItems = overBudgetItems.length > 0 ? overBudgetItems : args.items;
+          store.showToast(result.message || 'Adding these items exceeds your budget.', {
+            tone: 'warning',
+            action: {
+              label: 'Override budget',
+              onClick: () => {
+                store.clearToast();
+                void this.sendUiAction(
+                  {
+                    action: 'batch_add_to_cart',
+                    items: retryItems,
+                    confirm_over_budget: true
+                  },
+                  { busyKey }
+                );
+              }
+            }
+          });
+        } else if (result.error_code === 'OVER_BUDGET' && args.action === 'add_to_cart') {
           store.showToast(result.message || 'Adding this item exceeds your budget.', {
             tone: 'warning',
             action: {
@@ -900,6 +979,73 @@ export class VoiceController {
         .getState()
         .setLastError(err instanceof Error ? err.message : 'Failed to load orders.');
     }
+  }
+
+  private async resyncAfterAuth(): Promise<void> {
+    this.clearSlowTimer();
+    this.clearSafetyTimer();
+    this.turnInFlight = null;
+    this.turnDoneReceived = false;
+    this.activeGeneratingTurnId = null;
+    this.turnQueue.length = 0;
+
+    try {
+      const fresh = await fetchSession();
+      this.storageMode = fresh.mode;
+      this.applySessionToStore(fresh);
+      this.wsClient.setSessionId(fresh.session_id);
+    } catch {
+      // WebSocket reconnect below will emit session_sync once connected.
+    }
+
+    this.wsClient.reconnect();
+    if (this.storageMode === 'postgres') {
+      void this.refreshOrders();
+    }
+  }
+
+  public async login(
+    email: string,
+    password: string
+  ): Promise<{ ok: boolean; error?: string }> {
+    const res = await loginAccount(email, password);
+    if (!res.ok) return { ok: false, error: res.error };
+
+    await this.resyncAfterAuth();
+    const displayName = res.user?.name || email;
+    useVoiceCartStore.getState().showToast(`Signed in as ${displayName}.`, {
+      tone: 'success'
+    });
+    return { ok: true };
+  }
+
+  public async register(
+    name: string,
+    email: string,
+    password: string
+  ): Promise<{ ok: boolean; error?: string }> {
+    const res = await registerAccount(name, email, password);
+    if (!res.ok) return { ok: false, error: res.error };
+
+    await this.resyncAfterAuth();
+    const displayName = res.user?.name || name;
+    useVoiceCartStore.getState().showToast(`Account created for ${displayName}.`, {
+      tone: 'success'
+    });
+    return { ok: true };
+  }
+
+  public async logout(): Promise<void> {
+    const res = await logoutAccount();
+    const store = useVoiceCartStore.getState();
+    if (!res.ok) {
+      store.showToast(res.error || 'Could not sign out.', { tone: 'error' });
+      return;
+    }
+
+    store.setOrders([]);
+    await this.resyncAfterAuth();
+    store.showToast('Signed out.');
   }
 
   public resumeAudioAfterBlock(): void {

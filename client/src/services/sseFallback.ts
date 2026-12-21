@@ -1,5 +1,5 @@
 // client/src/services/sseFallback.ts
-// REST + POST /api/turn SSE fallback helpers matching static/js/api.js.
+// REST + POST /api/turn SSE fallback helpers.
 
 import type {
   AppConfig,
@@ -7,6 +7,7 @@ import type {
   ChatMessage,
   InterruptionStats,
   OrderSummary,
+  PublicUser,
   SessionSyncData,
   ShoppingState,
   TurnController,
@@ -92,6 +93,65 @@ export async function fetchOrders(): Promise<OrderSummary[]> {
   }
   const data = (await res.json()) as { orders?: OrderSummary[] };
   return Array.isArray(data.orders) ? data.orders : [];
+}
+
+export interface AuthApiResult {
+  ok: boolean;
+  user?: PublicUser;
+  session_id?: string;
+  error?: string;
+}
+
+export async function loginAccount(email: string, password: string): Promise<AuthApiResult> {
+  const res = await fetch('/api/auth/login', {
+    method: 'POST',
+    credentials: 'include',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ email, password })
+  });
+  const body = (await res.json().catch(() => ({}))) as {
+    user?: PublicUser;
+    session_id?: string;
+    error?: string;
+  };
+  if (!res.ok) {
+    return { ok: false, error: body.error || `Sign in failed (HTTP ${res.status}).` };
+  }
+  return { ok: true, user: body.user, session_id: body.session_id };
+}
+
+export async function registerAccount(
+  name: string,
+  email: string,
+  password: string
+): Promise<AuthApiResult> {
+  const res = await fetch('/api/auth/register', {
+    method: 'POST',
+    credentials: 'include',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ name, email, password })
+  });
+  const body = (await res.json().catch(() => ({}))) as {
+    user?: PublicUser;
+    session_id?: string;
+    error?: string;
+  };
+  if (!res.ok) {
+    return { ok: false, error: body.error || `Account creation failed (HTTP ${res.status}).` };
+  }
+  return { ok: true, user: body.user, session_id: body.session_id };
+}
+
+export async function logoutAccount(): Promise<{ ok: boolean; error?: string }> {
+  const res = await fetch('/api/auth/logout', {
+    method: 'POST',
+    credentials: 'include'
+  });
+  if (!res.ok) {
+    const body = (await res.json().catch(() => ({}))) as { error?: string };
+    return { ok: false, error: body.error || `Sign out failed (HTTP ${res.status}).` };
+  }
+  return { ok: true };
 }
 
 interface ProductsPageResponse {

@@ -9,6 +9,68 @@ export interface PublicUser {
   email: string;
   name: string;
   preferences?: Record<string, any>;
+  instructions?: string[];
+  default_budget?: number | null;
+}
+
+interface UserProfileFields {
+  preferences: Record<string, any>;
+  instructions: string[];
+  budget: number | null;
+}
+
+function normalizeBudget(value: unknown): number | null {
+  if (value === null || value === undefined || value === '') return null;
+  const num = Number(value);
+  if (!Number.isFinite(num) || num <= 0) return null;
+  return Math.round(num);
+}
+
+function normalizeInstructions(value: unknown): string[] {
+  if (!Array.isArray(value)) return [];
+  const seen = new Set<string>();
+  const out: string[] = [];
+  for (const item of value) {
+    const trimmed = String(item ?? '').trim();
+    if (!trimmed) continue;
+    const key = trimmed.toLowerCase();
+    if (seen.has(key)) continue;
+    seen.add(key);
+    out.push(trimmed);
+  }
+  return out;
+}
+
+function normalizePreferences(value: unknown): Record<string, any> {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return {};
+  return { ...(value as Record<string, any>) };
+}
+
+function mergeProfiles(...profiles: UserProfileFields[]): UserProfileFields {
+  let preferences: Record<string, any> = {};
+  const instructionsSeen = new Set<string>();
+  const instructions: string[] = [];
+  let budget: number | null = null;
+
+  for (const profile of profiles) {
+    const prefs = normalizePreferences(profile.preferences);
+    if (Object.keys(prefs).length > 0) {
+      preferences = { ...preferences, ...prefs };
+    }
+    for (const inst of normalizeInstructions(profile.instructions)) {
+      const key = inst.toLowerCase();
+      if (!instructionsSeen.has(key)) {
+        instructionsSeen.add(key);
+        instructions.push(inst);
+      }
+    }
+    const nextBudget = normalizeBudget(profile.budget);
+    if (nextBudget !== null) {
+      budget = nextBudget;
+    }
+  }
+
+  return { preferences, instructions, budget };
 }
 
 export interface SessionRecord {
@@ -165,18 +227,34 @@ export class PostgresSessionStore {
     let user: PublicUser | null = null;
     if (row.user_id) {
       const uRows = await this.conn.sql<any[]>`
-        SELECT id, email, name, preferences
+        SELECT id, email, name, preferences, instructions, default_budget
         FROM users
         WHERE id = ${row.user_id}::uuid
         LIMIT 1
       `;
       if (uRows.length > 0) {
+        const uPrefs = normalizePreferences(uRows[0].preferences);
+        const uInstructions = normalizeInstructions(uRows[0].instructions);
+        const uBudget = normalizeBudget(uRows[0].default_budget);
         user = {
           id: String(uRows[0].id),
           email: String(uRows[0].email),
           name: String(uRows[0].name),
-          preferences: uRows[0].preferences || {}
+          preferences: uPrefs,
+          instructions: uInstructions,
+          default_budget: uBudget
         };
+
+        // Hydrate empty session profile fields from the user's saved profile.
+        if (Object.keys(state.preferences).length === 0 && Object.keys(uPrefs).length > 0) {
+          state.preferences = { ...uPrefs };
+        }
+        if (state.instructions.length === 0 && uInstructions.length > 0) {
+          state.instructions = [...uInstructions];
+        }
+        if (state.budget === null && uBudget !== null) {
+          state.budget = uBudget;
+        }
       }
     }
 
@@ -215,11 +293,15 @@ export class PostgresSessionStore {
     const { sessionId, state, turnId, userText, assistantText } = params;
 
     await this.conn.sql.begin(async (tx) => {
-      await tx`
+      const normalizedBudget = normalizeBudget(state.budget);
+      const cleanPreferences = normalizePreferences(state.preferences);
+      const cleanInstructions = normalizeInstructions(state.instructions);
+
+      const updatedRows = await tx<{ user_id: string | null }[]>`
         UPDATE sessions
-        SET budget = ${state.budget},
-            preferences = ${JSON.stringify(state.preferences || {})}::jsonb,
-            instructions = ${JSON.stringify(state.instructions || [])}::jsonb,
+        SET budget = ${normalizedBudget},
+            preferences = ${JSON.stringify(cleanPreferences)}::jsonb,
+            instructions = ${JSON.stringify(cleanInstructions)}::jsonb,
             last_shown = ${JSON.stringify({
               last_search: state.last_search || [],
               last_recommendations: state.last_recommendations || []
@@ -233,7 +315,21 @@ export class PostgresSessionStore {
             last_cart_action = ${state.last_cart_action ? JSON.stringify(state.last_cart_action) : null}::jsonb,
             updated_at = now()
         WHERE id = ${sessionId}::uuid
+        RETURNING user_id
       `;
+
+      // Sync profile changes back to users strictly for signed-in sessions.
+      const ownerUserId = updatedRows[0]?.user_id ? String(updatedRows[0].user_id) : null;
+      if (ownerUserId) {
+        await tx`
+          UPDATE users
+          SET preferences = ${JSON.stringify(cleanPreferences)}::jsonb,
+              instructions = ${JSON.stringify(cleanInstructions)}::jsonb,
+              default_budget = ${normalizedBudget},
+              updated_at = now()
+          WHERE id = ${ownerUserId}::uuid
+        `;
+      }
 
       // Sync cart_items with state.cart
       await tx`DELETE FROM cart_items WHERE session_id = ${sessionId}::uuid`;
@@ -284,13 +380,36 @@ export class PostgresSessionStore {
   public async resetSession(sessionId: string): Promise<SessionRecord> {
     const fresh = createInitialState();
     await this.conn.sql.begin(async (tx) => {
+      const sessRows = await tx<{ user_id: string | null }[]>`
+        SELECT user_id FROM sessions WHERE id = ${sessionId}::uuid LIMIT 1
+      `;
+      const ownerUserId = sessRows[0]?.user_id ? String(sessRows[0].user_id) : null;
+
+      let preservedPrefs: Record<string, any> = {};
+      let preservedInstructions: string[] = [];
+      let preservedBudget: number | null = null;
+
+      if (ownerUserId) {
+        const uRows = await tx<any[]>`
+          SELECT preferences, instructions, default_budget
+          FROM users
+          WHERE id = ${ownerUserId}::uuid
+          LIMIT 1
+        `;
+        if (uRows.length > 0) {
+          preservedPrefs = normalizePreferences(uRows[0].preferences);
+          preservedInstructions = normalizeInstructions(uRows[0].instructions);
+          preservedBudget = normalizeBudget(uRows[0].default_budget);
+        }
+      }
+
       await tx`DELETE FROM cart_items WHERE session_id = ${sessionId}::uuid`;
       await tx`DELETE FROM messages WHERE session_id = ${sessionId}::uuid`;
       await tx`
         UPDATE sessions
-        SET budget = null,
-            preferences = '{}'::jsonb,
-            instructions = '[]'::jsonb,
+        SET budget = ${preservedBudget},
+            preferences = ${JSON.stringify(preservedPrefs)}::jsonb,
+            instructions = ${JSON.stringify(preservedInstructions)}::jsonb,
             last_shown = '[]'::jsonb,
             pending_order = null,
             order_placed = false,
@@ -307,7 +426,7 @@ export class PostgresSessionStore {
   }
 
   /**
-   * Attaches or merges a guest session's cart, messages, and orders into an authenticated user.
+   * Attaches or merges a guest session's cart, messages, profile, and orders into an authenticated user.
    */
   public async mergeGuestSessionIntoUser(params: {
     guestSessionId: string;
@@ -316,8 +435,33 @@ export class PostgresSessionStore {
     const { guestSessionId, userId } = params;
 
     return await this.conn.sql.begin(async (tx) => {
-      const existingUserSessions = await tx<{ id: string }[]>`
-        SELECT id FROM sessions
+      const guestRows = await tx<any[]>`
+        SELECT preferences, instructions, budget
+        FROM sessions
+        WHERE id = ${guestSessionId}::uuid
+        LIMIT 1
+      `;
+      const guestProfile: UserProfileFields = {
+        preferences: normalizePreferences(guestRows[0]?.preferences),
+        instructions: normalizeInstructions(guestRows[0]?.instructions),
+        budget: normalizeBudget(guestRows[0]?.budget)
+      };
+
+      const userRows = await tx<any[]>`
+        SELECT preferences, instructions, default_budget
+        FROM users
+        WHERE id = ${userId}::uuid
+        LIMIT 1
+      `;
+      const storedUserProfile: UserProfileFields = {
+        preferences: normalizePreferences(userRows[0]?.preferences),
+        instructions: normalizeInstructions(userRows[0]?.instructions),
+        budget: normalizeBudget(userRows[0]?.default_budget)
+      };
+
+      const existingUserSessions = await tx<any[]>`
+        SELECT id, preferences, instructions, budget
+        FROM sessions
         WHERE user_id = ${userId}::uuid AND id <> ${guestSessionId}::uuid AND expires_at > now()
         ORDER BY updated_at DESC
         LIMIT 1
@@ -331,15 +475,52 @@ export class PostgresSessionStore {
       `;
 
       if (existingUserSessions.length === 0) {
+        const merged = mergeProfiles(storedUserProfile, guestProfile);
+        await tx`
+          UPDATE users
+          SET preferences = ${JSON.stringify(merged.preferences)}::jsonb,
+              instructions = ${JSON.stringify(merged.instructions)}::jsonb,
+              default_budget = ${merged.budget},
+              updated_at = now()
+          WHERE id = ${userId}::uuid
+        `;
         await tx`
           UPDATE sessions
-          SET user_id = ${userId}::uuid, updated_at = now()
+          SET user_id = ${userId}::uuid,
+              preferences = ${JSON.stringify(merged.preferences)}::jsonb,
+              instructions = ${JSON.stringify(merged.instructions)}::jsonb,
+              budget = ${merged.budget},
+              updated_at = now()
           WHERE id = ${guestSessionId}::uuid
         `;
         return guestSessionId;
       }
 
-      const targetSessionId = String(existingUserSessions[0].id);
+      const targetRow = existingUserSessions[0];
+      const targetSessionId = String(targetRow.id);
+      const targetProfile: UserProfileFields = {
+        preferences: normalizePreferences(targetRow.preferences),
+        instructions: normalizeInstructions(targetRow.instructions),
+        budget: normalizeBudget(targetRow.budget)
+      };
+      const merged = mergeProfiles(storedUserProfile, targetProfile, guestProfile);
+
+      await tx`
+        UPDATE users
+        SET preferences = ${JSON.stringify(merged.preferences)}::jsonb,
+            instructions = ${JSON.stringify(merged.instructions)}::jsonb,
+            default_budget = ${merged.budget},
+            updated_at = now()
+        WHERE id = ${userId}::uuid
+      `;
+      await tx`
+        UPDATE sessions
+        SET preferences = ${JSON.stringify(merged.preferences)}::jsonb,
+            instructions = ${JSON.stringify(merged.instructions)}::jsonb,
+            budget = ${merged.budget},
+            updated_at = now()
+        WHERE id = ${targetSessionId}::uuid
+      `;
 
       // Merge guest cart items into target user session
       const guestCart = await tx<{ product_id: string; quantity: number }[]>`
@@ -377,22 +558,28 @@ export class PostgresSessionStore {
   public async listOrders(params: {
     sessionId: string;
     userId?: string | null;
+    limit?: number;
   }): Promise<OrderSummary[]> {
     const { sessionId, userId } = params;
+    const rawLimit = params.limit ?? 25;
+    const safeLimit = Number.isFinite(rawLimit)
+      ? Math.max(1, Math.min(25, Math.floor(rawLimit)))
+      : 25;
+
     const orderRows = userId
       ? await this.conn.sql<any[]>`
           SELECT id, total_inr, status, created_at
           FROM orders
           WHERE user_id = ${userId}::uuid
           ORDER BY created_at DESC
-          LIMIT 25
+          LIMIT ${safeLimit}
         `
       : await this.conn.sql<any[]>`
           SELECT id, total_inr, status, created_at
           FROM orders
           WHERE session_id = ${sessionId}::uuid
           ORDER BY created_at DESC
-          LIMIT 25
+          LIMIT ${safeLimit}
         `;
 
     if (orderRows.length === 0) return [];

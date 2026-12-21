@@ -152,7 +152,7 @@ export function loadConfig(): AppConfig {
   const port = parseInt(process.env.PORT || '8000', 10);
   const env = process.env.NODE_ENV || 'development';
   const logLevel = process.env.LOG_LEVEL || 'INFO';
-  const staticDir = path.resolve(process.cwd(), 'static');
+  const staticDir = path.resolve(process.cwd(), 'dist', 'public');
   const configDir = path.resolve(process.cwd(), 'config');
 
   const configPath = path.join(configDir, 'config.json');

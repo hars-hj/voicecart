@@ -128,22 +128,19 @@ sequenceDiagram
 
 ## 5. Subsystems
 
-### 5.1 Frontend (`static/`)
-No bundler or client build step; served directly as ES6 modules:
-- **Audio & Calibrated Energy VAD (`static/js/audio.js`)**:
-  - Captures `16 kHz` mono PCM (`AudioContext` + WAV encoder) with echo cancellation, noise suppression, and auto-gain control.
-  - Startup noise calibration (~1.5 s) adapts `speechThreshold` and `bargeinThreshold` to ambient noise.
-  - Default `VAD_CONFIG` parameters: `endSilenceMs: 1100`, `prerollMs: 400`, `negativeSpeechThreshold: 0.3`, `minSpeechMs: 250`, `maxUtteranceS: 25`. Segments under 250 ms of active speech frames are discarded locally.
-  - **Two-Stage Barge-in**: Initial speech energy above `bargeinThreshold` ducks playback volume to `0.2`; sustained speech for `>= 350 ms` stops playback and triggers a turn; brief noise restores full volume without losing context.
-- **Turn Coordinator (`static/js/main.js`)**:
-  - Maintains `turnInFlight` lock, `turnSeqMap` / `latestValidTurnSeq` stale-event filtering, `turnQueue` (max 3 queued turns across voice, text, and product-card clicks), 25 s slow-turn clip timer (`slowTimer`), and 75 s safety timeout (`turnSafetyTimer`).
-  - When a turn is interrupted via barge-in, assistant conversation history is truncated to the sentences actually heard and `{ heard_sentences, total_sentences }` is sent on the next request.
-- **Playback (`static/js/playback.js`)**:
-  - Converts base64 WAV audio to `Blob` URLs (`URL.createObjectURL`) and revokes them after playback or cancellation to avoid HTML5 data-URI stalls.
-- **State, UI & Telemetry (`static/js/store.js`, `ui.js`, `settings.js`, `api.js`, `debug.js`)**:
-  - `localStorage` keys: `vsa.deviceId`, `vsa.conversation`, `vsa.profile`, `vsa.settings`.
-  - Settings modal exposes TTS pace and VAD sensitivity controls plus session data clear.
-  - Debug drawer shows live VAD energy, `CURRENT_STATE` JSON, tool execution telemetry, stage latencies, and one-click JSON log export (audio and API secrets excluded).
+### 5.1 Frontend (`client/` → built to `dist/public/`)
+React 19 + Vite + TypeScript + Tailwind CSS v4 + Zustand, with WebSocket/audio/VAD/playback isolated in plain TypeScript services outside React:
+- **Audio & Calibrated Energy VAD (`client/src/services/audioEngine.ts` + `client/public/pcmWorklet.js`)**:
+  - Captures `16 kHz` mono `linear16` PCM (`AudioWorklet` with `ScriptProcessorNode` fallback) with echo cancellation, noise suppression, and auto-gain control.
+  - Supports `live` (hands-free continuous VAD) and `hold` (push-to-talk) modes.
+  - **Two-Stage Barge-in**: Initial speech energy above `bargeinThreshold` ducks playback volume; sustained speech for `>= bargeinMinMs` stops playback and triggers a turn; brief noise restores full volume without losing context.
+- **Voice Orchestrator (`client/src/services/voiceController.ts`)**:
+  - Coordinates `wsClient`, `audioEngine`, `playbackQueue`, `sseFallback`, turn locks, stale-turn filtering, Phase A coalesced transcripts, and deterministic `ui_action` sync.
+- **Playback (`client/src/services/playbackQueue.ts`)**:
+  - Converts base64 audio to `Blob` URLs (`URL.createObjectURL`) and revokes them after playback or cancellation to avoid HTML5 data-URI stalls.
+- **State, UI & Telemetry (`client/src/store/useVoiceCartStore.ts`, `client/src/components/`)**:
+  - Fresh Market 3-column layout (Voice & Transcript Rail, Center Discovery Stage, Right Cart & Budget Panel) plus slide-over drawers (`Orders`, `Preferences`, `Debug`).
+  - Persists stateless fallback state and local orders in `localStorage`.
 
 ### 5.2 Backend Pipeline & Adapters (`src/`)
 - **Orchestrator (`src/core/orchestrator.ts`)**:
@@ -203,11 +200,11 @@ No bundler or client build step; served directly as ES6 modules:
 │   ├── config.ts
 │   ├── server.ts
 │   └── types.ts
-├── static/
-│   ├── audio/                    # Pre-rendered English fixed WAVs (greeting, didnt_catch, error, slow)
-│   ├── js/                       # api.js, audio.js, debug.js, main.js, playback.js, settings.js, store.js, ui.js
-│   ├── index.html
-│   └── styles.css
+├── client/                       # React 19 + Vite + Tailwind v4 frontend (builds to dist/public/)
+│   ├── public/
+│   │   ├── audio/                # Pre-rendered English fixed WAVs (greeting, didnt_catch, error, slow)
+│   │   └── pcmWorklet.js         # 16 kHz mono PCM AudioWorklet processor
+│   └── src/                      # services/, store/, types/, utils/, components/
 └── tests/
     ├── scenarios/                # Python E2E scenario runner & unit tests
     └── unit/                     # 35 Vitest unit & integration test files (166 tests)

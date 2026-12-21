@@ -61,25 +61,28 @@ export function createAuthRouter(
       const inserted = await conn.sql<any[]>`
         INSERT INTO users (email, name, password_hash)
         VALUES (${email}, ${name}, ${passwordHash})
-        RETURNING id, email, name, preferences
+        RETURNING id, email, name, preferences, instructions, default_budget
       `;
-      const user = {
-        id: String(inserted[0].id),
-        email: String(inserted[0].email),
-        name: String(inserted[0].name),
-        preferences: inserted[0].preferences || {}
-      };
+      const userId = String(inserted[0].id);
 
       const currentSession = req.vsaSession || (await sessionStore.getOrCreateSession(null));
       const targetSessionId = await sessionStore.mergeGuestSessionIntoUser({
         guestSessionId: currentSession.sessionId,
-        userId: user.id
+        userId
       });
       const newToken = await sessionStore.rotateSessionToken(targetSessionId);
       setSessionCookie(res, newToken);
 
+      const mergedSession = await sessionStore.loadSession(targetSessionId);
       res.status(201).json({
-        user,
+        user: mergedSession.user || {
+          id: userId,
+          email: String(inserted[0].email),
+          name: String(inserted[0].name),
+          preferences: inserted[0].preferences || {},
+          instructions: Array.isArray(inserted[0].instructions) ? inserted[0].instructions : [],
+          default_budget: inserted[0].default_budget !== null ? Number(inserted[0].default_budget) : null
+        },
         session_id: targetSessionId
       });
     } catch (err: any) {
@@ -105,7 +108,7 @@ export function createAuthRouter(
 
     try {
       const rows = await conn.sql<any[]>`
-        SELECT id, email, name, password_hash, preferences
+        SELECT id, email, name, password_hash, preferences, instructions, default_budget
         FROM users
         WHERE email = ${email}
         LIMIT 1
@@ -115,23 +118,26 @@ export function createAuthRouter(
         return;
       }
 
-      const user = {
-        id: String(rows[0].id),
-        email: String(rows[0].email),
-        name: String(rows[0].name),
-        preferences: rows[0].preferences || {}
-      };
+      const userId = String(rows[0].id);
 
       const currentSession = req.vsaSession || (await sessionStore.getOrCreateSession(null));
       const targetSessionId = await sessionStore.mergeGuestSessionIntoUser({
         guestSessionId: currentSession.sessionId,
-        userId: user.id
+        userId
       });
       const newToken = await sessionStore.rotateSessionToken(targetSessionId);
       setSessionCookie(res, newToken);
 
+      const mergedSession = await sessionStore.loadSession(targetSessionId);
       res.status(200).json({
-        user,
+        user: mergedSession.user || {
+          id: userId,
+          email: String(rows[0].email),
+          name: String(rows[0].name),
+          preferences: rows[0].preferences || {},
+          instructions: Array.isArray(rows[0].instructions) ? rows[0].instructions : [],
+          default_budget: rows[0].default_budget !== null ? Number(rows[0].default_budget) : null
+        },
         session_id: targetSessionId
       });
     } catch (err: any) {

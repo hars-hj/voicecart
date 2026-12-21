@@ -100,21 +100,6 @@ describe('Milestone 0 acceptance tests', () => {
     expect(res.body).not.toHaveProperty('languages');
   });
 
-  it('Static frontend files exist and have valid structure', () => {
-    const staticDir = path.resolve(process.cwd(), 'static');
-    const indexHtml = fs.readFileSync(path.join(staticDir, 'index.html'), 'utf-8');
-    const stylesCss = fs.readFileSync(path.join(staticDir, 'styles.css'), 'utf-8');
-    const mainJs = fs.readFileSync(path.join(staticDir, 'js', 'main.js'), 'utf-8');
-
-    expect(indexHtml).toContain('Voice Shopping Assistant');
-    expect(indexHtml).toContain('Start Assistant');
-    expect(indexHtml).toContain('id="btn-start"');
-    expect(stylesCss).toContain('--primary');
-    expect(mainJs).toContain('pollHealth');
-    expect(mainJs).toContain('getUserMedia');
-    expect(mainJs).toContain('/api/test-sse');
-  });
-
   it('GET /api/test-sse sets SSE headers and streams events with heartbeat', async () => {
     vi.useFakeTimers();
 

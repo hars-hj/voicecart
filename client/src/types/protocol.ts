@@ -30,6 +30,7 @@ export interface ToastNotice {
 
 export type UiActionName =
   | 'add_to_cart'
+  | 'batch_add_to_cart'
   | 'update_quantity'
   | 'remove_from_cart'
   | 'clear_cart'
@@ -42,12 +43,23 @@ export type UiActionName =
   | 'request_order_confirmation'
   | 'place_order';
 
+export interface BatchAddItemArg {
+  product_id: string;
+  quantity: number;
+  unit?: 'pack' | 'piece' | 'kg' | 'g' | 'l' | 'ml';
+}
+
 export type UiActionArgs =
   | {
       action: 'add_to_cart';
       product_id: string;
       quantity?: number;
       unit?: 'pack' | 'piece' | 'kg' | 'g' | 'l' | 'ml';
+      confirm_over_budget?: boolean;
+    }
+  | {
+      action: 'batch_add_to_cart';
+      items: BatchAddItemArg[];
       confirm_over_budget?: boolean;
     }
   | {
@@ -101,6 +113,7 @@ export interface UiActionResultData {
   action: UiActionName | string;
   summary?: string;
   context_note?: string;
+  data?: Record<string, unknown>;
   order_event?: {
     id?: string;
     order_id?: string;
@@ -235,6 +248,8 @@ export interface PublicUser {
   email: string;
   name: string;
   preferences?: Record<string, unknown>;
+  instructions?: string[];
+  default_budget?: number | null;
 }
 
 export interface ChatMessage {

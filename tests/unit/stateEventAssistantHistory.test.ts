@@ -3,8 +3,6 @@ import { processTurn } from '../../src/core/orchestrator';
 import { MockLLMAdapter } from '../../src/adapters/llm/mock';
 import { ShoppingState } from '../../src/types';
 import { createInitialState } from '../../src/core/state';
-// @ts-ignore untyped browser JS module
-import { DebugManager } from '../../static/js/debug.js';
 
 describe('SSE State Event Assistant Text & Client History Integrity', () => {
   it('Server emits state event with assistant_text and total_sentences before sentence audio', async () => {
@@ -52,40 +50,6 @@ describe('SSE State Event Assistant Text & Client History Integrity', () => {
     expect(stateEv).toHaveProperty('cart_lines');
     expect(stateEv).toHaveProperty('cart_total');
     expect(stateEv.turn_id).toBe('turn_test_state_fields');
-  });
-
-  it('DebugManager writes session log entry from state event data so it is never missing', () => {
-    const debug = new DebugManager();
-    debug.startTurn('turn-101', 'Can I get milk?');
-
-    // Simulate state event arriving
-    debug.recordState({
-      turn_id: 'turn-101',
-      state: { cart: { P003: 1 } },
-      assistant_text: 'Added milk to your cart.',
-      total_sentences: 1
-    }, 'turn-101');
-
-    // Turn log MUST be present in sessionTurns immediately after state event
-    expect(debug.sessionTurns.length).toBe(1);
-    expect(debug.sessionTurns[0].turn_id).toBe('turn-101');
-    expect(debug.sessionTurns[0].assistant_text).toBe('Added milk to your cart.');
-    expect(debug.sessionTurns[0].state_snapshot).toBeDefined();
-
-    // Exported session log contains the turn even if done event NEVER arrived
-    const exportDataBeforeDone: any = debug.getSessionLogExport();
-    expect(exportDataBeforeDone.turns_count).toBe(1);
-    expect(exportDataBeforeDone.turns[0].assistant_text).toBe('Added milk to your cart.');
-
-    // When done event arrives later, it enriches the turn log without duplicating it
-    debug.finishTurn({
-      turn_id: 'turn-101',
-      assistant_text: 'Added milk to your cart.',
-      metrics: { total_ms: 120 }
-    }, 'turn-101');
-
-    expect(debug.sessionTurns.length).toBe(1);
-    expect(debug.sessionTurns[0].metrics.total_ms).toBe(120);
   });
 
   it('Simulates client event handling: assistant text is added on state event, never discarded, and next turn has alternating history', () => {

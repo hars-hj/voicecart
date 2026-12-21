@@ -368,4 +368,58 @@ describe('WebSocket ui_action deterministic handler', () => {
     expect(storedState.cart.P001).toBe(1);
     expect(storedMessages.at(-1)?.text).toContain('[User updated cart via UI:');
   });
+
+  it('reorders via ui_action batch_add_to_cart, reports skipped OUT_OF_STOCK items, and enforces OVER_BUDGET', async () => {
+    const ws = new WebSocket(baseUrl);
+    await waitForMessage(ws, (m) => m.type === 'session_sync');
+
+    const outOfStockProduct = defaultCatalog.getAll().find((p) => !p.in_stock);
+    expect(outOfStockProduct).toBeDefined();
+
+    const batchRes = await sendUiActionAndWait(ws, {
+      action: 'batch_add_to_cart',
+      items: [
+        { product_id: 'P013', quantity: 2, unit: 'pack' }, // Toned Milk ₹27 * 2 = ₹54
+        { product_id: outOfStockProduct!.id, quantity: 1, unit: 'pack' }
+      ]
+    });
+    expect(batchRes.result.ok).toBe(true);
+    expect(batchRes.stateMsg.cart_total).toBe(54);
+    expect(batchRes.result.context_note).toContain('[User updated cart via UI:');
+    expect(batchRes.result.context_note).toContain('skipped');
+    const processed = batchRes.result.data?.items_processed;
+    expect(Array.isArray(processed)).toBe(true);
+    expect(processed[0].status).toBe('OK');
+    expect(processed[1].status).toBe('REJECTED');
+    expect(processed[1].error_code).toBe('OUT_OF_STOCK');
+
+    // Enforce OVER_BUDGET on batch_add_to_cart
+    const setBudget = await sendUiActionAndWait(ws, {
+      action: 'set_budget',
+      amount_inr: 100,
+      state: batchRes.stateMsg.state
+    });
+    expect(setBudget.result.ok).toBe(true);
+
+    const overBudgetBatch = await sendUiActionAndWait(ws, {
+      action: 'batch_add_to_cart',
+      items: [{ product_id: 'P001', quantity: 1, unit: 'pack' }], // ₹320
+      state: setBudget.stateMsg.state
+    });
+    expect(overBudgetBatch.result.ok).toBe(false);
+    expect(overBudgetBatch.result.error_code).toBe('OVER_BUDGET');
+    expect(overBudgetBatch.stateMsg.cart_total).toBe(54);
+
+    // Override on subsequent turn succeeds
+    const overrideBatch = await sendUiActionAndWait(ws, {
+      action: 'batch_add_to_cart',
+      items: [{ product_id: 'P001', quantity: 1, unit: 'pack' }],
+      confirm_over_budget: true,
+      state: overBudgetBatch.stateMsg.state
+    });
+    expect(overrideBatch.result.ok).toBe(true);
+    expect(overrideBatch.stateMsg.cart_total).toBe(374);
+
+    ws.close();
+  });
 });

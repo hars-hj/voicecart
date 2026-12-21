@@ -1,5 +1,6 @@
 import { memo, useEffect, useState } from 'react';
-import { Package, RefreshCw } from 'lucide-react';
+import { Package, RefreshCw, RotateCcw } from 'lucide-react';
+import { cartActions } from '../../services/cartActions';
 import { useVoiceCartStore } from '../../store/useVoiceCartStore';
 import { formatInr, formatQuantity } from '../../utils/productDisplay';
 import { DrawerShell } from './DrawerShell';
@@ -24,6 +25,7 @@ export const OrdersDrawer = memo(function OrdersDrawer() {
   const localOrders = useVoiceCartStore((s) => s.localOrders);
   const storageMode = useVoiceCartStore((s) => s.storageMode);
   const refreshOrders = useVoiceCartStore((s) => s.refreshOrders);
+  const busyActionKeys = useVoiceCartStore((s) => s.busyActionKeys);
 
   const open = activeDrawer === 'orders';
   const [loading, setLoading] = useState(false);
@@ -131,11 +133,33 @@ export const OrdersDrawer = memo(function OrdersDrawer() {
                 </ul>
               ) : null}
 
-              <div className="mt-2.5 flex items-center justify-between border-t border-stone pt-2 text-sm">
-                <span className="text-xs text-ink-muted">Total</span>
-                <span className="tabular-nums font-bold text-ink">
-                  {formatInr(order.total_inr)}
-                </span>
+              <div className="mt-2.5 flex items-center justify-between gap-3 border-t border-stone pt-2.5 text-sm">
+                <div>
+                  <span className="text-xs text-ink-muted">Total</span>{' '}
+                  <span className="tabular-nums font-bold text-ink">
+                    {formatInr(order.total_inr)}
+                  </span>
+                </div>
+
+                {order.items.length > 0 ? (
+                  <button
+                    type="button"
+                    disabled={Boolean(busyActionKeys[`reorder:${order.id}`])}
+                    onClick={() =>
+                      void cartActions.reorder(
+                        order.id,
+                        order.items.map((item) => ({
+                          product_id: item.product_id,
+                          quantity: item.quantity
+                        }))
+                      )
+                    }
+                    className="inline-flex shrink-0 items-center gap-1.5 rounded-lg bg-botanical px-3 py-1.5 text-xs font-semibold text-white transition-colors hover:bg-botanical-hover disabled:cursor-not-allowed disabled:opacity-55 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-botanical"
+                  >
+                    <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
+                    {busyActionKeys[`reorder:${order.id}`] ? 'Reordering...' : 'Reorder'}
+                  </button>
+                ) : null}
               </div>
             </li>
           ))}

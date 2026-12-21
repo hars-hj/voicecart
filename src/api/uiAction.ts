@@ -5,6 +5,7 @@ import { ToolResult } from '../types';
 
 export const UI_ACTION_NAMES = [
   'add_to_cart',
+  'batch_add_to_cart',
   'update_quantity',
   'remove_from_cart',
   'clear_cart',
@@ -42,6 +43,19 @@ const ActionArgsSchemas: Record<UiActionName, z.ZodTypeAny> = {
     product_id: z.string().trim().min(1, 'product_id is required'),
     quantity: z.number().finite().positive('quantity must be greater than 0').optional().default(1),
     unit: CartUnitSchema,
+    confirm_over_budget: z.boolean().optional().default(false)
+  }),
+  batch_add_to_cart: z.object({
+    items: z
+      .array(
+        z.object({
+          product_id: z.string().trim().min(1, 'product_id is required'),
+          quantity: z.number().finite().positive('quantity must be greater than 0'),
+          unit: CartUnitSchema
+        })
+      )
+      .min(1, 'items must contain at least 1 item')
+      .max(20, 'items can contain at most 20 items'),
     confirm_over_budget: z.boolean().optional().default(false)
   }),
   update_quantity: z.object({
@@ -157,6 +171,52 @@ export function buildUiActionSummary(
       return {
         summary,
         contextNote: `[User updated cart via UI: added ${qty} ${unit} of ${productName}. Cart total is now ${formatInrPlain(cartTotal)}.]`
+      };
+    }
+    case 'batch_add_to_cart': {
+      const processed: any[] = Array.isArray(data.items_processed) ? data.items_processed : [];
+      const added = processed.filter((it) => it?.status === 'OK');
+      const skipped = processed.filter((it) => it?.status !== 'OK');
+      const addedNames = added
+        .map((it) => String(it?.data?.name || it?.data?.product_id || 'item'))
+        .join(', ');
+      const skippedNames = skipped
+        .map((it) => {
+          const name = String(it?.details?.name || it?.details?.product_id || 'item');
+          const reason =
+            it?.error_code === 'OUT_OF_STOCK'
+              ? 'out of stock'
+              : it?.error_code === 'OVER_BUDGET'
+                ? 'over budget'
+                : it?.error_code === 'PACKAGING_MISMATCH'
+                  ? 'pack size mismatch'
+                  : 'unavailable';
+          return `${name} (${reason})`;
+        })
+        .join(', ');
+
+      const summaryParts: string[] = [];
+      if (added.length > 0) {
+        summaryParts.push(
+          skipped.length > 0
+            ? `Added ${added.length} of ${processed.length} items.`
+            : `Added ${added.length} ${added.length === 1 ? 'item' : 'items'} to cart.`
+        );
+      }
+      if (skipped.length > 0) {
+        summaryParts.push(`Skipped: ${skippedNames}.`);
+      }
+
+      const noteParts = [
+        `added ${added.length} item(s)${addedNames ? ` (${addedNames})` : ''}`
+      ];
+      if (skipped.length > 0) {
+        noteParts.push(`skipped ${skippedNames}`);
+      }
+
+      return {
+        summary: summaryParts.join(' ') || `Processed ${processed.length} items.`,
+        contextNote: `[User updated cart via UI: ${noteParts.join('; ')}. Cart total is now ${formatInrPlain(cartTotal)}.]`
       };
     }
     case 'update_quantity': {

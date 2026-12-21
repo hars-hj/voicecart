@@ -2,7 +2,7 @@ import { describe, it, expect, vi } from 'vitest';
 import { z } from 'zod';
 import { validateToolArgs, TOOL_ARG_SCHEMAS } from '../../src/tools/schemas';
 import { TOOL_DEFINITIONS, executeToolAsync } from '../../src/tools/registry';
-import { runToolLoop } from '../../src/core/llmLoop';
+import { runToolLoop, READ_ONLY_TOOLS } from '../../src/core/llmLoop';
 import { MockLLMAdapter } from '../../src/adapters/llm/mock';
 import { ResilientLLMAdapter } from '../../src/adapters/llm/resilience';
 import { createInitialState } from '../../src/core/state';
@@ -465,5 +465,72 @@ describe('Tool Schemas, Self-Correction & Rank Resolution', () => {
     );
     expect(res.status).toBe('OK');
     expect(res.data!.products.some((p: any) => p.id === 'P112')).toBe(true);
+  });
+
+  it('registers get_order_history as the 21st read-only tool with stateless and postgres behavior', async () => {
+    expect(TOOL_DEFINITIONS).toHaveLength(21);
+    expect(Object.keys(TOOL_ARG_SCHEMAS)).toHaveLength(21);
+    expect(READ_ONLY_TOOLS.has('get_order_history')).toBe(true);
+
+    const defVal = validateToolArgs('get_order_history', {});
+    expect(defVal.ok).toBe(true);
+    if (defVal.ok) {
+      expect(defVal.args.limit).toBe(5);
+    }
+    expect(validateToolArgs('get_order_history', { limit: 0 }).ok).toBe(false);
+    expect(validateToolArgs('get_order_history', { limit: 11 }).ok).toBe(false);
+    expect(validateToolArgs('get_order_history', { limit: 2.5 }).ok).toBe(false);
+    expect(validateToolArgs('get_order_history', { limit: 3 }).ok).toBe(true);
+
+    const state = createInitialState();
+    const statelessRes = await executeToolAsync(state, 'get_order_history', { limit: 5 }, defaultCatalog);
+    expect(statelessRes.status).toBe('OK');
+    expect(statelessRes.data!.orders).toEqual([]);
+    expect(statelessRes.data!.note).toContain('stateless mode');
+
+    const mockStore = {
+      async listOrders({ limit }: { sessionId: string; userId?: string | null; limit?: number }) {
+        expect(limit).toBe(2);
+        return [
+          {
+            id: 'ORD-101',
+            created_at: '2026-12-20T10:00:00.000Z',
+            total_inr: 102,
+            items: [
+              {
+                product_id: 'P013',
+                product_name: 'Toned Milk 500 ml',
+                quantity: 2,
+                unit_price_inr: 27
+              },
+              {
+                product_id: 'P017',
+                product_name: 'Sugar 1 kg',
+                quantity: 1,
+                unit_price_inr: 48
+              }
+            ]
+          }
+        ];
+      }
+    };
+
+    const pgRes = await executeToolAsync(state, 'get_order_history', { limit: 2 }, defaultCatalog, {
+      sessionId: 'sess-1',
+      userId: 'user-1',
+      sessionStore: mockStore
+    });
+    expect(pgRes.status).toBe('OK');
+    expect(pgRes.data!.orders).toEqual([
+      {
+        order_id: 'ORD-101',
+        created_at: '2026-12-20T10:00:00.000Z',
+        total_inr: 102,
+        items: [
+          { product_id: 'P013', name: 'Toned Milk 500 ml', quantity: 2, unit_price_inr: 27 },
+          { product_id: 'P017', name: 'Sugar 1 kg', quantity: 1, unit_price_inr: 48 }
+        ]
+      }
+    ]);
   });
 });
