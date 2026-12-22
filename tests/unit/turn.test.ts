@@ -225,9 +225,9 @@ describe('Turn Endpoint & SSE Stream unit tests', () => {
     expect(state1.pending_order.cart_total).toBe(22);
     expect(state1.pending_order.confirmation_id).toBeDefined();
 
-    // Turn 2: Customer confirms in a subsequent turn. Model calls place_order with confirmation_id.
+    // Turn 2: Customer confirms in a subsequent turn. Model calls place_order (backend injects confirmation_id).
     mockAdapter.scriptResponse(undefined, [
-      { name: 'place_order', args: { confirmation_id: state1.pending_order.confirmation_id } }
+      { name: 'place_order', args: {} }
     ]);
     mockAdapter.scriptResponse('Your order has been placed successfully.');
 

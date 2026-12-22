@@ -187,10 +187,10 @@ describe('Milestone 6 Scenario Integration Suite (tests/unit/scenarios.test.ts)'
     expect(res3.state.pending_order?.cart_total).toBe(632);
     expect(res3.state.pending_order?.confirmation_id).toBeDefined();
 
-    // Turn 4: Final confirmation in next turn -> places order with confirmation_id!
+    // Turn 4: Final confirmation in next turn -> places order with backend-injected confirmation_id!
     const mock4 = new MockLLMAdapter([
       {
-        toolCalls: [{ id: 'c4', name: 'place_order', args: { confirmation_id: res3.state.pending_order!.confirmation_id } }]
+        toolCalls: [{ id: 'c4', name: 'place_order', args: {} }]
       },
       {
         text: 'Your order is confirmed! Total is ₹632.00. Thank you.'

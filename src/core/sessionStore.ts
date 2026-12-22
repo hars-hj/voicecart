@@ -190,6 +190,10 @@ export class PostgresSessionStore {
     const lastRecommendations = !Array.isArray(rawShown) && Array.isArray(rawShown?.last_recommendations)
       ? rawShown.last_recommendations
       : [];
+    const lastOrderProductIds =
+      !Array.isArray(rawShown) && Array.isArray(rawShown?.last_order_product_ids)
+        ? rawShown.last_order_product_ids
+        : [];
 
     const state = recomputeState(
       {
@@ -199,6 +203,7 @@ export class PostgresSessionStore {
         instructions: Array.isArray(row.instructions) ? row.instructions : [],
         last_search: lastSearch,
         last_recommendations: lastRecommendations,
+        last_order_product_ids: lastOrderProductIds,
         pending_order: row.pending_order || null,
         order_placed: Boolean(row.order_placed),
         order_total: row.order_total !== null ? Number(row.order_total) : null,
@@ -304,7 +309,8 @@ export class PostgresSessionStore {
             instructions = ${JSON.stringify(cleanInstructions)}::jsonb,
             last_shown = ${JSON.stringify({
               last_search: state.last_search || [],
-              last_recommendations: state.last_recommendations || []
+              last_recommendations: state.last_recommendations || [],
+              last_order_product_ids: state.last_order_product_ids || []
             })}::jsonb,
             pending_order = ${state.pending_order ? JSON.stringify(state.pending_order) : null}::jsonb,
             order_placed = ${Boolean(state.order_placed)},

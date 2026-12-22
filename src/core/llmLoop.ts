@@ -1,6 +1,7 @@
 import { ShoppingState, ToolResult } from '../types';
 import { Catalog, defaultCatalog } from '../tools/catalog';
-import { TOOL_DEFINITIONS, executeToolAsync, OrderHistoryProvider } from '../tools/registry';
+import { executeToolAsync, OrderHistoryProvider } from '../tools/registry';
+import { selectToolsForTurn } from '../tools/toolSelector';
 import { validateToolArgs, NormalizedAlias, SanitizedSentinel } from '../tools/schemas';
 import { buildConfirmedCartState, buildToolRejection } from '../tools/toolResponse';
 import { LLMAdapter, ChatMessage, LLMStreamEvent } from '../adapters/llm/types';
@@ -143,8 +144,10 @@ export async function runToolLoop(
     const textChunks: string[] = [];
     const turnToolCalls: Array<{ id: string; name: string; args: Record<string, any> }> = [];
 
+    const activeTools = selectToolsForTurn(state);
+
     try {
-      const stream = adapter.generateStream(systemPrompt, loopMessages, TOOL_DEFINITIONS, {
+      const stream = adapter.generateStream(systemPrompt, loopMessages, activeTools, {
         signal: options.signal
       });
 
@@ -189,7 +192,7 @@ export async function runToolLoop(
     ttftMsList.push(ttftMs ?? callDuration);
 
     const generatedText = textChunks.join('');
-    console.log(`[LLMLoop] Iteration ${modelCallsCount} completed in ${callDuration}ms. Output: "${generatedText.slice(0, 100)}${generatedText.length > 100 ? '...' : ''}" | Tool calls: ${turnToolCalls.length}`);
+    console.log(`[LLMLoop] Iteration ${modelCallsCount} completed in ${callDuration}ms (tools: ${activeTools.length}). Output: "${generatedText.slice(0, 100)}${generatedText.length > 100 ? '...' : ''}" | Tool calls: ${turnToolCalls.length}`);
 
     if (process.env.DEBUG_LLM_INPUT === '1') {
       let currentStateBlock: any = null;
@@ -304,9 +307,16 @@ export async function runToolLoop(
             hasMutated = true;
             options.onMutatingToolStart?.();
           }
-          console.log(`[LLMLoop] Executing tool '${tc.name}' with args:`, JSON.stringify(validation.args));
+          const execArgs =
+            tc.name === 'place_order'
+              ? {
+                  ...validation.args,
+                  confirmation_id: state.pending_order?.confirmation_id ?? ''
+                }
+              : validation.args;
+          console.log(`[LLMLoop] Executing tool '${tc.name}' with args:`, JSON.stringify(execArgs));
           // Mutating tools execute atomically to completion without aborting mid-flight
-          res = await executeToolAsync(state, tc.name, validation.args, catalog, {
+          res = await executeToolAsync(state, tc.name, execArgs, catalog, {
             userText: options.userText,
             sessionId: options.sessionId,
             userId: options.userId,

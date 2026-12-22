@@ -95,8 +95,8 @@ describe('Tool Schemas, Self-Correction & Rank Resolution', () => {
       expect(updateZero.error_code).toBe('INVALID_PARAMETER');
     }
 
-    const placeMissingId = validateToolArgs('place_order', {});
-    expect(placeMissingId.ok).toBe(false);
+    const placeEmpty = validateToolArgs('place_order', {});
+    expect(placeEmpty.ok).toBe(true);
     const placeWithId = validateToolArgs('place_order', { confirmation_id: 'CONF-123456' });
     expect(placeWithId.ok).toBe(true);
   });
@@ -521,6 +521,7 @@ describe('Tool Schemas, Self-Correction & Rank Resolution', () => {
       sessionStore: mockStore
     });
     expect(pgRes.status).toBe('OK');
+    expect(state.last_order_product_ids).toEqual(['P013', 'P017']);
     expect(pgRes.data!.orders).toEqual([
       {
         order_id: 'ORD-101',

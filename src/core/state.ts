@@ -14,6 +14,7 @@ export function createInitialState(): ShoppingState {
     instructions: [],
     last_search: [],
     last_recommendations: [],
+    last_order_product_ids: [],
     pending_order: null,
     pending_over_budget_turn: null,
     pending_clear_cart_turn: null,
@@ -97,6 +98,15 @@ export function recomputeState(
   }
   if (Array.isArray(rawState.last_recommendations)) {
     base.last_recommendations = rawState.last_recommendations.slice(0, 10);
+  }
+  if (Array.isArray(rawState.last_order_product_ids)) {
+    base.last_order_product_ids = Array.from(
+      new Set(
+        rawState.last_order_product_ids
+          .map((id) => String(id || '').trim())
+          .filter(Boolean)
+      )
+    );
   }
   if (typeof rawState.pending_over_budget_turn === 'number') {
     base.pending_over_budget_turn = rawState.pending_over_budget_turn;

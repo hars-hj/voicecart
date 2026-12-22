@@ -412,16 +412,10 @@ export const TOOL_DEFINITIONS = [
   },
   {
     name: 'place_order',
-    description: 'Finalize and place the order. Requires the exact confirmation_id from request_order_confirmation, an unchanged cart, and a subsequent user confirmation message.',
+    description: 'Finalize and place the order after the customer explicitly confirms in a subsequent message following request_order_confirmation.',
     parameters: {
       type: 'object',
-      properties: {
-        confirmation_id: {
-          type: 'string',
-          description: 'Exact confirmation_id returned by request_order_confirmation'
-        }
-      },
-      required: ['confirmation_id']
+      properties: {}
     }
   },
   {
@@ -644,6 +638,15 @@ export async function executeToolAsync(
           unit_price_inr: it.unit_price_inr
         }))
       }));
+
+      const seenProductIds = new Set<string>();
+      for (const order of orders) {
+        for (const item of order.items) {
+          const pid = String(item.product_id || '').trim();
+          if (pid) seenProductIds.add(pid);
+        }
+      }
+      state.last_order_product_ids = Array.from(seenProductIds);
 
       return buildToolSuccess({ orders });
     }

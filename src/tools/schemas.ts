@@ -202,11 +202,7 @@ const RemovePreferenceSchema = z
 
 const ClearInstructionsSchema = EmptyArgsSchema;
 
-const PlaceOrderSchema = z
-  .object({
-    confirmation_id: nonEmptyStr
-  })
-  .passthrough();
+const PlaceOrderSchema = EmptyArgsSchema;
 
 const SaveInstructionSchema = z
   .object({

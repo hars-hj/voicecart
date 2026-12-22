@@ -99,6 +99,7 @@ export interface ShoppingState {
   instructions: string[];
   last_search: LastShownItem[];
   last_recommendations: LastShownItem[];
+  last_order_product_ids: string[];
   last_shown?: LastShownItem[];
   pending_order: PendingOrder | null;
   pending_over_budget_turn?: number | null;
