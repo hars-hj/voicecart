@@ -13,7 +13,7 @@ import {
 import { cartActions } from '../services/cartActions';
 import { useVoiceCartStore } from '../store/useVoiceCartStore';
 import type { CartLine, CatalogProduct, PendingOrder } from '../types/protocol';
-import { formatInr, formatQuantity } from '../utils/productDisplay';
+import { formatInr, formatQuantity, getProductImageUrl } from '../utils/productDisplay';
 import { CategoryFallbackIcon } from './ProductCard';
 
 const BudgetProgressBar = memo(function BudgetProgressBar() {
@@ -157,7 +157,7 @@ const CartLineRow = memo(function CartLineRow({
 }) {
   const [failedSrc, setFailedSrc] = useState<string | null>(null);
   const isBusy = useVoiceCartStore((s) => Boolean(s.busyActionKeys[`line:${line.product_id}`]));
-  const imageUrl = meta?.image_url?.trim() || null;
+  const imageUrl = getProductImageUrl(line.product_id, meta?.image_url);
   const showImage = Boolean(imageUrl && failedSrc !== imageUrl);
   const displayName =
     line.name && line.name !== line.product_id

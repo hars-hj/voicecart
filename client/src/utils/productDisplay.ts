@@ -49,6 +49,18 @@ export function formatCategoryLabel(category?: string): string {
   );
 }
 
+export function getProductImageUrl(
+  productId?: string | null,
+  explicitUrl?: string | null
+): string | null {
+  if (typeof explicitUrl === 'string' && explicitUrl.trim()) {
+    return explicitUrl.trim();
+  }
+  const pid = typeof productId === 'string' ? productId.trim() : '';
+  if (!pid) return null;
+  return `/images/products/${pid}.webp`;
+}
+
 export function toDisplayProduct(
   product: CatalogProduct,
   rank?: number
@@ -67,9 +79,7 @@ export function toDisplayProduct(
     fractional: Boolean(product.fractional),
     category: product.category || 'groceries',
     subcategory: product.subcategory || '',
-    image_url: typeof product.image_url === 'string' && product.image_url.trim()
-      ? product.image_url.trim()
-      : null
+    image_url: getProductImageUrl(pid, product.image_url)
   };
 }
 
@@ -106,7 +116,7 @@ export function enrichLastShown(
       fractional: item.fractional !== undefined ? item.fractional : Boolean(meta?.fractional),
       category: item.category || meta?.category || 'groceries',
       subcategory: item.subcategory || meta?.subcategory || '',
-      image_url: typeof rawImage === 'string' && rawImage.trim() ? rawImage.trim() : null
+      image_url: getProductImageUrl(item.product_id, rawImage)
     });
   }
   return result;
