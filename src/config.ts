@@ -7,6 +7,7 @@ export interface LlmConfig {
   temperature: number;
   maxCallsPerTurn: number;
   timeoutS: number;
+  dynamicToolBinding: boolean;
 }
 
 export interface SttConfig {
@@ -236,7 +237,10 @@ export function loadConfig(): AppConfig {
         : fileConfig.llm.maxCallsPerTurn,
       timeoutS: process.env.LLM_TIMEOUT_S
         ? parseInt(process.env.LLM_TIMEOUT_S, 10)
-        : fileConfig.llm.timeoutS
+        : fileConfig.llm.timeoutS,
+      dynamicToolBinding: ['true', '1'].includes(
+        (process.env.DYNAMIC_TOOL_BINDING || '').trim().toLowerCase()
+      )
     },
     stt: {
       provider: process.env.STT_PROVIDER || fileConfig.stt.provider,

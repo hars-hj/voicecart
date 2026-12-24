@@ -1,6 +1,6 @@
 import { ShoppingState, ToolResult } from '../types';
 import { Catalog, defaultCatalog } from '../tools/catalog';
-import { executeToolAsync, OrderHistoryProvider } from '../tools/registry';
+import { TOOL_DEFINITIONS, executeToolAsync, OrderHistoryProvider } from '../tools/registry';
 import { selectToolsForTurn } from '../tools/toolSelector';
 import { validateToolArgs, NormalizedAlias, SanitizedSentinel } from '../tools/schemas';
 import { buildConfirmedCartState, buildToolRejection } from '../tools/toolResponse';
@@ -76,6 +76,11 @@ export function hasToolSyntaxLeak(text: string): boolean {
   return TOOL_SYNTAX_LEAK_PATTERNS.some((pattern) => pattern.test(text));
 }
 
+export function isDynamicToolBindingEnabled(): boolean {
+  const raw = (process.env.DYNAMIC_TOOL_BINDING || '').trim().toLowerCase();
+  return raw === 'true' || raw === '1';
+}
+
 export async function runToolLoop(
   systemPrompt: string,
   historyMessages: ChatMessage[],
@@ -91,6 +96,7 @@ export async function runToolLoop(
     turnId?: string;
     sessionStore?: OrderHistoryProvider | null;
     signal?: AbortSignal;
+    dynamicToolBinding?: boolean;
     onMutatingToolStart?: () => void;
     onTextDelta?: (delta: string) => void;
     onTextStreamReset?: () => void;
@@ -144,7 +150,8 @@ export async function runToolLoop(
     const textChunks: string[] = [];
     const turnToolCalls: Array<{ id: string; name: string; args: Record<string, any> }> = [];
 
-    const activeTools = selectToolsForTurn(state);
+    const useDynamicTools = options.dynamicToolBinding ?? isDynamicToolBindingEnabled();
+    const activeTools = useDynamicTools ? selectToolsForTurn(state) : TOOL_DEFINITIONS;
 
     try {
       const stream = adapter.generateStream(systemPrompt, loopMessages, activeTools, {

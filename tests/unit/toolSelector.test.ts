@@ -182,7 +182,8 @@ describe('runToolLoop dynamic tool binding & confirmation_id injection', () => {
       'System',
       [{ role: 'user', content: 'Add salt' }],
       state,
-      spyAdapter
+      spyAdapter,
+      { dynamicToolBinding: true }
     );
 
     expect(res.modelCallsCount).toBe(3);
@@ -235,7 +236,8 @@ describe('runToolLoop dynamic tool binding & confirmation_id injection', () => {
       'System',
       [{ role: 'user', content: 'Yes, confirm.' }],
       state,
-      spyAdapter
+      spyAdapter,
+      { dynamicToolBinding: true }
     );
 
     expect(res.toolCallsExecuted[0].name).toBe('place_order');
@@ -243,5 +245,49 @@ describe('runToolLoop dynamic tool binding & confirmation_id injection', () => {
     expect(state.order_placed).toBe(true);
     expect(state.order_total).toBe(22);
     expect(state.pending_order).toBeNull();
+  });
+
+  it('binds all 21 tools statically when DYNAMIC_TOOL_BINDING is disabled', async () => {
+    const prevEnv = process.env.DYNAMIC_TOOL_BINDING;
+    delete process.env.DYNAMIC_TOOL_BINDING;
+
+    try {
+      const seenToolCounts: number[] = [];
+      let callIdx = 0;
+
+      const spyAdapter: LLMAdapter = {
+        name: 'spy-static',
+        async *generateStream(
+          _sys: string,
+          _msgs: ChatMessage[],
+          tools: any[]
+        ): AsyncGenerator<LLMStreamEvent, void, unknown> {
+          callIdx++;
+          seenToolCounts.push(tools.length);
+          if (callIdx === 1) {
+            yield {
+              type: 'tool_call',
+              tool_call_id: 'c1',
+              tool_name: 'search_products',
+              tool_args: { query: 'salt' }
+            };
+            yield { type: 'done' };
+            return;
+          }
+          yield { type: 'text_delta', text: 'Found salt.' };
+          yield { type: 'done' };
+        }
+      };
+
+      const state = createInitialState();
+      await runToolLoop('System', [{ role: 'user', content: 'Find salt' }], state, spyAdapter);
+      expect(seenToolCounts).toEqual([TOOL_DEFINITIONS.length, TOOL_DEFINITIONS.length]);
+    } finally {
+      if (prevEnv === undefined) {
+        delete process.env.DYNAMIC_TOOL_BINDING;
+      } else {
+        process.env.DYNAMIC_TOOL_BINDING = prevEnv;
+      }
+    }
   });
 });
