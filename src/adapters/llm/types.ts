@@ -12,6 +12,7 @@ export interface LLMStreamEvent {
   tool_name?: string;
   tool_args?: Record<string, any>;
   input_tokens?: number;
+  cached_input_tokens?: number;
   output_tokens?: number;
   error?: any;
 }
@@ -30,12 +31,17 @@ export interface ChatMessage {
   tool_call_id?: string;
 }
 
+export interface LLMAdapterOptions {
+  signal?: AbortSignal;
+}
+
 export interface LLMAdapter {
   readonly name: string;
   readonly modelId: string;
   generateStream(
     systemPrompt: string,
     messages: ChatMessage[],
-    tools: any[]
+    tools: any[],
+    options?: LLMAdapterOptions
   ): AsyncIterable<LLMStreamEvent>;
 }

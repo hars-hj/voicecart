@@ -1,4 +1,5 @@
-import { LLMAdapter, LLMStreamEvent, ChatMessage } from './types';
+import { LLMAdapter, LLMAdapterOptions, LLMStreamEvent, ChatMessage } from './types';
+import { throwIfAborted } from '../../util/abort';
 
 export class MockLLMAdapter implements LLMAdapter {
   public readonly name: string = 'mock';
@@ -9,8 +10,9 @@ export class MockLLMAdapter implements LLMAdapter {
   private customHandler?: (
     systemPrompt: string,
     messages: ChatMessage[],
-    tools: any[]
-  ) => LLMStreamEvent[];
+    tools: any[],
+    options?: LLMAdapterOptions
+  ) => LLMStreamEvent[] | AsyncIterable<LLMStreamEvent>;
 
   constructor(modelIdOrTurns: string | Array<{ text?: string; toolCalls?: Array<{ id?: string; name: string; args?: Record<string, any> }> }> = 'mock-v1') {
     if (Array.isArray(modelIdOrTurns)) {
@@ -51,7 +53,12 @@ export class MockLLMAdapter implements LLMAdapter {
   }
 
   public setHandler(
-    handler: (systemPrompt: string, messages: ChatMessage[], tools: any[]) => LLMStreamEvent[]
+    handler: (
+      systemPrompt: string,
+      messages: ChatMessage[],
+      tools: any[],
+      options?: LLMAdapterOptions
+    ) => LLMStreamEvent[] | AsyncIterable<LLMStreamEvent>
   ): void {
     this.customHandler = handler;
   }
@@ -65,13 +72,22 @@ export class MockLLMAdapter implements LLMAdapter {
   public async *generateStream(
     systemPrompt: string,
     messages: ChatMessage[],
-    tools: any[]
+    tools: any[],
+    options?: LLMAdapterOptions
   ): AsyncIterable<LLMStreamEvent> {
-    let events: LLMStreamEvent[];
+    throwIfAborted(options?.signal);
 
     if (this.customHandler) {
-      events = this.customHandler(systemPrompt, messages, tools);
-    } else if (this.turnIndex < this.scriptedTurns.length) {
+      const result = this.customHandler(systemPrompt, messages, tools, options);
+      for await (const ev of result) {
+        throwIfAborted(options?.signal);
+        yield ev;
+      }
+      return;
+    }
+
+    let events: LLMStreamEvent[];
+    if (this.turnIndex < this.scriptedTurns.length) {
       events = this.scriptedTurns[this.turnIndex++];
     } else {
       // Default fallback
@@ -83,6 +99,7 @@ export class MockLLMAdapter implements LLMAdapter {
     }
 
     for (const ev of events) {
+      throwIfAborted(options?.signal);
       yield ev;
     }
   }

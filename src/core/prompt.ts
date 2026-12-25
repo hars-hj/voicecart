@@ -10,8 +10,6 @@ export interface InterruptionInfo {
 }
 
 export interface PromptOptions {
-  mode?: 'codemix' | 'en';
-  userLanguage?: 'te' | 'en' | 'mixed';
   profile?: {
     name?: string;
     diet?: string;
@@ -24,24 +22,15 @@ export interface PromptOptions {
   customBasePrompt?: string;
 }
 
-let cachedCodemixPrompt: string | null = null;
 let cachedEnPrompt: string | null = null;
 
-export function loadBaseSystemPrompt(mode: 'codemix' | 'en' = 'codemix'): string {
+export function loadBaseSystemPrompt(): string {
   const configDir = path.resolve(process.cwd(), 'config');
-  if (mode === 'en') {
-    if (!cachedEnPrompt) {
-      const p = path.join(configDir, 'system_prompt_en.txt');
-      cachedEnPrompt = fs.existsSync(p) ? fs.readFileSync(p, 'utf-8').trim() : '';
-    }
-    return cachedEnPrompt;
-  } else {
-    if (!cachedCodemixPrompt) {
-      const p = path.join(configDir, 'system_prompt_codemix.txt');
-      cachedCodemixPrompt = fs.existsSync(p) ? fs.readFileSync(p, 'utf-8').trim() : '';
-    }
-    return cachedCodemixPrompt;
+  if (!cachedEnPrompt) {
+    const p = path.join(configDir, 'system_prompt_en.txt');
+    cachedEnPrompt = fs.existsSync(p) ? fs.readFileSync(p, 'utf-8').trim() : '';
   }
+  return cachedEnPrompt;
 }
 
 /**
@@ -52,25 +41,11 @@ export function buildCurrentStateDict(
   catalog: Catalog = defaultCatalog,
   options: PromptOptions = {}
 ): Record<string, any> {
-  const isEn = (options.userLanguage || state.last_user_language || options.mode) === 'en';
   const cartTotal = getCartTotal(state.cart, catalog);
   const remainingBudget = getRemainingBudget(state.budget, cartTotal);
-  let cartLines = getCartLines(state.cart, catalog);
-
-  if (isEn) {
-    cartLines = cartLines.map((line) => {
-      const { name_te, ...rest } = line;
-      return rest as any;
-    });
-  }
-
-  let lastShown = state.last_shown || [];
-  if (isEn) {
-    lastShown = lastShown.map((item) => {
-      const { name_te, ...rest } = item;
-      return rest as any;
-    });
-  }
+  const cartLines = getCartLines(state.cart, catalog);
+  const lastSearch = state.last_search || [];
+  const lastRecommendations = state.last_recommendations || [];
 
   const stateDict: Record<string, any> = {
     cart: cartLines,
@@ -79,9 +54,9 @@ export function buildCurrentStateDict(
     remaining_budget: remainingBudget,
     preferences: state.preferences || {},
     instructions: state.instructions || [],
-    last_shown: lastShown,
-    pending_order: state.pending_order,
-    user_language: options.userLanguage || state.last_user_language || 'en'
+    last_search: lastSearch,
+    last_recommendations: lastRecommendations,
+    pending_order: state.pending_order
   };
 
   if (state.last_cart_action) {
@@ -93,17 +68,16 @@ export function buildCurrentStateDict(
     const compactProfile: Record<string, any> = {};
     if (options.profile.name) compactProfile.name = options.profile.name;
     if (options.profile.diet) compactProfile.diet = options.profile.diet;
-    if (options.profile.language_pref) compactProfile.language_pref = options.profile.language_pref;
     if (options.profile.liked_brands?.length) compactProfile.liked_brands = options.profile.liked_brands;
     if (options.profile.disliked_brands?.length) compactProfile.disliked_brands = options.profile.disliked_brands;
     if (options.profile.past_orders?.length) {
       compactProfile.past_orders = options.profile.past_orders.slice(-3).map((po: any) => {
-        if (!isEn || !Array.isArray(po.items)) return po;
+        if (!Array.isArray(po.items)) return po;
         return {
           ...po,
           items: po.items.map((it: any) => {
             if (typeof it === 'object' && it !== null) {
-              const { name_te, aliases, aliases_te, ...rest } = it;
+              const { aliases, ...rest } = it;
               return rest;
             }
             return it;
@@ -125,18 +99,48 @@ export function buildCurrentStateDict(
 }
 
 /**
- * Builds the complete turn system prompt appending CURRENT_STATE JSON block.
+ * Returns the static base system prompt (cache-friendly across turns).
+ */
+export function buildStaticSystemPrompt(options: Pick<PromptOptions, 'customBasePrompt'> = {}): string {
+  return options.customBasePrompt || loadBaseSystemPrompt();
+}
+
+/**
+ * Formats the compact CURRENT_STATE line for turn injection.
+ */
+export function buildCurrentStateBlock(
+  state: ShoppingState,
+  catalog: Catalog = defaultCatalog,
+  options: PromptOptions = {}
+): string {
+  const stateDict = buildCurrentStateDict(state, catalog, options);
+  return `CURRENT_STATE: ${JSON.stringify(stateDict)}`;
+}
+
+/**
+ * Attaches dynamic CURRENT_STATE to the current user turn message (Option A),
+ * keeping the static system prompt and prior conversation prefix cacheable.
+ */
+export function formatUserTurnWithState(
+  userText: string,
+  state: ShoppingState,
+  catalog: Catalog = defaultCatalog,
+  options: PromptOptions = {}
+): string {
+  const stateBlock = buildCurrentStateBlock(state, catalog, options);
+  return `${stateBlock}\n\nCustomer: ${userText}`;
+}
+
+/**
+ * Legacy helper: builds a single system prompt with CURRENT_STATE appended.
  */
 export function buildTurnSystemPrompt(
   state: ShoppingState,
   catalog: Catalog = defaultCatalog,
   options: PromptOptions = {}
 ): string {
-  const isEn = (options.userLanguage || state.last_user_language || options.mode) === 'en';
-  const mode = options.mode || (isEn ? 'en' : 'codemix');
-  const basePrompt = options.customBasePrompt || loadBaseSystemPrompt(mode);
-  const stateDict = buildCurrentStateDict(state, catalog, { ...options, mode, userLanguage: options.userLanguage || (isEn ? 'en' : undefined) });
-  const compactJson = JSON.stringify(stateDict);
+  const basePrompt = buildStaticSystemPrompt(options);
+  const stateBlock = buildCurrentStateBlock(state, catalog, options);
 
-  return `${basePrompt}\n\nCURRENT_STATE: ${compactJson}`;
+  return `${basePrompt}\n\n${stateBlock}`;
 }

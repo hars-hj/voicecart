@@ -1,8 +1,15 @@
 AGENTS.md
-ARCHITECTURE_AND_PLAN.md
-BUILD_STATUS.md
+PRODUCTION_FEATURES.md
 PROBLEMS_FACED.md
-
+docs
+# Local
+.agents/
+graphify-out/*
+raw_grids
+ ONNX / Hugging Face model cache & test outputs
+.cache/
+*.onnx
+turn_output.wav
 # Virtual environment
 .venv/
 venv/

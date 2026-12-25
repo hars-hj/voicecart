@@ -5,7 +5,7 @@ import { SarvamTTSAdapter } from '../../src/adapters/tts/sarvam';
 describe('TTS Adapter unit tests', () => {
   it('synthesizes dummy audio using MockTTSAdapter', async () => {
     const mock = new MockTTSAdapter();
-    const res = await mock.synthesize('నమస్కారం!', 'te-IN');
+    const res = await mock.synthesize('Hello!', 'en-IN');
 
     expect(res.mime).toBe('audio/wav');
     expect(res.audio_b64).toBeTruthy();

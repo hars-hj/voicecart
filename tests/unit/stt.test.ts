@@ -6,13 +6,13 @@ describe('STT Adapter unit tests', () => {
   it('transcribes using MockSTTAdapter with canned transcripts', async () => {
     const mock = new MockSTTAdapter();
     mock.setScriptedTranscripts([
-      'ఒక కిలో కందిపప్పు',
+      'One kg toor dal',
       { text: 'Add two packets of milk', language_code: 'en-IN' }
     ]);
 
     const res1 = await mock.transcribe(Buffer.from('dummy-wav'));
-    expect(res1.text).toBe('ఒక కిలో కందిపప్పు');
-    expect(res1.language_code).toBe('te-IN');
+    expect(res1.text).toBe('One kg toor dal');
+    expect(res1.language_code).toBe('en-IN');
 
     const res2 = await mock.transcribe(Buffer.from('dummy-wav'));
     expect(res2.text).toBe('Add two packets of milk');

@@ -35,8 +35,8 @@ async function main() {
     console.log(`Loaded audio file: ${fullAudioPath} (${audioBuffer.length} bytes)`);
   } else if (!textInput) {
     console.log('Usage: npx tsx scripts/replayTurn.ts [--audio <path.wav>] [--text <text>] [--state <state.json>] [--output <out.wav>]');
-    console.log('No input provided; using default demo Telugu text.');
-    textInput = 'ఒక కిలో కందిపప్పు, ఒక ప్యాకెట్ పాలు వేయండి.';
+    console.log('No input provided; using default demo English text.');
+    textInput = 'Add one kg toor dal and one packet milk.';
   }
 
   let initialPartialState = {};
@@ -63,7 +63,7 @@ async function main() {
 
   const result = await processTurn(payload, {
     onTranscript: (ev) => {
-      console.log(`[Transcript] (${ev.user_language}): "${ev.text}"`);
+      console.log(`[Transcript]: "${ev.text}"`);
     },
     onStatus: (ev) => {
       console.log(`[Status] ${ev.phase}`);

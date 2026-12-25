@@ -2,13 +2,12 @@ import re
 from typing import Dict, Any, List, Optional
 from src.catalog import catalog
 from src.state import ShoppingState, compute_cart_hash
-from src.telugu import convert_telugu_digits
 
 # Neutral JSON Schema definitions for all 11 tools
 TOOL_DEFINITIONS = [
     {
         "name": "search_products",
-        "description": "Search the grocery catalog by name, brand, or regional Indian aliases (e.g. kandipappu, biyyam, nune, bellam).",
+        "description": "Search the grocery catalog by name, brand, or Indian grocery aliases (e.g. dal, atta, poha, jeera).",
         "parameters": {
             "type": "object",
             "properties": {
@@ -183,7 +182,7 @@ def execute_tool(state: ShoppingState, name: str, args: Dict[str, Any]) -> Dict[
         max_price = args.get("max_price")
         if max_price is not None:
             try:
-                max_price = float(convert_telugu_digits(str(max_price)))
+                max_price = float(str(max_price))
             except (ValueError, TypeError):
                 max_price = None
         in_stock_only = args.get("in_stock_only")
@@ -203,7 +202,6 @@ def execute_tool(state: ShoppingState, name: str, args: Dict[str, Any]) -> Dict[
             item_data = {
                 "id": p["id"],
                 "name": p["name"],
-                "name_te": p.get("name_te"),
                 "brand": p["brand"],
                 "pack": p["pack"],
                 "price_inr": p["price_inr"],
@@ -217,7 +215,6 @@ def execute_tool(state: ShoppingState, name: str, args: Dict[str, Any]) -> Dict[
                 "rank": rank,
                 "product_id": p["id"],
                 "name": p["name"],
-                "name_te": p.get("name_te"),
                 "price": p["price_inr"],
             })
 
@@ -242,7 +239,6 @@ def execute_tool(state: ShoppingState, name: str, args: Dict[str, Any]) -> Dict[
                 info = {
                     "id": p["id"],
                     "name": p["name"],
-                    "name_te": p.get("name_te"),
                     "brand": p["brand"],
                     "pack": p["pack"],
                     "price_inr": p["price_inr"],
@@ -256,7 +252,6 @@ def execute_tool(state: ShoppingState, name: str, args: Dict[str, Any]) -> Dict[
                     "rank": rank,
                     "product_id": p["id"],
                     "name": p["name"],
-                    "name_te": p.get("name_te"),
                     "price": p["price_inr"],
                 })
 
@@ -270,7 +265,7 @@ def execute_tool(state: ShoppingState, name: str, args: Dict[str, Any]) -> Dict[
         pid = str(args.get("product_id", "")).strip()
         qty = args.get("quantity")
         if qty is not None:
-            qty = convert_telugu_digits(str(qty))
+            qty = str(qty)
         confirm_over_budget = bool(args.get("confirm_over_budget", False))
 
         prod = catalog.get_by_id(pid)
@@ -331,7 +326,6 @@ def execute_tool(state: ShoppingState, name: str, args: Dict[str, Any]) -> Dict[
             "status": "success",
             "product_id": pid,
             "name": prod["name"],
-            "name_te": prod.get("name_te"),
             "added_quantity": qty_float,
             "total_line_quantity": state.cart[pid],
             "line_total_inr": round(state.cart[pid] * prod["price_inr"], 2),
@@ -342,7 +336,7 @@ def execute_tool(state: ShoppingState, name: str, args: Dict[str, Any]) -> Dict[
         pid = str(args.get("product_id", "")).strip()
         qty = args.get("quantity")
         if qty is not None:
-            qty = convert_telugu_digits(str(qty))
+            qty = str(qty)
 
         prod = catalog.get_by_id(pid)
         if not prod:
@@ -378,7 +372,6 @@ def execute_tool(state: ShoppingState, name: str, args: Dict[str, Any]) -> Dict[
                 "status": "success",
                 "product_id": pid,
                 "name": prod["name"],
-                "name_te": prod.get("name_te"),
                 "new_quantity": 0,
                 "removed": True,
                 "cart_total_inr": state.get_cart_total()
@@ -389,7 +382,6 @@ def execute_tool(state: ShoppingState, name: str, args: Dict[str, Any]) -> Dict[
                 "status": "success",
                 "product_id": pid,
                 "name": prod["name"],
-                "name_te": prod.get("name_te"),
                 "new_quantity": qty_float,
                 "line_total_inr": round(qty_float * prod["price_inr"], 2),
                 "cart_total_inr": state.get_cart_total()
@@ -429,7 +421,7 @@ def execute_tool(state: ShoppingState, name: str, args: Dict[str, Any]) -> Dict[
     elif name == "set_budget":
         amount = args.get("amount_inr")
         try:
-            amt_float = float(convert_telugu_digits(str(amount)))
+            amt_float = float(str(amount))
             if amt_float <= 0:
                 return {"status": "error", "message": "Budget must be greater than 0."}
             state.budget = amt_float

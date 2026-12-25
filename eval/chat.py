@@ -20,18 +20,11 @@ from rich.table import Table
 from src.adapters import get_adapter, load_models_config
 from src.engine import ConversationEngine
 from src.state import ShoppingState
-from src.telugu import classify_language
 
 console = Console()
 
-def load_system_prompt(mode: str, prompt_file: Optional[str] = None) -> str:
-    if prompt_file:
-        p = Path(prompt_file)
-    elif mode == "codemix":
-        p = EVAL_DIR / "config" / "system_prompt_codemix.txt"
-    else:
-        p = EVAL_DIR / "config" / "system_prompt.txt"
-
+def load_system_prompt(prompt_file: Optional[str] = None) -> str:
+    p = Path(prompt_file) if prompt_file else (EVAL_DIR / "config" / "system_prompt.txt")
     with open(p, "r", encoding="utf-8") as f:
         return f.read().strip()
 
@@ -42,10 +35,7 @@ def print_state_summary(state: ShoppingState):
 
     lines = state.get_cart_lines()
     if lines:
-        items = []
-        for l in lines:
-            te_part = f" / {l['name_te']}" if l.get("name_te") else ""
-            items.append(f"{l['name']}{te_part} (x{l['qty']}) - ₹{l['line_total']}")
+        items = [f"{l['name']} (x{l['qty']}) - ₹{l['line_total']}" for l in lines]
         cart_desc = "\n".join(items)
     else:
         cart_desc = "[dim]Empty[/]"
@@ -62,19 +52,19 @@ def print_state_summary(state: ShoppingState):
     table.add_row("Guard Hits", str(state.guard_hits))
     console.print(table)
 
-async def repl(initial_model: str, mode: str = "en_pivot", prompt_file: Optional[str] = None):
+async def repl(initial_model: str, prompt_file: Optional[str] = None):
     models_cfg = load_models_config()
     current_model = initial_model
-    base_prompt = load_system_prompt(mode, prompt_file)
+    base_prompt = load_system_prompt(prompt_file)
 
     adapter = get_adapter(current_model)
-    engine = ConversationEngine(base_system_prompt=base_prompt, adapter=adapter, mode=mode)
+    engine = ConversationEngine(base_system_prompt=base_prompt, adapter=adapter)
     state = ShoppingState()
     history = []
 
     console.print(Panel.fit(
         f"[bold green]Voice Shopping Assistant Interactive REPL[/]\n"
-        f"Mode: [bold magenta]{mode}[/] | Active Model: [cyan]{current_model}[/] ({adapter.model_id})\n"
+        f"Active Model: [cyan]{current_model}[/] ({adapter.model_id})\n"
         f"Commands: [yellow]/state[/] (inspect state), [yellow]/reset[/] (clear cart & history), [yellow]/models[/] (switch model), [yellow]/exit[/] (quit)",
         border_style="cyan"
     ))
@@ -114,16 +104,11 @@ async def repl(initial_model: str, mode: str = "en_pivot", prompt_file: Optional
                 if new_model in models_cfg:
                     current_model = new_model
                     adapter = get_adapter(current_model)
-                    engine = ConversationEngine(base_system_prompt=base_prompt, adapter=adapter, mode=mode)
+                    engine = ConversationEngine(base_system_prompt=base_prompt, adapter=adapter)
                     console.print(f"[green]Switched active model to:[/] [cyan]{current_model}[/]")
                 else:
                     console.print(f"[red]Unknown model '{new_model}'. Available: {list(models_cfg.keys())}[/]")
             continue
-
-        # If in codemix mode, display detected user language
-        if mode == "codemix":
-            det_lang = classify_language(user_input)
-            console.print(f"[dim]Language detected:[/] [yellow]{det_lang}[/]")
 
         # Execute turn
         console.print("[dim]Thinking & checking tools...[/]")
@@ -152,7 +137,6 @@ async def repl(initial_model: str, mode: str = "en_pivot", prompt_file: Optional
 def main():
     default_model = os.getenv("GEMINI_MODEL") or "gemini"
     parser = argparse.ArgumentParser(description="Interactive chat REPL with candidate LLMs.")
-    parser.add_argument("--mode", default="en_pivot", choices=["en_pivot", "codemix"], help="Language mode (en_pivot or codemix).")
     parser.add_argument("--model", default=default_model, help="Model profile or direct model ID (e.g. gemini, gemini-3.6-flash, gemini-2.5-flash).")
     parser.add_argument("--thinking-level", default=None, help="Optional thinking level override (LOW, HIGH, OFF).")
     parser.add_argument("--prompt-file", default=None, help="Optional override path to system prompt file.")
@@ -161,7 +145,7 @@ def main():
     if args.thinking_level:
         os.environ["GEMINI_THINKING_LEVEL"] = args.thinking_level
 
-    asyncio.run(repl(args.model, mode=args.mode, prompt_file=args.prompt_file))
+    asyncio.run(repl(args.model, prompt_file=args.prompt_file))
 
 if __name__ == "__main__":
     main()

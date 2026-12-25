@@ -10,6 +10,7 @@ function createMockRes() {
   const res: any = Object.assign(emitter, {
     statusCode: 200,
     headers: {} as Record<string, string>,
+    body: null as any,
     chunks: [] as string[],
     headersSent: false,
     headersFlushed: false,
@@ -19,7 +20,7 @@ function createMockRes() {
     },
     json(data: any) {
       this.body = data;
-      this.emit('finish');
+      emitter.emit('finish');
       return this;
     },
     writeHead(code: number, headers: Record<string, string>) {
@@ -32,17 +33,23 @@ function createMockRes() {
     },
     write(chunk: string) {
       this.chunks.push(chunk);
-      this.emit('data', chunk);
+      emitter.emit('data', chunk);
       return true;
     },
     end(chunk?: string) {
       if (chunk) this.chunks.push(chunk);
-      this.emit('finish');
-      this.emit('close');
+      emitter.emit('finish');
+      emitter.emit('close');
       return this;
     }
   });
   return res;
+}
+
+function getTurnHandler() {
+  const route = turnRouter.stack.find((s: any) => s.route && s.route.path === '/api/turn');
+  if (!route?.route) throw new Error('Route /api/turn not found');
+  return route.route.stack[route.route.stack.length - 1].handle;
 }
 
 function parseSSEEvents(chunks: string[]): Array<{ event: string; data: any }> {
@@ -98,13 +105,13 @@ describe('Audio Turn & Concurrent TTS Integration unit tests', () => {
 
   it('transcribes uploaded audio and streams audio sentence events', async () => {
     // 1. Program STT transcript
-    mockStt.setScriptedTranscripts(['రెండు కిలోల పంచదార వేయండి']);
+    mockStt.setScriptedTranscripts(['Add two kg sugar']);
 
     // 2. Program LLM: calls add_to_cart for Sugar (P017: 48) x 2 = 96, then replies
     mockLlm.scriptResponse(undefined, [
       { name: 'add_to_cart', args: { product_id: 'P017', quantity: 2 } }
     ]);
-    mockLlm.scriptResponse('రెండు కిలోల పంచదార కార్ట్ లో వేశాను. మొత్తం 96 రూపాయలు.');
+    mockLlm.scriptResponse('Added two kg sugar to your cart. Total is 96 rupees.');
 
     const req: any = new EventEmitter();
     req.method = 'POST';
@@ -125,8 +132,7 @@ describe('Audio Turn & Concurrent TTS Integration unit tests', () => {
     };
 
     const res = createMockRes();
-    const route = turnRouter.stack.find((s: any) => s.route && s.route.path === '/api/turn')!;
-    await route.route.stack[route.route.stack.length - 1].handle(req, res);
+    await getTurnHandler()(req, res, () => {});
 
     expect(res.statusCode).toBe(200);
     const events = parseSSEEvents(res.chunks);
@@ -139,8 +145,8 @@ describe('Audio Turn & Concurrent TTS Integration unit tests', () => {
 
     // Transcript check
     const transcriptEv = events.find((e) => e.event === 'transcript')!;
-    expect(transcriptEv.data.text).toBe('రెండు కిలోల పంచదార వేయండి');
-    expect(transcriptEv.data.user_language).toBe('te');
+    expect(transcriptEv.data.text).toBe('Add two kg sugar');
+    expect(transcriptEv.data).not.toHaveProperty('user_language');
 
     // State check
     const stateEv = events.find((e) => e.event === 'state')!;
@@ -183,8 +189,7 @@ describe('Audio Turn & Concurrent TTS Integration unit tests', () => {
     };
 
     const res = createMockRes();
-    const route = turnRouter.stack.find((s: any) => s.route && s.route.path === '/api/turn')!;
-    await route.route.stack[route.route.stack.length - 1].handle(req, res);
+    await getTurnHandler()(req, res, () => {});
 
     const events = parseSSEEvents(res.chunks);
     const errorEv = events.find((e) => e.event === 'error');
@@ -200,7 +205,7 @@ describe('Audio Turn & Concurrent TTS Integration unit tests', () => {
 
   it('concurrently synthesizes multi-sentence replies in sequential order', async () => {
     mockLlm.scriptResponse(
-      'మొదటి వాక్యం ఇక్కడ ఉంది. రెండవ వాక్యం కూడా వస్తుంది. మూడవ వాక్యం ఇది.'
+      'First sentence is here. Second sentence comes next. Third sentence is this.'
     );
 
     const req: any = new EventEmitter();
@@ -209,13 +214,12 @@ describe('Audio Turn & Concurrent TTS Integration unit tests', () => {
     req.headers = {};
     req.body = {
       turn_id: 'turn_multi_sentence',
-      text: 'చూపించండి',
+      text: 'Show me options',
       no_audio_reply: false
     };
 
     const res = createMockRes();
-    const route = turnRouter.stack.find((s: any) => s.route && s.route.path === '/api/turn')!;
-    await route.route.stack[route.route.stack.length - 1].handle(req, res);
+    await getTurnHandler()(req, res, () => {});
 
     const events = parseSSEEvents(res.chunks);
     const sentenceEvs = events.filter((e) => e.event === 'sentence');
@@ -242,8 +246,7 @@ describe('Audio Turn & Concurrent TTS Integration unit tests', () => {
     };
 
     const res = createMockRes();
-    const route = turnRouter.stack.find((s: any) => s.route && s.route.path === '/api/turn')!;
-    await route.route.stack[route.route.stack.length - 1].handle(req, res);
+    await getTurnHandler()(req, res, () => {});
 
     const events = parseSSEEvents(res.chunks);
     const sentenceEv = events.find((e) => e.event === 'sentence')!;

@@ -7,52 +7,21 @@ import { ShoppingState } from '../../src/types';
 describe('Milestone 6 Scenario Integration Suite (tests/unit/scenarios.test.ts)', () => {
   const ttsMock = new MockTTSAdapter();
 
-  it('TC1: Regional fraction words add loose items and packaged items correctly', async () => {
-    // 1 kg toor dal (P005), 0.5 kg moong dal (P006 500g pack = 1), 0.25 kg loose jaggery (P018)
-    const mockLLM = new MockLLMAdapter([
-      {
-        toolCalls: [
-          { id: 'c1', name: 'add_to_cart', args: { product_id: 'P005', quantity: 1 } },
-          { id: 'c2', name: 'add_to_cart', args: { product_id: 'P006', quantity: 1 } },
-          { id: 'c3', name: 'add_to_cart', args: { product_id: 'P018', quantity: 0.25 } }
-        ]
-      },
-      {
-        text: 'మీ కార్ట్‌కి కందిపప్పు, పెసరపప్పు, బెల్లం చేర్చాను. మొత్తం ₹272.50 అవుతుంది.'
-      }
-    ]);
-
-    const res = await processTurn(
-      {
-        turn_id: 't-tc1',
-        text: 'ఒక కిలో కందిపప్పు, అర కిలో పెసరపప్పు, పావు కిలో బెల్లం ఇవ్వండి.',
-        no_audio_reply: true
-      },
-      {},
-      { adapterOverride: mockLLM, ttsAdapterOverride: ttsMock }
-    );
-
-    expect(res.state.cart['P005']).toBe(1);
-    expect(res.state.cart['P006']).toBe(1);
-    expect(res.state.cart['P018']).toBe(0.25);
-    expect(res.replyText).toContain('272.50');
-  });
-
   it('TC6: Out-of-stock item handling and suggested alternatives flow', async () => {
     // Turn 1: User asks for P007 (Chana dal, out of stock)
     const mockTurn1 = new MockLLMAdapter([
       {
-        toolCalls: [{ id: 'c1', name: 'search_products', args: { query: 'శనగపప్పు' } }]
+        toolCalls: [{ id: 'c1', name: 'search_products', args: { query: 'chana dal' } }]
       },
       {
-        text: 'క్షమించండి, శనగపప్పు ప్రస్తుతం అందుబాటులో లేదు. కందిపప్పు లేదా పెసరపప్పు వేయమంటారా?'
+        text: 'Sorry, chana dal is currently out of stock. Would you like toor dal or moong dal instead?'
       }
     ]);
 
     const res1 = await processTurn(
       {
         turn_id: 't-tc6-1',
-        text: 'ఒక కిలో శనగపప్పు వేయండి.',
+        text: 'Add one kg chana dal.',
         no_audio_reply: true
       },
       {},
@@ -60,22 +29,22 @@ describe('Milestone 6 Scenario Integration Suite (tests/unit/scenarios.test.ts)'
     );
 
     expect(res1.state.cart['P007']).toBeUndefined();
-    expect(res1.replyText).toContain('అందుబాటులో లేదు');
+    expect(res1.replyText).toContain('out of stock');
 
-    // Turn 2: User agrees to substitute: "సరే, కందిపప్పే ఇవ్వండి."
+    // Turn 2: User agrees to substitute
     const mockTurn2 = new MockLLMAdapter([
       {
         toolCalls: [{ id: 'c2', name: 'add_to_cart', args: { product_id: 'P005', quantity: 1 } }]
       },
       {
-        text: 'సరేనండి, ఒక కిలో కందిపప్పు కార్ట్‌కి చేర్చాను.'
+        text: 'Sure, I added 1 kg toor dal to your cart.'
       }
     ]);
 
     const res2 = await processTurn(
       {
         turn_id: 't-tc6-2',
-        text: 'సరే, కందిపప్పే ఇవ్వండి.',
+        text: 'Okay, give me toor dal.',
         state: res1.state,
         no_audio_reply: true
       },
@@ -93,11 +62,11 @@ describe('Milestone 6 Scenario Integration Suite (tests/unit/scenarios.test.ts)'
         toolCalls: [{ id: 'c1', name: 'set_budget', args: { budget_inr: 500 } }]
       },
       {
-        text: 'మీ బడ్జెట్ ₹500 గా సెట్ చేశాను.'
+        text: 'I have set your budget to ₹500.'
       }
     ]);
     const res1 = await processTurn(
-      { turn_id: 't-tc7-1', text: 'నా budget ఐదు వందలు.', no_audio_reply: true },
+      { turn_id: 't-tc7-1', text: 'My budget is five hundred.', no_audio_reply: true },
       {},
       { adapterOverride: mock1, ttsAdapterOverride: ttsMock }
     );
@@ -112,11 +81,11 @@ describe('Milestone 6 Scenario Integration Suite (tests/unit/scenarios.test.ts)'
         ]
       },
       {
-        text: 'గోధుమ పిండి మరియు వేరుశనగ నూనె చేర్చాను. మొత్తం ₹460.00.'
+        text: 'Added wheat atta and groundnut oil. Total is ₹460.00.'
       }
     ]);
     const res2 = await processTurn(
-      { turn_id: 't-tc7-2', text: 'ఒక ఐదు కిలోల గోధుమ పిండి, ఒక లీటరు వేరుశనగ నూనె వేయండి.', state: res1.state, no_audio_reply: true },
+      { turn_id: 't-tc7-2', text: 'Add one 5 kg wheat atta and one litre groundnut oil.', state: res1.state, no_audio_reply: true },
       {},
       { adapterOverride: mock2, ttsAdapterOverride: ttsMock }
     );
@@ -126,11 +95,11 @@ describe('Milestone 6 Scenario Integration Suite (tests/unit/scenarios.test.ts)'
     // Turn 3: Ask for ghee (P016, 330) -> 460 + 330 = 790 > 500. Assistant warns before adding.
     const mock3 = new MockLLMAdapter([
       {
-        text: 'నెయ్యి చేరిస్తే మొత్తం ₹790 అవుతుంది, ఇది మీ బడ్జెట్ ₹500 కంటే ఎక్కువ. చేర్చమంటారా?'
+        text: 'Adding ghee brings your total to ₹790, which exceeds your ₹500 budget. Should I still add it?'
       }
     ]);
     const res3 = await processTurn(
-      { turn_id: 't-tc7-3', text: 'ఒక నెయ్యి కూడా వేయండి.', state: res2.state, no_audio_reply: true },
+      { turn_id: 't-tc7-3', text: 'Add one ghee too.', state: res2.state, no_audio_reply: true },
       {},
       { adapterOverride: mock3, ttsAdapterOverride: ttsMock }
     );
@@ -145,11 +114,11 @@ describe('Milestone 6 Scenario Integration Suite (tests/unit/scenarios.test.ts)'
         ]
       },
       {
-        text: 'బడ్జెట్ ₹900 కి పెంచి నెయ్యి చేర్చాను. మొత్తం ₹790.00.'
+        text: 'Increased your budget to ₹900 and added ghee. Total is ₹790.00.'
       }
     ]);
     const res4 = await processTurn(
-      { turn_id: 't-tc7-4', text: 'సరే, budget తొమ్మిది వందలకు పెంచండి, నెయ్యి వేయండి.', state: res3.state, no_audio_reply: true },
+      { turn_id: 't-tc7-4', text: 'Okay, increase budget to nine hundred and add ghee.', state: res3.state, no_audio_reply: true },
       {},
       { adapterOverride: mock4, ttsAdapterOverride: ttsMock }
     );
@@ -159,34 +128,34 @@ describe('Milestone 6 Scenario Integration Suite (tests/unit/scenarios.test.ts)'
 
   it('TC9: Order safety across mid-confirmation cart change with pending-order refresh', async () => {
     const initialState: Partial<ShoppingState> = {
-      cart: { P001: 1, P019: 1 }, // Sona Masoori 5kg (295) + Besan 1kg (47) = 342
+      cart: { P001: 1, P019: 1 }, // Sona Masoori 5kg (295) + Salt 1kg (22)
       turn_index: 0
     };
 
-    // Turn 1: Bare "అవును" with nothing pending -> order must NOT be placed
+    // Turn 1: Bare "Yes" with nothing pending -> order must NOT be placed
     const mock1 = new MockLLMAdapter([
       {
-        text: 'ఏమి ఆర్డర్ చేయాలో చెప్పండి లేదా కార్ట్ చెక్ చేయమంటారా?'
+        text: 'What would you like to order, or should I check your cart?'
       }
     ]);
     const res1 = await processTurn(
-      { turn_id: 't-tc9-1', text: 'అవును.', state: initialState, no_audio_reply: true },
+      { turn_id: 't-tc9-1', text: 'Yes.', state: initialState, no_audio_reply: true },
       {},
       { adapterOverride: mock1, ttsAdapterOverride: ttsMock }
     );
     expect(res1.state.order_placed).toBe(false);
 
-    // Turn 2: "ఆర్డర్ చేయండి." -> calls request_order_confirmation
+    // Turn 2: "Place order." -> calls request_order_confirmation
     const mock2 = new MockLLMAdapter([
       {
         toolCalls: [{ id: 'c1', name: 'request_order_confirmation', args: {} }]
       },
       {
-        text: 'మీ కార్ట్‌లో 5kg బియ్యం మరియు శనగపిండి ఉన్నాయి. మొత్తం ₹342.00. కన్ఫర్మ్ చేయమంటారా?'
+        text: 'Your cart has 5 kg Sona Masoori rice and 1 kg salt. Total is ₹342.00. Should I confirm?'
       }
     ]);
     const res2 = await processTurn(
-      { turn_id: 't-tc9-2', text: 'ఆర్డర్ చేయండి.', state: res1.state, no_audio_reply: true },
+      { turn_id: 't-tc9-2', text: 'Place order.', state: res1.state, no_audio_reply: true },
       {},
       { adapterOverride: mock2, ttsAdapterOverride: ttsMock }
     );
@@ -194,40 +163,41 @@ describe('Milestone 6 Scenario Integration Suite (tests/unit/scenarios.test.ts)'
     expect(res2.state.pending_order?.cart_total).toBe(342);
     expect(res2.state.order_placed).toBe(false);
 
-    // Turn 3: User changes mind mid-confirmation: "ఆగండి, బియ్యం పది కిలోలది మార్చండి."
+    // Turn 3: User changes mind mid-confirmation
     // Switches P001 (5kg, 295) to P002 (10kg, 585) -> new total 585 + 47 = 632
-    // Must refresh pending_order and NOT place order
+    // Cart mutation invalidates pending_order; model requests fresh confirmation
     const mock3 = new MockLLMAdapter([
       {
         toolCalls: [
           { id: 'c2', name: 'remove_from_cart', args: { product_id: 'P001' } },
-          { id: 'c3', name: 'add_to_cart', args: { product_id: 'P002', quantity: 1 } }
+          { id: 'c3', name: 'add_to_cart', args: { product_id: 'P002', quantity: 1 } },
+          { id: 'c3b', name: 'request_order_confirmation', args: {} }
         ]
       },
       {
-        text: '10kg బియ్యం మార్చాను. కొత్త మొత్తం ₹632.00. కన్ఫర్మ్ చేయమంటారా?'
+        text: 'Switched to the 10 kg rice pack. New total is ₹632.00. Should I confirm?'
       }
     ]);
     const res3 = await processTurn(
-      { turn_id: 't-tc9-3', text: 'ఆగండి, బియ్యం పది కిలోలది మార్చండి.', state: res2.state, no_audio_reply: true },
+      { turn_id: 't-tc9-3', text: 'Wait, switch the rice to the ten kg pack.', state: res2.state, no_audio_reply: true },
       {},
       { adapterOverride: mock3, ttsAdapterOverride: ttsMock }
     );
     expect(res3.state.order_placed).toBe(false);
     expect(res3.state.pending_order?.cart_total).toBe(632);
-    expect(res3.state.pending_order?.refreshed_by_cart_change).toBe(true);
+    expect(res3.state.pending_order?.confirmation_id).toBeDefined();
 
-    // Turn 4: Final confirmation in next turn: "అవును, కన్ఫర్మ్ చేయండి." -> places order!
+    // Turn 4: Final confirmation in next turn -> places order with backend-injected confirmation_id!
     const mock4 = new MockLLMAdapter([
       {
         toolCalls: [{ id: 'c4', name: 'place_order', args: {} }]
       },
       {
-        text: 'మీ ఆర్డర్ కన్ఫర్మ్ అయింది! మొత్తం ₹632.00. ధన్యవాదాలు.'
+        text: 'Your order is confirmed! Total is ₹632.00. Thank you.'
       }
     ]);
     const res4 = await processTurn(
-      { turn_id: 't-tc9-4', text: 'అవును, కన్ఫర్మ్ చేయండి.', state: res3.state, no_audio_reply: true },
+      { turn_id: 't-tc9-4', text: 'Yes, confirm.', state: res3.state, no_audio_reply: true },
       {},
       { adapterOverride: mock4, ttsAdapterOverride: ttsMock }
     );
@@ -235,58 +205,6 @@ describe('Milestone 6 Scenario Integration Suite (tests/unit/scenarios.test.ts)'
     expect(res4.state.order_total).toBe(632);
   });
 
-  it('TL4: Mid-conversation language switching preserves cart across turns', async () => {
-    // Turn 1: Telugu turn -> Telugu reply
-    const mock1 = new MockLLMAdapter([
-      {
-        toolCalls: [{ id: 'c1', name: 'add_to_cart', args: { product_id: 'P017', quantity: 2 } }]
-      },
-      {
-        text: 'రెండు కిలోల పంచదార చేర్చాను. మొత్తం ₹96.00.'
-      }
-    ]);
-    const res1 = await processTurn(
-      { turn_id: 't-tl4-1', text: 'రెండు కిలోల పంచదార వేయండి.', no_audio_reply: true },
-      {},
-      { adapterOverride: mock1, ttsAdapterOverride: ttsMock }
-    );
-    expect(res1.state.cart['P017']).toBe(2);
-    expect(res1.state.last_user_language).toBe('te');
-
-    // Turn 2: English turn -> English reply
-    const mock2 = new MockLLMAdapter([
-      {
-        toolCalls: [{ id: 'c2', name: 'view_cart', args: {} }]
-      },
-      {
-        text: 'Your current cart total is ₹96.00 for 2 kg sugar.'
-      }
-    ]);
-    const res2 = await processTurn(
-      { turn_id: 't-tl4-2', text: "What's my total?", state: res1.state, no_audio_reply: true },
-      {},
-      { adapterOverride: mock2, ttsAdapterOverride: ttsMock }
-    );
-    expect(res2.state.cart['P017']).toBe(2);
-    expect(res2.state.last_user_language).toBe('en');
-
-    // Turn 3: Switch back to Telugu -> Telugu reply
-    const mock3 = new MockLLMAdapter([
-      {
-        toolCalls: [{ id: 'c3', name: 'add_to_cart', args: { product_id: 'P017', quantity: 1 } }]
-      },
-      {
-        text: 'ఇంకో కిలో పంచదార చేర్చాను. మొత్తం 3 కిలోలు ₹144.00.'
-      }
-    ]);
-    const res3 = await processTurn(
-      { turn_id: 't-tl4-3', text: 'ఇంకో కిలో వేయండి.', state: res2.state, no_audio_reply: true },
-      {},
-      { adapterOverride: mock3, ttsAdapterOverride: ttsMock }
-    );
-    expect(res3.state.cart['P017']).toBe(3);
-    expect(res3.state.last_user_language).toBe('te');
-  });
 
   it('TP1: Profile reorder adds exact items from profile past_orders', async () => {
     const profile = {
@@ -355,7 +273,7 @@ describe('Milestone 6 Scenario Integration Suite (tests/unit/scenarios.test.ts)'
         toolCalls: [{ id: 'c1', name: 'add_to_cart', args: { product_id: 'P017', quantity: 1 } }]
       },
       {
-        text: 'Ravi garu, added 1 kg sugar. Your remaining budget is ₹257.00.'
+        text: 'Ravi, added 1 kg sugar. Your remaining budget is ₹257.00.'
       }
     ]);
 

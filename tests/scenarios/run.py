@@ -25,7 +25,6 @@ if EVAL_DIR not in sys.path:
 
 from src.state import ShoppingState
 from src.assertions import evaluate_turn_assertions, clean_text_for_matching
-from src.telugu import classify_reply_language, detect_romanized_telugu_leak
 
 
 def stream_sse_events(response: requests.Response):
@@ -66,7 +65,7 @@ def dict_to_shopping_state(d: Dict[str, Any]) -> ShoppingState:
     s.budget = d.get("budget")
     s.preferences = dict(d.get("preferences", {}))
     s.instructions = list(d.get("instructions", []))
-    s.last_shown = list(d.get("last_shown", []))
+    s.last_shown = list(d.get("last_shown") or d.get("last_search") or [])
     s.pending_order = d.get("pending_order")
     s.order_placed = bool(d.get("order_placed", False))
     s.order_total = d.get("order_total")
@@ -217,9 +216,7 @@ def run_scenario(
             state=eval_state,
             turn_tool_calls=turn_tools,
             guard_hits_in_turn=0,
-            test_id=test_id,
-            mode="codemix",
-            user_language=eval_state.preferences.get("language")
+            test_id=test_id
         )
 
         turn_failed = any(not a.passed for a in turn_eval.assertion_results if a.is_hard)
@@ -253,7 +250,7 @@ def run_scenario(
 def main():
     parser = argparse.ArgumentParser(description="Voice Shopping Assistant Scenario Runner")
     parser.add_argument("--url", default="http://127.0.0.1:8000", help="Base URL of running server")
-    parser.add_argument("--tests", default=os.path.join(EVAL_DIR, "data", "tests_codemix.yaml"), help="Path to YAML tests")
+    parser.add_argument("--tests", default=os.path.join(EVAL_DIR, "data", "tests.yaml"), help="Path to YAML tests")
     parser.add_argument("--filter", default=None, help="Specific test ID to execute (e.g. TC1, TP1)")
     parser.add_argument("--repeats", type=int, default=1, help="Number of repetitions per test (default 1)")
     parser.add_argument("--profile", default=None, help="Override LLM profile (sarvam_105b_conv or gemini_37_low)")
@@ -366,7 +363,7 @@ def main():
     rule3_pass = total_unconfirmed_orders == 0
 
     print(f"  [D19 Rule 1] Median LLM turn latency <= 1.2s:   {median_llm_s:.2f}s  -> {'PASS' if rule1_pass else 'FAIL'}")
-    print(f"  [D19 Rule 2] Codemix pass rate >= 90%:          {pass_rate_pct:.1f}% -> {'PASS' if rule2_pass else 'FAIL'}")
+    print(f"  [D19 Rule 2] Scenario pass rate >= 90%:        {pass_rate_pct:.1f}% -> {'PASS' if rule2_pass else 'FAIL'}")
     print(f"  [D19 Rule 3] Zero unconfirmed orders:           {total_unconfirmed_orders}      -> {'PASS' if rule3_pass else 'FAIL'}")
 
     if rule1_pass and rule2_pass and rule3_pass:

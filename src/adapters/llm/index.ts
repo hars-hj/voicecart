@@ -2,72 +2,71 @@ import { LLMAdapter } from './types';
 import { MockLLMAdapter } from './mock';
 import { SarvamLLMAdapter } from './sarvam';
 import { GeminiLLMAdapter } from './gemini';
-import { ScaleMaxLLMAdapter } from './scalemax';
+import { OpenAICompatibleLLMAdapter } from './openaiCompatible';
+import { ResilientLLMAdapter } from './resilience';
 import { config } from '../../config';
 
 export * from './types';
 export * from './mock';
 export * from './sarvam';
 export * from './gemini';
-export * from './scalemax';
+export * from './openaiCompatible';
+export * from './resilience';
 
-export function createLLMAdapter(profileOverride?: string): LLMAdapter {
-  const profile = profileOverride || config.llm.profile || 'sarvam_105b_conv';
+export interface LLMAdapterOverrides {
+  reasoningEffort?: string;
+  temperature?: number;
+  apiKey?: string;
+  baseUrl?: string;
+}
 
-  switch (profile) {
+export function createLLMAdapter(
+  profileOverride?: string,
+  overrides: LLMAdapterOverrides = {}
+): LLMAdapter {
+  const profile = (profileOverride || config.llm.profile || 'openai_compatible:deepseek-v4.1-flash').trim();
+  const colonIdx = profile.indexOf(':');
+  const provider = (colonIdx >= 0 ? profile.slice(0, colonIdx) : profile).toLowerCase();
+  const modelFromProfile = colonIdx >= 0 ? profile.slice(colonIdx + 1).trim() : undefined;
+
+  switch (provider) {
     case 'mock':
       return new MockLLMAdapter();
 
-    case 'scalemax':
-    case 'gemini_scalemax':
-    case 'gemini-3.8-flash':
-    case 'gemini_38_flash':
-      return new ScaleMaxLLMAdapter({
-        apiKey: config.scalemaxApiKey || config.geminiApiKey,
-        baseUrl: config.scalemaxBaseUrl,
-        reasoningEffort: config.geminiReasoningEffort,
-        temperature: config.llm.temperature,
-        timeoutS: config.llm.timeoutS
-      });
-
-    case 'gpt-6.1-terra':
-    case 'gpt_61_terra':
-    case 'scalemax_gpt61':
-      return new ScaleMaxLLMAdapter({
-        modelId: 'gpt-6.1-terra',
-        apiKey: config.scalemaxGptApiKey || config.scalemaxApiKey,
-        baseUrl: config.scalemaxBaseUrl,
-        reasoningEffort: process.env.SCALEMAX_THINKING_LEVEL || 'none',
-        temperature: config.llm.temperature,
+    case 'openai_compat':
+    case 'openai_compatible':
+      return new OpenAICompatibleLLMAdapter({
+        name: 'openai_compatible',
+        apiKeyEnvName: 'OPENAI_COMPATIBLE_API_KEY',
+        modelId: modelFromProfile || config.openaiCompatModel,
+        apiKey: overrides.apiKey || config.openaiCompatApiKey,
+        baseUrl: overrides.baseUrl || config.openaiCompatBaseUrl,
+        reasoningEffort: overrides.reasoningEffort ?? config.openaiCompatReasoningEffort,
+        temperature: overrides.temperature ?? config.llm.temperature,
         timeoutS: config.llm.timeoutS
       });
 
     case 'gemini':
-    case 'gemini_37_low':
-    case 'gemini_36_low':
-      if (config.scalemaxApiKey) {
-        return new ScaleMaxLLMAdapter({
-          apiKey: config.scalemaxApiKey,
-          baseUrl: config.scalemaxBaseUrl,
-          reasoningEffort: config.geminiReasoningEffort,
-          temperature: config.llm.temperature,
-          timeoutS: config.llm.timeoutS
-        });
-      }
       return new GeminiLLMAdapter({
-        apiKey: config.geminiApiKey,
-        temperature: config.llm.temperature,
+        modelId: modelFromProfile,
+        apiKey: overrides.apiKey || config.geminiApiKey,
+        temperature: overrides.temperature ?? config.llm.temperature,
         timeoutS: config.llm.timeoutS
       });
 
+    case 'sarvam':
     case 'sarvam_105b_conv':
     case 'sarvam_105b_base':
-    case 'sarvam':
     default:
       return new SarvamLLMAdapter({
-        apiKey: config.sarvamApiKey,
-        temperature: config.llm.temperature,
+        modelId: modelFromProfile,
+        apiKey: overrides.apiKey || config.sarvamApiKey,
+        temperature: overrides.temperature ?? config.llm.temperature,
         timeoutS: config.llm.timeoutS
       });
   }
+}
+
+export function createResilientLLMAdapter(profileOverride?: string): LLMAdapter {
+  return new ResilientLLMAdapter(createLLMAdapter(profileOverride));
 }

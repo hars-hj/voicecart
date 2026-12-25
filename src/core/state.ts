@@ -8,17 +8,21 @@ import { getCartTotal, getCartLines, getRemainingBudget, computeCartHash } from 
 export function createInitialState(): ShoppingState {
   return {
     cart: {},
+    cart_unit_prices: {},
     budget: null,
     preferences: {},
     instructions: [],
-    last_shown: [],
+    last_search: [],
+    last_recommendations: [],
+    last_order_product_ids: [],
     pending_order: null,
+    pending_over_budget_turn: null,
+    pending_clear_cart_turn: null,
     order_placed: false,
     order_total: null,
     turn_index: 0,
     confirmation_turn_index: null,
-    guard_hits: 0,
-    last_user_language: 'en'
+    guard_hits: 0
   };
 }
 
@@ -59,6 +63,19 @@ export function recomputeState(
     }
   }
   base.cart = cleanCart;
+  const cleanUnitPrices: Record<string, number> = {};
+  for (const pid of Object.keys(cleanCart)) {
+    const pVal = rawState.cart_unit_prices?.[pid];
+    if (typeof pVal === 'number' && Number.isFinite(pVal) && pVal >= 0) {
+      cleanUnitPrices[pid] = pVal;
+    } else {
+      const prod = catalog.getById(pid);
+      if (prod) {
+        cleanUnitPrices[pid] = prod.price_inr;
+      }
+    }
+  }
+  base.cart_unit_prices = cleanUnitPrices;
 
   // 2. Budget
   if (typeof rawState.budget === 'number' && rawState.budget > 0) {
@@ -73,9 +90,29 @@ export function recomputeState(
     base.instructions = rawState.instructions.map(String);
   }
 
-  // 4. Last shown
-  if (Array.isArray(rawState.last_shown)) {
-    base.last_shown = rawState.last_shown.slice(0, 5);
+  // 4. Last search & recommendations (with legacy last_shown fallback)
+  if (Array.isArray(rawState.last_search)) {
+    base.last_search = rawState.last_search.slice(0, 10);
+  } else if (Array.isArray(rawState.last_shown)) {
+    base.last_search = rawState.last_shown.slice(0, 10);
+  }
+  if (Array.isArray(rawState.last_recommendations)) {
+    base.last_recommendations = rawState.last_recommendations.slice(0, 10);
+  }
+  if (Array.isArray(rawState.last_order_product_ids)) {
+    base.last_order_product_ids = Array.from(
+      new Set(
+        rawState.last_order_product_ids
+          .map((id) => String(id || '').trim())
+          .filter(Boolean)
+      )
+    );
+  }
+  if (typeof rawState.pending_over_budget_turn === 'number') {
+    base.pending_over_budget_turn = rawState.pending_over_budget_turn;
+  }
+  if (typeof rawState.pending_clear_cart_turn === 'number') {
+    base.pending_clear_cart_turn = rawState.pending_clear_cart_turn;
   }
 
   // 5. Turn index & guard hits
@@ -93,7 +130,6 @@ export function recomputeState(
 
   base.order_placed = Boolean(rawState.order_placed);
   base.order_total = typeof rawState.order_total === 'number' ? rawState.order_total : null;
-  base.last_user_language = rawState.last_user_language || 'en';
 
   // 6. Pending order recompute
   const activeKeys = Object.keys(cleanCart);
@@ -101,6 +137,10 @@ export function recomputeState(
     const canonicalHash = computeCartHash(cleanCart);
     const canonicalTotal = getCartTotal(cleanCart, catalog);
     base.pending_order = {
+      confirmation_id:
+        typeof rawState.pending_order.confirmation_id === 'string' && rawState.pending_order.confirmation_id
+          ? rawState.pending_order.confirmation_id
+          : `CONF-${canonicalHash.slice(0, 8).toUpperCase()}`,
       cart_hash: canonicalHash,
       cart_total: canonicalTotal,
       confirmation_turn: typeof rawState.pending_order.confirmation_turn === 'number'

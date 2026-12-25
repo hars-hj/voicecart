@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { defaultCatalog } from '../../src/tools/catalog';
-import { extractShoppingIntent, validateRecommendation } from '../../src/tools/taxonomy';
+import { extractShoppingIntent } from '../../src/tools/taxonomy';
 import { executeTool } from '../../src/tools/registry';
 import { ShoppingState } from '../../src/types';
 
@@ -29,13 +29,6 @@ describe('Category-Aware Product Discovery & Recommendations (tests/unit/taxonom
       expect(intent.department).toBe('personal_care');
       expect(intent.product_type).toBe('hair_shampoo');
       expect(intent.intended_use).toBe('hair_cleaning');
-    });
-
-    it('resolves Telugu "పాలు" to grocery dairy intent', () => {
-      const intent = extractShoppingIntent('పాలు');
-      expect(intent.department).toBe('grocery');
-      expect(intent.product_type).toBe('dairy_milk');
-      expect(intent.intended_use).toBe('food_consumption');
     });
   });
 
@@ -120,23 +113,10 @@ describe('Category-Aware Product Discovery & Recommendations (tests/unit/taxonom
       expect(detIds).not.toContain('P061');
     });
 
-    it('Test 8: Telugu search for "పాలు" returns milk and excludes shampoo', () => {
-      const res = catalog.search('పాలు');
-      const ids = res.products.map((p) => p.id);
-      expect(ids).toContain('P013');
-      expect(ids).toContain('P014');
-      expect(ids).not.toContain('P065');
-    });
-
-    it('Test 9: Telugu search for "కొబ్బరి షాంపూ" returns Coconut Milk Shampoo', () => {
-      const res = catalog.search('కొబ్బరి షాంపూ');
-      const ids = res.products.map((p) => p.id);
-      expect(ids).toContain('P065');
-      expect(ids).not.toContain('P013');
-    });
-
     it('Test 10: Brand preference boost ranks preferred brand higher', () => {
       const resNoPref = catalog.search('rice');
+      expect(resNoPref.products.length).toBeGreaterThan(0);
+      expect(resNoPref.products[0].brand).not.toBe('Sunrise');
       // sunrise rice vs annapurna rice
       const resPref = catalog.search('rice', { brand_preference: 'Sunrise' });
       expect(resPref.products[0].brand).toBe('Sunrise');
@@ -174,13 +154,13 @@ describe('Category-Aware Product Discovery & Recommendations (tests/unit/taxonom
         budget: null,
         preferences: {},
         instructions: [],
-        last_shown: [],
+        last_search: [],
+        last_recommendations: [],
         pending_order: null,
         order_placed: false,
         order_total: null,
         turn_index: 1,
-        guard_hits: 0,
-        last_user_language: 'en'
+        guard_hits: 0
       };
 
       const res = executeTool(
@@ -190,10 +170,10 @@ describe('Category-Aware Product Discovery & Recommendations (tests/unit/taxonom
         catalog
       );
 
-      expect(res.status).toBe('success');
-      expect(res.recommendations.length).toBeGreaterThan(0);
-      expect(res.recommendations.some((r: any) => r.id === 'P065')).toBe(false);
-      expect(state.last_shown.length).toBeGreaterThan(0);
+      expect(res.status).toBe('OK');
+      expect(res.data!.recommendations.length).toBeGreaterThan(0);
+      expect(res.data!.recommendations.some((r: any) => r.id === 'P065')).toBe(false);
+      expect(state.last_recommendations.length).toBeGreaterThan(0);
     });
 
     it('Test 14: Broad category "staples" successfully matches rice and pulses without zeroing out', () => {
@@ -214,9 +194,7 @@ describe('Category-Aware Product Discovery & Recommendations (tests/unit/taxonom
         'how much is my bill',
         'bill total',
         'cart',
-        'total',
-        'నా కార్ట్ మొత్తం ఎంత',
-        'బిల్లు ఎంత'
+        'total'
       ];
       for (const q of cartQueries) {
         const res = catalog.search(q);
@@ -243,6 +221,29 @@ describe('Category-Aware Product Discovery & Recommendations (tests/unit/taxonom
       for (const p of oilRes.products) {
         expect(p.name.toLowerCase()).not.toContain('boiled');
       }
+    });
+
+    it('Test 18: Falls back to unfiltered query matches with filter_fallback when strict category yields 0 matches', () => {
+      const res = catalog.search('tea powder', { category: 'tea' });
+      expect(res.matches_count).toBeGreaterThan(0);
+      expect(res.products.some((p) => p.id === 'P028')).toBe(true);
+      expect(res.filter_fallback).toEqual({
+        ignored_filters: ['category'],
+        reason: 'No matches with strict filter; returned unfiltered query matches'
+      });
+    });
+
+    it('Test 19: "neem soap bar" resolves bath soap (P062) rather than detergent bar (P076)', () => {
+      const neemRes = catalog.search('neem soap bar');
+      expect(neemRes.matches_count).toBeGreaterThan(0);
+      expect(neemRes.products.some((p) => p.id === 'P062')).toBe(true);
+      expect(neemRes.products.some((p) => p.id === 'P076')).toBe(false);
+
+      const detRes = catalog.search('detergent bar');
+      expect(detRes.products.some((p) => p.id === 'P076')).toBe(true);
+
+      const washSoapRes = catalog.search('washing soap');
+      expect(washSoapRes.products.some((p) => p.id === 'P076')).toBe(true);
     });
   });
 });

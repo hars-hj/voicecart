@@ -1,11 +1,10 @@
 import { describe, it, expect, beforeEach } from 'vitest';
-import { executeTool } from '../../src/tools/registry';
-import { addItems } from '../../src/tools/cart';
+import { executeTool, executeToolAsync, TOOL_DEFINITIONS } from '../../src/tools/registry';
 import { defaultCatalog } from '../../src/tools/catalog';
 import { createInitialState } from '../../src/core/state';
 import { ShoppingState } from '../../src/types';
 
-describe('Swap-Proof add_items Tool (tests/unit/addItems.test.ts)', () => {
+describe('Batch Search & Batch Add to Cart Tools (tests/unit/addItems.test.ts)', () => {
   let state: ShoppingState;
   const catalog = defaultCatalog;
 
@@ -13,139 +12,180 @@ describe('Swap-Proof add_items Tool (tests/unit/addItems.test.ts)', () => {
     state = createInitialState();
   });
 
-  // Test 1: Transcript "add 1 kg potato and 1.5 kg sugar"; model sends {text:"1 kg potato", query:"potato", quantity:1.5, unit:"kg"} and {text:"1.5 kg sugar", query:"sugar", quantity:1, unit:"kg"}. Expect cart potato 1 and sugar 1.5, with two quantity_corrected warnings.
-  it('Test 1: Corrects model swapped quantities using parsed numbers from transcript', () => {
-    const transcript = 'add 1 kg potato and 1.5 kg sugar';
-    const items = [
-      { text: '1 kg potato', query: 'potato', quantity: 1.5, unit: 'kg' },
-      { text: '1.5 kg sugar', query: 'sugar', quantity: 1, unit: 'kg' }
+  it('removes add_items and exposes batch_search_products and batch_add_to_cart without transcript', () => {
+    const names = TOOL_DEFINITIONS.map((t) => t.name);
+    expect(names).not.toContain('add_items');
+    expect(names).toContain('batch_search_products');
+    expect(names).toContain('batch_add_to_cart');
+
+    for (const def of TOOL_DEFINITIONS) {
+      const props = (def.parameters as any)?.properties || {};
+      expect(props.transcript).toBeUndefined();
+    }
+  });
+
+  it('batch_search_products resolves multiple queries in one async round-trip and updates last_search', async () => {
+    const res = await executeToolAsync(
+      state,
+      'batch_search_products',
+      {
+        items: [
+          { query: 'potato' },
+          { query: 'sugar' },
+          { query: 'milk', diet: 'veg' }
+        ]
+      },
+      catalog
+    );
+
+    expect(res.status).toBe('OK');
+    expect(res.data!.results).toHaveLength(3);
+    expect(res.data!.results[0].query).toBe('potato');
+    expect(res.data!.results[0].products.length).toBeGreaterThan(0);
+    expect(res.data!.results[0].products[0].product_id).toBeDefined();
+    expect(res.data!.results[1].query).toBe('sugar');
+    expect(res.data!.results[1].products.length).toBeGreaterThan(0);
+    expect(res.data!.results[2].query).toBe('milk');
+    expect(res.data!.results[2].products.length).toBeGreaterThan(0);
+
+    expect(Array.isArray(state.last_search)).toBe(true);
+    expect(state.last_search.length).toBeGreaterThan(0);
+    expect(state.last_search[0].rank).toBe(1);
+  });
+
+  it('batch_add_to_cart adds multiple verified product_ids and returns updated cart state', async () => {
+    const searchRes = await executeToolAsync(
+      state,
+      'batch_search_products',
+      { items: [{ query: 'potato' }, { query: 'sugar' }] },
+      catalog
+    );
+
+    const potatoId = searchRes.data!.results[0].products[0].product_id;
+    const sugarId = searchRes.data!.results[1].products[0].product_id;
+
+    const addRes = executeTool(
+      state,
+      'batch_add_to_cart',
+      {
+        items: [
+          { product_id: potatoId, quantity: 1 },
+          { product_id: sugarId, quantity: 2 }
+        ]
+      },
+      catalog
+    );
+
+    expect(addRes.status).toBe('OK');
+    expect(state.cart[potatoId]).toBe(1);
+    expect(state.cart[sugarId]).toBe(2);
+    expect(addRes.data!.items_processed).toHaveLength(2);
+    expect(addRes.data!.items_processed[0].status).toBe('OK');
+    expect(addRes.data!.items_processed[1].status).toBe('OK');
+    expect(addRes.confirmed_cart_state!.cart_total_inr).toBeGreaterThan(0);
+  });
+
+  it('batch_add_to_cart rejects raw text queries and rank pointers (requires verified product_id)', () => {
+    state.last_search = [
+      { rank: 1, product_id: 'P001', name: 'Sona Masoori Rice', price: 295, pack: '5 kg' }
     ];
 
-    const res = executeTool(state, 'add_items', { items, transcript }, catalog);
+    const res = executeTool(
+      state,
+      'batch_add_to_cart',
+      {
+        items: [
+          { product_id: 'potato', quantity: 1 },
+          { product_id: '#1', quantity: 1 }
+        ]
+      },
+      catalog
+    );
 
-    expect(res.status).toBe('success');
-
-    // Potatoes (P059) expected quantity 1
-    // Sugar (P017) expected quantity 1.5
-    expect(state.cart['P059']).toBe(1);
-    expect(state.cart['P017']).toBe(1.5);
-
-    // Expect two quantity_corrected warnings
-    expect(res.warnings).toBeDefined();
-    expect(res.warnings.length).toBe(2);
-    expect(res.warnings[0]).toMatchObject({
-      type: 'quantity_corrected',
-      model: { quantity: 1.5 },
-      parsed: { quantity: 1 }
+    expect(res.status).toBe('REJECTED');
+    expect(res.error_code).toBe('PRODUCT_NOT_FOUND');
+    expect(res.suggested_next_action).toBe('ASK_CLARIFICATION');
+    expect(res.details!.items_processed[0]).toMatchObject({
+      status: 'REJECTED',
+      error_code: 'PRODUCT_NOT_FOUND'
     });
-    expect(res.warnings[1]).toMatchObject({
-      type: 'quantity_corrected',
-      model: { quantity: 1 },
-      parsed: { quantity: 1.5 }
+    expect(res.details!.items_processed[1]).toMatchObject({
+      status: 'REJECTED',
+      error_code: 'PRODUCT_NOT_FOUND'
     });
+    expect(Object.keys(state.cart)).toHaveLength(0);
   });
 
-  // Test 2: Same transcript; model sends text "1.5 kg potato" (not in transcript). Expect text_not_in_transcript and nothing added for that item.
-  it('Test 2: Rejects item whose text is not in the transcript with text_not_in_transcript', () => {
-    const transcript = 'add 1 kg potato and 1.5 kg sugar';
-    const items = [
-      { text: '1.5 kg potato', query: 'potato', quantity: 1.5, unit: 'kg' }
-    ];
+  it('batch_add_to_cart enforces fractional/packaging rules and processes valid items independently', () => {
+    const packagedProd = catalog.getAll().find((p) => p.in_stock && !p.fractional);
+    const looseProd = catalog.getAll().find((p) => p.in_stock && p.fractional);
+    expect(packagedProd).toBeDefined();
+    expect(looseProd).toBeDefined();
 
-    const res = executeTool(state, 'add_items', { items, transcript }, catalog);
+    const res = executeTool(
+      state,
+      'batch_add_to_cart',
+      {
+        items: [
+          { product_id: packagedProd!.id, quantity: 1.5 }, // Invalid: non-fractional pack
+          { product_id: looseProd!.id, quantity: 0.5 } // Valid: loose fractional item
+        ]
+      },
+      catalog
+    );
 
-    expect(state.cart['P027']).toBeUndefined();
-    expect(res.items_processed).toBeDefined();
-    expect(res.items_processed[0]).toMatchObject({
-      status: 'error',
-      error: 'text_not_in_transcript'
+    expect(res.status).toBe('OK');
+    expect(state.cart[packagedProd!.id]).toBeUndefined();
+    expect(state.cart[looseProd!.id]).toBe(0.5);
+    expect(res.data!.items_processed[0].status).toBe('REJECTED');
+    expect(res.data!.items_processed[0].error_code).toBe('PACKAGING_MISMATCH');
+    expect(res.data!.items_processed[0].suggested_next_action).toBe('OFFER_VARIANTS');
+    expect(res.data!.items_processed[1].status).toBe('OK');
+  });
+
+  it('batch_add_to_cart enforces out-of-stock and budget guards', () => {
+    const outOfStockProd = catalog.getAll().find((p) => !p.in_stock);
+    const inStockProd = catalog.getAll().find((p) => p.in_stock && p.price_inr > 50);
+    expect(outOfStockProd).toBeDefined();
+    expect(inStockProd).toBeDefined();
+
+    state.budget = 10;
+
+    const res = executeTool(
+      state,
+      'batch_add_to_cart',
+      {
+        items: [
+          { product_id: outOfStockProd!.id, quantity: 1 },
+          { product_id: inStockProd!.id, quantity: 1 }
+        ]
+      },
+      catalog
+    );
+
+    expect(res.status).toBe('REJECTED');
+    expect(res.details!.items_processed[0]).toMatchObject({
+      status: 'REJECTED',
+      error_code: 'OUT_OF_STOCK',
+      suggested_next_action: 'SEARCH_SUBSTITUTES'
     });
-  });
-
-  // Test 3: Reversed order: "add 1.5 kg sugar and 1 kg potato".
-  it('Test 3: Handles items requested in reversed order cleanly', () => {
-    const transcript = 'add 1.5 kg sugar and 1 kg potato';
-    const items = [
-      { text: '1.5 kg sugar', query: 'sugar', quantity: 1.5, unit: 'kg' },
-      { text: '1 kg potato', query: 'potato', quantity: 1, unit: 'kg' }
-    ];
-
-    const res = executeTool(state, 'add_items', { items, transcript }, catalog);
-
-    expect(res.status).toBe('success');
-    expect(state.cart['P017']).toBe(1.5);
-    expect(state.cart['P059']).toBe(1);
-  });
-
-  // Test 4: Number words: "add two kilos of rice and half a kilo of onions".
-  it('Test 4: Parses natural English number words (e.g. "two", "half a")', () => {
-    const transcript = 'add two kilos of rice and half a kilo of onions';
-    const items = [
-      { text: 'two kilos of rice', query: 'rice', quantity: 1, unit: 'kg' }, // model said 1, parsed should be 2
-      { text: 'half a kilo of onions', query: 'onions', quantity: 1, unit: 'kg' } // model said 1, parsed should be 0.5
-    ];
-
-    const res = executeTool(state, 'add_items', { items, transcript }, catalog);
-
-    expect(res.status).toBe('success');
-    // Onions loose (P025) -> 0.5 kg
-    expect(state.cart['P025']).toBe(0.5);
-
-    // Two corrections were applied
-    expect(res.warnings).toBeDefined();
-    expect(res.warnings.some((w: any) => w.parsed.quantity === 2)).toBe(true);
-    expect(res.warnings.some((w: any) => w.parsed.quantity === 0.5)).toBe(true);
-  });
-
-  // Test 5: Mixed Telugu-English text where no number can be parsed: the model's values are kept.
-  it('Test 5: Preserves model values when no number can be parsed (e.g. Telugu text)', () => {
-    const transcript = 'add కొంచెం sugar and రెండు packets milk';
-    const items = [
-      { text: 'కొంచెం sugar', query: 'sugar', quantity: 1, unit: 'pack' }
-    ];
-
-    const res = executeTool(state, 'add_items', { items, transcript }, catalog);
-
-    expect(res.status).toBe('success');
-    expect(state.cart['P017']).toBe(1);
-    // No quantity_corrected warning recorded since model value was preserved
-    const qtyWarnings = (res.warnings || []).filter((w: any) => w.type === 'quantity_corrected');
-    expect(qtyWarnings.length).toBe(0);
-  });
-
-  // Test 6: Same item repeated and one invalid item among valid ones: the valid items are still added.
-  it('Test 6: Processes items independently, accumulating repeated items and skipping invalid items', () => {
-    const transcript = 'add 1 kg potato and 2 kg sugar and 1 kg potato';
-    const items = [
-      { text: '1 kg potato', query: 'potato', quantity: 1, unit: 'kg' },
-      { text: '10 kg gold', query: 'gold', quantity: 10, unit: 'kg' }, // Invalid: not in transcript
-      { text: '1 kg potato', query: 'potato', quantity: 1, unit: 'kg' }
-    ];
-
-    const res = executeTool(state, 'add_items', { items, transcript }, catalog);
-
-    // Valid items are added (1 + 1 = 2 kg potato)
-    expect(state.cart['P059']).toBe(2);
-
-    // Invalid item is flagged as error
-    expect(res.items_processed).toBeDefined();
-    expect(res.items_processed[1]).toMatchObject({
-      status: 'error',
-      error: 'text_not_in_transcript'
+    expect(res.details!.items_processed[1]).toMatchObject({
+      status: 'REJECTED',
+      error_code: 'OVER_BUDGET',
+      suggested_next_action: 'REQUEST_BUDGET_OVERRIDE'
     });
+    expect(Object.keys(state.cart)).toHaveLength(0);
   });
 
-  it('Rejects item when query is not in item.text with query_not_in_text', () => {
-    const transcript = 'add 1 kg potato and 1.5 kg sugar';
-    const items = [
-      { text: '1 kg potato', query: 'sugar', quantity: 1, unit: 'kg' } // Mismatched query
-    ];
-
-    const res = executeTool(state, 'add_items', { items, transcript }, catalog);
-
-    expect(res.items_processed[0]).toMatchObject({
-      status: 'error',
-      error: 'query_not_in_text'
-    });
+  it('rejects legacy add_items calls as unknown tool', () => {
+    const res = executeTool(
+      state,
+      'add_items',
+      { items: [{ text: '1 kg potato', query: 'potato', quantity: 1 }] },
+      catalog
+    );
+    expect(res.status).toBe('REJECTED');
+    expect(res.error_code).toBe('INVALID_PARAMETER');
+    expect(res.suggested_next_action).toBe('ASK_CLARIFICATION');
   });
 });

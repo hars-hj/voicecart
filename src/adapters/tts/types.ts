@@ -4,12 +4,17 @@ export interface TTSResult {
   duration_ms: number;
 }
 
+export interface TTSAdapterOptions {
+  signal?: AbortSignal;
+}
+
 export interface TTSAdapter {
   readonly name: string;
   synthesize(
     text: string,
-    languageCode: 'te-IN' | 'en-IN',
+    languageCode?: 'en-IN',
     speaker?: string,
-    pace?: number
+    pace?: number,
+    options?: TTSAdapterOptions
   ): Promise<TTSResult>;
 }

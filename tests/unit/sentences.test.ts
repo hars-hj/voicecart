@@ -20,20 +20,20 @@ describe('Sentence Splitter unit tests', () => {
   });
 
   it('splits on various punctuation marks when sentences have at least 3 words', () => {
-    const input = 'నమస్కారం! నేను మీ షాపింగ్ అసిస్టెంట్‌ని. మీకు ఏం కావాలో చెప్పండి. కందిపప్పు ఒక కిలో వేశాను.';
+    const input = 'Hello! Welcome to the grocery store. What would you like today? I added one kilo rice.';
     const parts = splitSentences(input);
     expect(parts).toHaveLength(3);
-    expect(parts[0]).toBe('నమస్కారం! నేను మీ షాపింగ్ అసిస్టెంట్‌ని.');
-    expect(parts[1]).toBe('మీకు ఏం కావాలో చెప్పండి.');
-    expect(parts[2]).toBe('కందిపప్పు ఒక కిలో వేశాను.');
+    expect(parts[0]).toBe('Hello! Welcome to the grocery store.');
+    expect(parts[1]).toBe('What would you like today?');
+    expect(parts[2]).toBe('I added one kilo rice.');
   });
 
   it('merges short fragments of fewer than 3 words with neighbor', () => {
-    // 'ధన్యవాదాలు.' is 1 word, should be merged with previous sentence
-    const input = 'మీ ఆర్డర్ పూర్తయింది. ధన్యవాదాలు.';
+    // 'Thank you.' is 2 words, should be merged with previous sentence
+    const input = 'Your order is confirmed now. Thank you.';
     const parts = splitSentences(input);
     expect(parts).toHaveLength(1);
-    expect(parts[0]).toBe('మీ ఆర్డర్ పూర్తయింది. ధన్యవాదాలు.');
+    expect(parts[0]).toBe('Your order is confirmed now. Thank you.');
   });
 
   it('splits excessively long sentences at commas', () => {

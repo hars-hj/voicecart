@@ -1,3 +1,4 @@
+export type SortByMode = 'relevance' | 'price_asc' | 'price_desc' | 'unit_price_asc';
 export type DietType = 'veg' | 'non_veg' | 'na';
 
 export interface ProductTaxonomy {
@@ -35,7 +36,6 @@ export interface ComplementaryRecommendation {
 export interface CatalogProduct {
   id: string;
   name: string;
-  name_te?: string;
   brand: string;
   category: string;
   subcategory: string;
@@ -46,7 +46,6 @@ export interface CatalogProduct {
   diet: DietType;
   fractional: boolean;
   aliases: string[];
-  aliases_te: string[];
   tags: string[];
   attributes: Record<string, string | number>;
   taxonomy?: ProductTaxonomy;
@@ -61,13 +60,13 @@ export interface UnitRate {
 export interface CartLine {
   product_id: string;
   name: string;
-  name_te?: string;
   qty: number;
   unit_price: number;
   line_total: number;
 }
 
 export interface PendingOrder {
+  confirmation_id: string;
   cart_hash: string;
   cart_total: number;
   confirmation_turn: number;
@@ -79,8 +78,9 @@ export interface LastShownItem {
   rank: number;
   product_id: string;
   name?: string;
-  name_te?: string;
   price?: number;
+  pack?: string;
+  unit_rate?: UnitRate | null;
 }
 
 export interface CartActionPointer {
@@ -93,24 +93,40 @@ export interface CartActionPointer {
 
 export interface ShoppingState {
   cart: Record<string, number>; // product_id -> quantity
+  cart_unit_prices?: Record<string, number>;
   budget: number | null;
   preferences: Record<string, any>;
   instructions: string[];
-  last_shown: LastShownItem[];
+  last_search: LastShownItem[];
+  last_recommendations: LastShownItem[];
+  last_order_product_ids: string[];
+  last_shown?: LastShownItem[];
   pending_order: PendingOrder | null;
+  pending_over_budget_turn?: number | null;
+  pending_clear_cart_turn?: number | null;
   order_placed: boolean;
   order_total: number | null;
   turn_index: number;
   confirmation_turn_index?: number | null;
   guard_hits: number;
-  last_user_language?: 'te' | 'en' | 'mixed';
   last_cart_action?: CartActionPointer;
 }
 
+export type CartUnit = 'pack' | 'piece' | 'kg' | 'g' | 'l' | 'ml';
+
 export interface ToolResult {
-  status: 'success' | 'error';
+  status: 'OK' | 'REJECTED';
+  data?: Record<string, any>;
   message?: string;
   error_code?: string;
+  details?: Record<string, any>;
+  suggested_next_action?: string;
+  confirmed_cart_state?: {
+    cart: Record<string, number>;
+    cart_lines: CartLine[];
+    cart_total_inr: number;
+    remaining_budget_inr: number | null;
+  };
   guard_violation?: string;
   [key: string]: any;
 }

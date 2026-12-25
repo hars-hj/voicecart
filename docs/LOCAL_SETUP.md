@@ -30,8 +30,8 @@ Before getting started, ensure you have the following installed on your system:
 Clone the project repository to your local machine and navigate into the project directory:
 
 ```bash
-git clone https://github.com/your-username/voice-shopping-agent.git
-cd "voice shopping agent"
+git clone https://github.com/hars-hj/voicebot.git
+cd voicebot
 ```
 
 If you are working on a specific branch (e.g. `english-only-LLm`):
@@ -78,17 +78,12 @@ SCALEMAX_BASE_URL=https://api.scalemax.pro/v1
 SCALEMAX_MODEL=gemini-3.8-flash
 
 # -------------------------------------------------------------
-# 3. Active Architecture & LLM Profile
+# 3. Active LLM Profile
 # -------------------------------------------------------------
-# ARCHITECTURE_MODE options:
-#   - en_pivot: English Pivot (Saaras STT translate mode -> English LLM -> Mayura translate -> Telugu TTS)
-#   - codemix:  Native Codemix (Saaras STT codemix mode -> Multilingual LLM -> Telugu TTS)
-ARCHITECTURE_MODE=en_pivot
-
 # LLM_PROFILE options:
 #   - gpt-6.1-terra:      ScaleMax GPT-6.1 Terra (Highest accuracy, zero math hallucination)
 #   - gemini-3.8-flash:   ScaleMax Gemini 3.8 Flash (Fast multi-step tool reasoning)
-#   - sarvam_105b_conv:   Sarvam 105B Conversations (Native Indic conversational LLM)
+#   - sarvam_105b_conv:   Sarvam 105B Conversations (Conversational LLM)
 #   - mock:               Offline mock mode (runs full test suite with 0 API keys)
 LLM_PROFILE=gpt-6.1-terra
 
@@ -100,12 +95,10 @@ LLM_TIMEOUT_S=60
 # 4. Speech & Audio Tuning
 # -------------------------------------------------------------
 STT_PROVIDER=sarvam
-STT_MODE=codemix
 STT_TIMEOUT_S=10
 
 TTS_PROVIDER=sarvam
 TTS_MODEL=bulbul:v3
-TTS_SPEAKER_TE=ishita
 TTS_SPEAKER_EN=ishita
 TTS_PACE=1.0
 TTS_TIMEOUT_S=8
@@ -207,14 +200,14 @@ npm test
 
 ### Expected Output:
 ```
- Test Files  39 passed (39)
-      Tests  205 passed (205)
+ Test Files  35 passed (35)
+      Tests  166 passed (166)
 ```
 
-To run a specific test suite (e.g. cart tools, English pivot pipeline, or queued turn dictation):
+To run a specific test suite (e.g. cart tools, queued turn dictation, or catalog search):
 ```bash
-# Test English Pivot Pipeline
-npx vitest run tests/unit/englishPivotPipeline.test.ts
+# Test Catalog Search
+npx vitest run tests/unit/catalog.test.ts
 
 # Test Queued Message Dictation
 npx vitest run tests/unit/queuedTurnDictation.test.ts
@@ -243,7 +236,7 @@ npm start
 Once started, the terminal will show:
 ```
 [Server] Voice Shopping Assistant server running on http://localhost:8000
-[Server] Environment: development | Mode: en_pivot | Profile: gpt-6.1-terra
+[Server] Environment: development | Profile: gpt-6.1-terra
 ```
 
 ---
@@ -261,16 +254,15 @@ Once started, the terminal will show:
    - Click **"Start"**.
    - Your browser will display a permission prompt for microphone access. Click **"Allow"**.
    - The assistant performs a ~1.5 s ambient noise calibration and plays the initial spoken greeting:
-     *"Welcome to the voice shopping assistant. What would you like to buy today?"* (or Telugu equivalent).
+     *"Welcome to the voice shopping assistant. What would you like to buy today?"*.
 4. **Try a Voice Turn**:
    - Speak naturally into your microphone:
-     - *English*: *"Add 1 kg of Nandini milk and 2 packets of bread."*
-     - *Telugu*: *"ఒక కిలో నందిని పాలు మరియు రెండు బ్రెడ్ ప్యాకెట్లు కావాలి."*
+     - *"Add 1 kg of Nandini milk and 2 packets of bread."*
    - Watch the status indicator change to **"Thinking..."**.
    - The cart updates in real time with line items and total pricing.
    - The assistant speaks back the confirmation.
 5. **Try Text Input Fallback**:
-   - Type in the text box at the bottom (e.g., *"Show me cooking oil"* or *"నా కార్ట్ చూపించు"*) and press **Enter** or click **"Send"**.
+   - Type in the text box at the bottom (e.g., *"Show me cooking oil"* or *"Show my cart"*) and press **Enter** or click **"Send"**.
 6. **Test Queued Message Dictation**:
    - Speak or type a command: *"Add 1 kg of sugar"*.
    - While the model is processing (or while it begins speaking its response), immediately type or click another item: *"Also add tea powder"*.

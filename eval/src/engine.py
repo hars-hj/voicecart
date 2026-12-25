@@ -9,7 +9,6 @@ from src.state import ShoppingState
 from src.tools import TOOL_DEFINITIONS, execute_tool
 from src.adapters.base import BaseLLMAdapter, StreamEvent
 from src.assertions import evaluate_turn_assertions, TurnEvaluation
-from src.telugu import classify_language
 
 logger = logging.getLogger("eval_engine")
 
@@ -36,7 +35,6 @@ class TurnRecord:
     state_snapshot: Dict[str, Any]
     metrics: TurnMetrics
     evaluation: TurnEvaluation
-    user_language: Optional[str] = None
 
 @dataclass
 class TestRunResult:
@@ -56,17 +54,13 @@ class TestRunResult:
     error_summary: str = ""
     needs_human_review: bool = False
     human_review_reason: str = ""
-    mode: str = "en_pivot"
-    needs_native_review: bool = False
 
 def build_turn_system_prompt(
     base_system_prompt: str,
     state: ShoppingState,
-    mode: str = "en_pivot",
-    user_language: Optional[str] = None
 ) -> str:
     """Appends CURRENT_STATE: <compact JSON> to the base system prompt on every turn."""
-    compact_state = state.to_current_state_json(mode=mode, user_language=user_language)
+    compact_state = state.to_current_state_json()
     return f"{base_system_prompt.strip()}\n\nCURRENT_STATE: {compact_state}"
 
 class ConversationEngine:
@@ -75,12 +69,10 @@ class ConversationEngine:
         base_system_prompt: str,
         adapter: BaseLLMAdapter,
         max_loop_iterations: int = 6,
-        mode: str = "en_pivot"
     ):
         self.base_system_prompt = base_system_prompt
         self.adapter = adapter
         self.max_loop_iterations = max_loop_iterations
-        self.mode = mode
 
     async def run_turn(
         self,
@@ -90,7 +82,6 @@ class ConversationEngine:
         turn_expect: Optional[Dict[str, Any]] = None,
         soft_keys: Optional[List[str]] = None,
         test_id: str = "",
-        test_needs_native_review: bool = False,
     ) -> TurnRecord:
         state.current_turn_index += 1
         t_turn_start = time.perf_counter()
@@ -98,9 +89,6 @@ class ConversationEngine:
         metrics = TurnMetrics()
         turn_tool_calls: List[Dict[str, Any]] = []
         guard_hits_before = state.guard_hits
-
-        # Classify user language if in codemix mode
-        user_language = classify_language(user_message) if self.mode == "codemix" else None
 
         # Append new user message to history
         conversation_history.append({"role": "user", "content": user_message})
@@ -118,8 +106,6 @@ class ConversationEngine:
             turn_prompt = build_turn_system_prompt(
                 self.base_system_prompt,
                 state,
-                mode=self.mode,
-                user_language=user_language
             )
 
             call_text = ""
@@ -139,7 +125,7 @@ class ConversationEngine:
                         if first_token_time is None:
                             first_token_time = now
                         accumulated_text += event.text
-                        if first_sentence_time is None and re.search(r"[.?!।\n]", accumulated_text):
+                        if first_sentence_time is None and re.search(r"[.?!\n]", accumulated_text):
                             first_sentence_time = now
 
                     elif event.type == "tool_call":
@@ -258,9 +244,6 @@ class ConversationEngine:
             turn_tool_calls=turn_tool_calls,
             guard_hits_in_turn=guard_hits_in_turn,
             test_id=test_id,
-            mode=self.mode,
-            user_language=user_language,
-            test_needs_native_review=test_needs_native_review,
         )
 
         return TurnRecord(
@@ -271,14 +254,12 @@ class ConversationEngine:
             state_snapshot=state.to_snapshot(),
             metrics=metrics,
             evaluation=evaluation,
-            user_language=user_language,
         )
 
     async def run_test_case(self, test_def: Dict[str, Any]) -> TestRunResult:
         """Runs all turns of a test case definition and returns the aggregated TestRunResult."""
         test_id = test_def["id"]
         test_name = test_def.get("name", test_id)
-        needs_native_review = bool(test_def.get("needs_native_review", False))
         initial_cart = (test_def.get("initial_state") or {}).get("cart")
 
         state = ShoppingState(initial_cart=initial_cart)
@@ -302,7 +283,6 @@ class ConversationEngine:
                 turn_expect=expect,
                 soft_keys=soft_keys,
                 test_id=test_id,
-                test_needs_native_review=needs_native_review,
             )
             turn_records.append(record)
             all_style_violations.extend(record.evaluation.style_violations)
@@ -318,7 +298,7 @@ class ConversationEngine:
                 fails = [r.message for r in tr.evaluation.assertion_results if r.is_hard and not r.passed]
                 failed_reasons.append(f"Turn {tr.turn_index}: {'; '.join(fails)}")
 
-        needs_review = any(tr.evaluation.needs_human_review for tr in turn_records) or needs_native_review
+        needs_review = any(tr.evaluation.needs_human_review for tr in turn_records)
         review_reasons = "; ".join(set(tr.evaluation.human_review_reason for tr in turn_records if tr.evaluation.needs_human_review))
 
         return TestRunResult(
@@ -338,6 +318,4 @@ class ConversationEngine:
             error_summary=" | ".join(failed_reasons),
             needs_human_review=needs_review,
             human_review_reason=review_reasons,
-            mode=self.mode,
-            needs_native_review=needs_native_review,
         )

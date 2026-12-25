@@ -13,7 +13,6 @@ from report import discover_results_dirs, generate_report_and_csv
 def create_mock_run(
     run_dir: Path,
     model_profile: str,
-    mode: str,
     passed: bool = True,
     ttfs: float = 500.0,
     reasoning_effort: str = None,
@@ -21,11 +20,10 @@ def create_mock_run(
     run_dir.mkdir(parents=True, exist_ok=True)
     results = [
         {
-            "test_id": "TC1",
-            "test_name": "Mock Test 1",
+            "test_id": "TC2",
+            "test_name": "Mock Test 2",
             "model_profile": model_profile,
             "reasoning_effort": reasoning_effort or "default",
-            "mode": mode,
             "passed": passed,
             "clean_pass": passed,
             "total_tool_calls": 1,
@@ -35,10 +33,10 @@ def create_mock_run(
             "turns": [
                 {
                     "turn_index": 1,
-                    "user_message": "User query in " + mode,
+                    "user_message": "Add half a dozen eggs",
                     "reply_text": "Assistant reply from " + model_profile,
-                    "tool_calls": [{"name": "add_to_cart", "args": {"product_id": "P001", "quantity": 1}}],
-                    "state_snapshot": {"cart": {"P001": 1.0}, "cart_total": 45.0},
+                    "tool_calls": [{"name": "add_to_cart", "args": {"product_id": "P027", "quantity": 6}}],
+                    "state_snapshot": {"cart": {"P027": 6.0}, "cart_total": 42.0},
                     "metrics": {
                         "time_to_first_text_token_ms": ttfs - 100,
                         "time_to_first_sentence_ms": ttfs,
@@ -46,7 +44,7 @@ def create_mock_run(
                         "model_calls_count": 1
                     },
                     "evaluation": {
-                        "assertion_results": [{"name": "reply_language", "passed": True, "is_hard": False}]
+                        "assertion_results": [{"name": "cart_equals", "passed": True, "is_hard": True}]
                     }
                 }
             ]
@@ -58,21 +56,20 @@ def create_mock_run(
         json.dump({
             "model_profile": model_profile,
             "reasoning_effort": reasoning_effort,
-            "mode": mode,
             "timestamp": "2026-11-06T00:00:00"
         }, f)
 
 def test_discover_results_dirs_deduplication(tmp_path):
     # Setup mock runs in tmp_path
-    d1_old = tmp_path / "20261101_modelA_codemix"
-    d1_new = tmp_path / "20261102_modelA_codemix"
-    d2 = tmp_path / "20261102_modelB_codemix"
-    comp_dir = tmp_path / "comparison_codemix"
+    d1_old = tmp_path / "20261101_modelA_en"
+    d1_new = tmp_path / "20261102_modelA_en"
+    d2 = tmp_path / "20261102_modelB_en"
+    comp_dir = tmp_path / "comparison_en"
 
-    create_mock_run(d1_old, "model_a", "codemix")
-    create_mock_run(d1_new, "model_a", "codemix")
-    create_mock_run(d2, "model_b", "codemix")
-    create_mock_run(comp_dir, "model_a", "codemix")  # Should be skipped because starts with comparison
+    create_mock_run(d1_old, "model_a")
+    create_mock_run(d1_new, "model_a")
+    create_mock_run(d2, "model_b")
+    create_mock_run(comp_dir, "model_a")  # Should be skipped because starts with comparison
 
     # Ensure d1_new has higher mtime than d1_old
     import os
@@ -82,32 +79,22 @@ def test_discover_results_dirs_deduplication(tmp_path):
     discovered = discover_results_dirs(results_root=tmp_path)
     discovered_names = [d.name for d in discovered]
 
-    assert "20261102_modelA_codemix" in discovered_names
-    assert "20261102_modelB_codemix" in discovered_names
-    assert "20261101_modelA_codemix" not in discovered_names  # Deduplicated
-    assert "comparison_codemix" not in discovered_names  # Ignored
+    assert "20261102_modelA_en" in discovered_names
+    assert "20261102_modelB_en" in discovered_names
+    assert "20261101_modelA_en" not in discovered_names  # Deduplicated
+    assert "comparison_en" not in discovered_names  # Ignored
 
 def test_discover_results_dirs_filtering(tmp_path):
-    d_en = tmp_path / "run_en"
-    d_cm = tmp_path / "run_cm"
+    d_x = tmp_path / "run_x"
+    d_y = tmp_path / "run_y"
 
-    create_mock_run(d_en, "model_x", "en_pivot")
-    create_mock_run(d_cm, "model_y", "codemix")
-
-    # Mode filter: codemix
-    cm_runs = discover_results_dirs(mode="codemix", results_root=tmp_path)
-    assert len(cm_runs) == 1
-    assert cm_runs[0].name == "run_cm"
-
-    # Mode filter: en_pivot
-    en_runs = discover_results_dirs(mode="en_pivot", results_root=tmp_path)
-    assert len(en_runs) == 1
-    assert en_runs[0].name == "run_en"
+    create_mock_run(d_x, "model_x")
+    create_mock_run(d_y, "model_y")
 
     # Model filter
     model_runs = discover_results_dirs(models_filter=["model_x"], results_root=tmp_path)
     assert len(model_runs) == 1
-    assert model_runs[0].name == "run_en"
+    assert model_runs[0].name == "run_x"
 
 def test_discover_results_dirs_multi_effort(tmp_path):
     # Setup mock runs for same model with low, high, and an older low run
@@ -116,17 +103,17 @@ def test_discover_results_dirs_multi_effort(tmp_path):
     d_sarvam_high = tmp_path / "20261102_sarvam_high"
     d_gemini = tmp_path / "20261102_gemini"
 
-    create_mock_run(d_sarvam_low_old, "sarvam_105b_conv", "codemix", reasoning_effort="low")
-    create_mock_run(d_sarvam_low_new, "sarvam_105b_conv", "codemix", reasoning_effort="low")
-    create_mock_run(d_sarvam_high, "sarvam_105b_conv", "codemix", reasoning_effort="high")
-    create_mock_run(d_gemini, "gemini-2.5-flash", "codemix", reasoning_effort="default")
+    create_mock_run(d_sarvam_low_old, "sarvam_105b_conv", reasoning_effort="low")
+    create_mock_run(d_sarvam_low_new, "sarvam_105b_conv", reasoning_effort="low")
+    create_mock_run(d_sarvam_high, "sarvam_105b_conv", reasoning_effort="high")
+    create_mock_run(d_gemini, "gemini-2.5-flash", reasoning_effort="default")
 
     import os
     os.utime(d_sarvam_low_old, (1000, 1000))
     os.utime(d_sarvam_low_new, (2000, 2000))
     os.utime(d_sarvam_high, (2500, 2500))
 
-    discovered = discover_results_dirs(mode="codemix", results_root=tmp_path)
+    discovered = discover_results_dirs(results_root=tmp_path)
     discovered_names = [d.name for d in discovered]
 
     # Both low and high must be discovered
@@ -143,8 +130,8 @@ def test_generate_report_and_csv_multi_model(tmp_path):
     d2 = tmp_path / "run_m2"
     out = tmp_path / "out_comparison"
 
-    create_mock_run(d1, "model_alpha", "codemix", passed=True, ttfs=450.0)
-    create_mock_run(d2, "model_beta", "codemix", passed=False, ttfs=800.0)
+    create_mock_run(d1, "model_alpha", passed=True, ttfs=450.0)
+    create_mock_run(d2, "model_beta", passed=False, ttfs=800.0)
 
     generate_report_and_csv([d1, d2], out_dir=out, print_summary=True)
 
@@ -176,8 +163,8 @@ def test_generate_report_same_model_multi_effort_columns(tmp_path):
     out = tmp_path / "out_multi_effort"
 
     # Same base model: sarvam_105b_conv, but low passes and high fails
-    create_mock_run(d_low, "sarvam_105b_conv", "codemix", passed=True, ttfs=400.0, reasoning_effort="low")
-    create_mock_run(d_high, "sarvam_105b_conv", "codemix", passed=False, ttfs=900.0, reasoning_effort="high")
+    create_mock_run(d_low, "sarvam_105b_conv", passed=True, ttfs=400.0, reasoning_effort="low")
+    create_mock_run(d_high, "sarvam_105b_conv", passed=False, ttfs=900.0, reasoning_effort="high")
 
     generate_report_and_csv([d_low, d_high], out_dir=out, print_summary=True)
 
