@@ -114,6 +114,71 @@ export const GENERIC_ALIASES = new Set([
   'soap', 'cable', 'charger'
 ]);
 
+export function stripPackSuffix(name: string): string {
+  return normalizeText(name)
+    .replace(
+      /\s+\d+(?:\.\d+)?\s*(?:kg|g|l|ml|piece|pack|bag|bottle|bar|tin|pouch|box|pcs|wipes|pulls|pairs?)\b.*$/i,
+      ''
+    )
+    .trim();
+}
+
+export function isExactProductQueryMatch(product: CatalogProduct, normalizedQuery: string): boolean {
+  if (!normalizedQuery) return false;
+  const nameNorm = normalizeText(product.name);
+  const nameBase = stripPackSuffix(product.name);
+  if (nameNorm === normalizedQuery || nameBase === normalizedQuery) return true;
+  return (product.aliases || []).some((a) => normalizeText(a) === normalizedQuery);
+}
+
+/**
+ * Detects known catalog brands explicitly named in a query and extracts remaining non-brand tokens.
+ * Uses word boundaries so short brand names never collide inside unrelated words.
+ */
+export function detectQueryBrands(
+  normalizedQuery: string,
+  products: CatalogProduct[]
+): { brands: Set<string>; nonBrandTokens: string[] } {
+  const brands = new Set<string>();
+  const brandTokenSet = new Set<string>();
+  const seenBrands = new Set<string>();
+
+  for (const p of products) {
+    const bNorm = normalizeText(p.brand);
+    if (!bNorm || bNorm.length < 2 || seenBrands.has(bNorm)) continue;
+    seenBrands.add(bNorm);
+    const esc = bNorm.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    if (new RegExp(`(^|\\s|[.,/\\-_])${esc}($|\\s|[.,/\\-_])`, 'i').test(normalizedQuery)) {
+      brands.add(bNorm);
+      for (const bt of bNorm.split(/\s+/).filter(Boolean)) {
+        brandTokenSet.add(bt);
+      }
+    }
+  }
+
+  const nonBrandTokens = normalizedQuery
+    .split(/\s+/)
+    .filter((t) => t && !SEARCH_STOP_WORDS.has(t) && !brandTokenSet.has(t));
+
+  return { brands, nonBrandTokens };
+}
+
+export function productMatchesAnyToken(product: CatalogProduct, tokens: string[]): boolean {
+  if (tokens.length === 0) return true;
+  const nameNorm = normalizeText(product.name);
+  const aliases = (product.aliases || []).map(normalizeText);
+  const tags = (product.tags || []).map(normalizeText);
+  const subcat = normalizeText(product.subcategory || '');
+  return tokens.some(
+    (t) =>
+      matchesToken(nameNorm, t) ||
+      aliases.some((a) => matchesToken(a, t)) ||
+      tags.some((tg) => tg === t || matchesToken(tg, t)) ||
+      subcat === t ||
+      matchesToken(subcat, t)
+  );
+}
+
 /**
  * Common conversational and transactional stop words that carry no product discovery intent.
  */
@@ -154,6 +219,13 @@ export interface SearchOptions {
   brand_preference?: string;
   sort_by?: SortByMode;
   limit?: number;
+  /** Minimum n-gram similarity for fuzzy fallback in Section 7 (default 0.55). */
+  min_ngram_similarity?: number;
+  /**
+   * When sort_by !== 'relevance' and top lexical score >= 250, drop weak partial matches
+   * scoring below this floor (default 80; pass 0 to disable).
+   */
+  explicit_sort_min_score?: number;
 }
 
 export function sortSearchMatches(
@@ -355,6 +427,9 @@ export class Catalog {
 
     const meaningfulTokens = rawTokens.filter((t) => !SEARCH_STOP_WORDS.has(t));
     const tokens = meaningfulTokens.length > 0 ? meaningfulTokens : rawTokens;
+    const { brands: detectedBrands, nonBrandTokens } = options.brand_preference
+      ? { brands: new Set<string>(), nonBrandTokens: tokens }
+      : detectQueryBrands(q, this.products);
 
     const scored: Array<{
       score: number;
@@ -382,7 +457,10 @@ export class Catalog {
       ) {
         continue;
       }
-      if (effectiveDiet !== undefined && p.diet !== effectiveDiet) {
+      if (
+        effectiveDiet !== undefined &&
+        (effectiveDiet === 'veg' ? p.diet === 'non_veg' : p.diet !== effectiveDiet)
+      ) {
         continue;
       }
       if (options.category !== undefined && !isCategoryCompatible(options.category, p.category, p.taxonomy?.category)) {
@@ -448,13 +526,13 @@ export class Catalog {
           score += 150.0;
         }
 
-        // 4. Substring matches
+        // 4. Substring / word-boundary matches (prevents short words like 'dal' matching 'sandalwood')
         if (q.length >= 3) {
-          if (nameEn.includes(q)) {
+          if (matchesToken(nameEn, q)) {
             score += 250.0;
           }
           for (const a of allAliases) {
-            if (a.length >= 3 && (a.includes(q) || q.includes(a))) {
+            if (a.length >= 3 && (matchesToken(a, q) || matchesToken(q, a))) {
               const isGen = GENERIC_ALIASES.has(a);
               score += isGen ? 80.0 : 200.0;
             }
@@ -509,8 +587,9 @@ export class Catalog {
           if (sim > bestSim) bestSim = sim;
         }
 
-        // Threshold 0.55
-        if (bestSim >= 0.55) {
+        // Threshold (default 0.55)
+        const minNgram = options.min_ngram_similarity ?? 0.55;
+        if (bestSim >= minNgram) {
           score += Math.round(bestSim * 100.0 * 10) / 10;
         }
 
@@ -550,14 +629,44 @@ export class Catalog {
       return a.id.localeCompare(b.id);
     });
 
-    const sortedProducts =
-      options.sort_by && options.sort_by !== 'relevance'
-        ? sortSearchMatches(
-            scored.map((s) => s.product),
-            options.sort_by,
-            this
-          )
-        : scored.map((s) => s.product);
+    // Domain invariant 1: When the query names a catalog brand, scope to that brand
+    // and drop brand-only hits that don't match any remaining non-brand query token.
+    let scopedScored = scored;
+    if (detectedBrands.size > 0) {
+      const brandScoped = scopedScored.filter(
+        (s) =>
+          detectedBrands.has(normalizeText(s.product.brand)) &&
+          productMatchesAnyToken(s.product, nonBrandTokens)
+      );
+      if (brandScoped.length > 0) {
+        scopedScored = brandScoped;
+      }
+    }
+
+    // Domain invariant 2: For multi-word queries with an exact name/alias match,
+    // keep results in the exact match's subcategory to prevent modifier/head-noun bleed.
+    if (tokens.length >= 2) {
+      const exactHits = scopedScored.filter((s) => s.isExactMatch);
+      if (exactHits.length > 0) {
+        const exactSubcats = new Set(exactHits.map((s) => s.product.subcategory));
+        scopedScored = scopedScored.filter((s) => exactSubcats.has(s.product.subcategory));
+      }
+    }
+
+    const isExplicitSort = Boolean(options.sort_by && options.sort_by !== 'relevance');
+    const explicitMinScore = options.explicit_sort_min_score ?? 80;
+    const candidateScored =
+      isExplicitSort && explicitMinScore > 0 && scopedScored.length > 0 && scopedScored[0].score >= 250
+        ? scopedScored.filter((s) => s.score >= explicitMinScore)
+        : scopedScored;
+
+    const sortedProducts = isExplicitSort
+      ? sortSearchMatches(
+          candidateScored.map((s) => s.product),
+          options.sort_by,
+          this
+        )
+      : candidateScored.map((s) => s.product);
 
     const matches = sortedProducts.slice(0, limit);
 

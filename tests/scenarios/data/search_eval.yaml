@@ -1,0 +1,1026 @@
+# VoiceCart Search Evaluation Suite (100 Cases, 13 Categories)
+# Grounded against data/catalog.json (P001-P120)
+# Stratified split per category: 66 dev (66.0%) / 34 test (34.0%)
+# Run separately with: npx tsx scripts/evalSearch.ts --split dev  (or --split test)
+# Relevance grades: 3 = Exact match, 2 = Strong substitute/variant, 1 = Related/complement
+
+cases:
+
+  # ##########################################################################
+  # DEV SPLIT (66 cases — stratified across all 13 categories)
+  # ##########################################################################
+
+  # --- [dev] sort_pollution (4) ---
+  - id: SR01
+    split: dev
+    category: sort_pollution
+    query: "dal"
+    options: { sort_by: "price_asc", in_stock_only: true, limit: 5 }
+    relevance_grades: { P006: 3, P033: 3, P007: 3, P005: 3, P034: 2 }
+    assertions:
+      min_results: 3
+      every_result_subcategory_in: ["dal"]
+      must_not_contain_ids: ["P055", "P059", "P024", "P008", "P035"]
+      sort_order: "price_asc"
+
+  - id: SR02
+    split: dev
+    category: sort_pollution
+    query: "dal"
+    options: { sort_by: "price_asc", limit: 5 }
+    relevance_grades: { P008: 3, P006: 3, P033: 3, P007: 3, P005: 3, P034: 2, P035: 2 }
+    assertions:
+      min_results: 4
+      every_result_subcategory_in: ["dal"]
+      must_not_contain_ids: ["P055", "P059", "P024", "P019", "P026"]
+      sort_order: "price_asc"
+
+  - id: SR03
+    split: dev
+    category: sort_pollution
+    query: "cooking oil"
+    options: { sort_by: "unit_price_asc", in_stock_only: true, limit: 5 }
+    relevance_grades: { P010: 3, P009: 3, P040: 3, P011: 3, P041: 3 }
+    assertions:
+      min_results: 4
+      every_result_subcategory_in: ["oils"]
+      must_not_contain_ids: ["P067", "P012", "P019", "P025"]
+      sort_order: "unit_price_asc"
+
+  - id: SR04
+    split: dev
+    category: sort_pollution
+    query: "fast charger"
+    options: { sort_by: "price_desc", in_stock_only: true, limit: 5 }
+    relevance_grades: { P091: 3, P090: 3, P092: 2 }
+    assertions:
+      min_results: 2
+      every_result_subcategory_in: ["chargers"]
+      must_not_contain_ids: ["P102", "P094", "P101", "P098", "P086"]
+      sort_order: "price_desc"
+
+
+  # --- [dev] zero_match_leakage (4) ---
+  - id: SR07
+    split: dev
+    category: zero_match_leakage
+    query: "paracetamol tablet"
+    options: { limit: 5 }
+    assertions:
+      max_results: 0
+
+  - id: SR08
+    split: dev
+    category: zero_match_leakage
+    query: "microwave oven"
+    options: { limit: 5 }
+    assertions:
+      max_results: 0
+
+  - id: SR09
+    split: dev
+    category: zero_match_leakage
+    query: "dog kibble"
+    options: { limit: 5 }
+    assertions:
+      max_results: 0
+
+  - id: SR10
+    split: dev
+    category: zero_match_leakage
+    query: "denim jeans"
+    options: { limit: 5 }
+    assertions:
+      max_results: 0
+
+
+  # --- [dev] exact_and_alias (5) ---
+  - id: SR13
+    split: dev
+    category: exact_and_alias
+    query: "pyaaz"
+    options: { limit: 5 }
+    relevance_grades: { P025: 3 }
+    assertions:
+      top1_id: "P025"
+
+  - id: SR14
+    split: dev
+    category: exact_and_alias
+    query: "SweetCrystal"
+    options: { limit: 5 }
+    relevance_grades: { P017: 3 }
+    assertions:
+      top1_id: "P017"
+
+  - id: SR15
+    split: dev
+    category: exact_and_alias
+    query: "kaapi"
+    options: { limit: 5 }
+    relevance_grades: { P052: 3, P054: 2 }
+    assertions:
+      top1_id: "P052"
+
+  - id: SR16
+    split: dev
+    category: exact_and_alias
+    query: "dant manjan"
+    options: { limit: 5 }
+    relevance_grades: { P069: 3, P070: 2 }
+    assertions:
+      top1_id: "P069"
+
+  - id: SR95
+    split: dev
+    category: exact_and_alias
+    query: "adrak lehsun paste"
+    options: { limit: 5 }
+    relevance_grades: { P046: 3 }
+    assertions:
+      top1_id: "P046"
+
+
+  # --- [dev] filter_integrity (5) ---
+  - id: SR19
+    split: dev
+    category: filter_integrity
+    query: "eggs"
+    options: { diet: "veg", limit: 5 }
+    assertions:
+      max_results: 0
+      must_not_contain_ids: ["P027"]
+
+  - id: SR20
+    split: dev
+    category: filter_integrity
+    query: "cable"
+    options: { in_stock_only: true, max_price: 150, limit: 5 }
+    relevance_grades: { P086: 3, P087: 3 }
+    assertions:
+      must_contain_ids: ["P086", "P087"]
+      must_not_contain_ids: ["P088", "P089"]
+
+  - id: SR21
+    split: dev
+    category: filter_integrity
+    query: "soap"
+    options: { in_stock_only: true, max_price: 50, limit: 5 }
+    relevance_grades: { P062: 3 }
+    assertions:
+      must_contain_ids: ["P062"]
+      must_not_contain_ids: ["P061", "P063", "P064"]
+
+  - id: SR22
+    split: dev
+    category: filter_integrity
+    query: "snacks"
+    options: { in_stock_only: true, max_price: 60, limit: 5 }
+    relevance_grades: { P047: 3, P048: 3, P049: 3, P050: 3 }
+    assertions:
+      must_contain_ids: ["P047", "P048", "P049", "P050"]
+      must_not_contain_ids: ["P051", "P117", "P120"]
+
+  - id: SR97
+    split: dev
+    category: filter_integrity
+    query: "dal"
+    options: { in_stock_only: true, max_price: 80, limit: 5 }
+    relevance_grades: { P034: 3, P006: 3 }
+    assertions:
+      must_contain_ids: ["P034", "P006"]
+      must_not_contain_ids: ["P008", "P035", "P033", "P007", "P005"]
+
+
+  # --- [dev] semantic_paraphrase (4) ---
+  - id: SR25
+    split: dev
+    category: semantic_paraphrase
+    query: "something to clean my teeth"
+    options: { limit: 5 }
+    relevance_grades: { P069: 3, P070: 3, P071: 3, P072: 2 }
+    assertions:
+      top3_contains_any: ["P069", "P070", "P071"]
+
+  - id: SR26
+    split: dev
+    category: semantic_paraphrase
+    query: "cord to charge my phone"
+    options: { limit: 5 }
+    relevance_grades: { P086: 3, P087: 3, P088: 3, P089: 2, P090: 1 }
+    assertions:
+      top3_contains_any: ["P086", "P087", "P088"]
+
+  - id: SR27
+    split: dev
+    category: semantic_paraphrase
+    query: "hair wash for flaky scalp"
+    options: { limit: 5 }
+    relevance_grades: { P066: 3, P065: 2 }
+    assertions:
+      top3_contains_any: ["P066"]
+
+  - id: SR28
+    split: dev
+    category: semantic_paraphrase
+    query: "festive diwali gift hamper"
+    options: { limit: 5 }
+    relevance_grades: { P111: 3, P112: 3, P118: 2, P116: 2, P117: 1 }
+    assertions:
+      top3_contains_any: ["P111", "P112", "P118"]
+
+
+  # --- [dev] stt_typos_and_noise (6) ---
+  - id: SR31
+    split: dev
+    category: stt_typos_and_noise
+    query: "tootpaste"
+    options: { limit: 5 }
+    relevance_grades: { P069: 3, P070: 3 }
+    assertions:
+      top3_contains_any: ["P069", "P070"]
+
+  - id: SR32
+    split: dev
+    category: stt_typos_and_noise
+    query: "onians"
+    options: { limit: 5 }
+    relevance_grades: { P025: 3 }
+    assertions:
+      top3_contains_any: ["P025"]
+
+  - id: SR33
+    split: dev
+    category: stt_typos_and_noise
+    query: "basmati rise"
+    options: { limit: 5 }
+    relevance_grades: { P004: 3, P001: 1, P003: 1 }
+    assertions:
+      top3_contains_any: ["P004"]
+
+  - id: SR34
+    split: dev
+    category: stt_typos_and_noise
+    query: "shampo"
+    options: { limit: 5 }
+    relevance_grades: { P065: 3, P066: 3 }
+    assertions:
+      top3_contains_any: ["P065", "P066"]
+
+  - id: SR83
+    split: dev
+    category: stt_typos_and_noise
+    query: "dtergent powdr"
+    options: { limit: 5 }
+    relevance_grades: { P073: 3 }
+    assertions:
+      top1_id: "P073"
+
+  - id: SR84
+    split: dev
+    category: stt_typos_and_noise
+    query: "tomatos"
+    options: { limit: 5 }
+    relevance_grades: { P026: 3 }
+    assertions:
+      top3_contains_any: ["P026"]
+
+
+  # --- [dev] cross_department (6) ---
+  - id: SR37
+    split: dev
+    category: cross_department
+    query: "milk"
+    options: { limit: 5 }
+    relevance_grades: { P013: 3, P014: 3, P115: 1 }
+    assertions:
+      must_contain_ids: ["P013", "P014"]
+      must_not_contain_ids: ["P065"]
+
+  - id: SR38
+    split: dev
+    category: cross_department
+    query: "apple wire"
+    options: { limit: 5 }
+    relevance_grades: { P088: 3 }
+    assertions:
+      top1_id: "P088"
+      must_not_contain_ids: ["P025", "P026", "P059"]
+
+  - id: SR39
+    split: dev
+    category: cross_department
+    query: "cooking oil"
+    options: { limit: 5 }
+    relevance_grades: { P009: 3, P010: 3, P011: 3, P040: 3, P041: 3, P012: 2 }
+    assertions:
+      every_result_subcategory_in: ["oils"]
+      must_not_contain_ids: ["P067"]
+
+  - id: SR40
+    split: dev
+    category: cross_department
+    query: "washing soap"
+    options: { limit: 5 }
+    relevance_grades: { P076: 3, P073: 2, P074: 2 }
+    assertions:
+      top1_id: "P076"
+
+  - id: SR93
+    split: dev
+    category: cross_department
+    query: "coconut"
+    options: { category: "personal_care", limit: 5 }
+    relevance_grades: { P065: 3 }
+    assertions:
+      top1_id: "P065"
+      must_not_contain_ids: ["P041"]
+
+  - id: SR94
+    split: dev
+    category: cross_department
+    query: "soap"
+    options: { category: "household", limit: 5 }
+    relevance_grades: { P076: 3 }
+    assertions:
+      top1_id: "P076"
+      must_not_contain_ids: ["P061", "P062", "P064"]
+
+
+  # --- [dev] hard_negative_ood (7) ---
+  - id: SR43
+    split: dev
+    category: hard_negative_ood
+    query: "paneer"
+    options: { limit: 5 }
+    assertions:
+      max_results: 0
+
+  - id: SR44
+    split: dev
+    category: hard_negative_ood
+    query: "cheddar cheese"
+    options: { limit: 5 }
+    assertions:
+      max_results: 0
+
+  - id: SR45
+    split: dev
+    category: hard_negative_ood
+    query: "chicken breast"
+    options: { limit: 5 }
+    assertions:
+      max_results: 0
+
+  - id: SR46
+    split: dev
+    category: hard_negative_ood
+    query: "spinach"
+    options: { limit: 5 }
+    assertions:
+      max_results: 0
+
+  - id: SR87
+    split: dev
+    category: hard_negative_ood
+    query: "malt"
+    options: { limit: 5 }
+    assertions:
+      max_results: 0
+      must_not_contain_ids: ["P019"]
+
+  - id: SR88
+    split: dev
+    category: hard_negative_ood
+    query: "silk"
+    options: { limit: 5 }
+    assertions:
+      max_results: 0
+      must_not_contain_ids: ["P013", "P014"]
+
+  - id: SR89
+    split: dev
+    category: hard_negative_ood
+    query: "cucumber"
+    options: { limit: 5 }
+    assertions:
+      max_results: 0
+
+
+  # --- [dev] modifier_and_head_noun (6) ---
+  - id: SR49
+    split: dev
+    category: modifier_and_head_noun
+    query: "coconut oil"
+    options: { limit: 5 }
+    relevance_grades: { P041: 3 }
+    assertions:
+      top1_id: "P041"
+      must_not_contain_ids: ["P065"]
+
+  - id: SR50
+    split: dev
+    category: modifier_and_head_noun
+    query: "mustard seeds"
+    options: { limit: 5 }
+    relevance_grades: { P044: 3 }
+    assertions:
+      top1_id: "P044"
+      must_not_contain_ids: ["P040"]
+
+  - id: SR51
+    split: dev
+    category: modifier_and_head_noun
+    query: "hair oil"
+    options: { limit: 5 }
+    relevance_grades: { P067: 3 }
+    assertions:
+      top1_id: "P067"
+      must_not_contain_ids: ["P009", "P010", "P011", "P012", "P040"]
+
+  - id: SR52
+    split: dev
+    category: modifier_and_head_noun
+    query: "green chillies"
+    options: { limit: 5 }
+    relevance_grades: { P060: 3 }
+    assertions:
+      top1_id: "P060"
+      must_not_contain_ids: ["P023"]
+
+  - id: SR53
+    split: dev
+    category: modifier_and_head_noun
+    query: "rice flour"
+    options: { limit: 5 }
+    relevance_grades: { P039: 3 }
+    assertions:
+      top1_id: "P039"
+      must_not_contain_ids: ["P001", "P002", "P003", "P004", "P030", "P031", "P032"]
+
+  - id: SR91
+    split: dev
+    category: modifier_and_head_noun
+    query: "brown rice"
+    options: { limit: 5 }
+    relevance_grades: { P031: 3 }
+    assertions:
+      top1_id: "P031"
+      must_not_contain_ids: ["P029", "P001", "P002", "P003", "P004", "P030", "P032"]
+
+
+  # --- [dev] spec_and_pack_precision (5) ---
+  - id: SR57
+    split: dev
+    category: spec_and_pack_precision
+    query: "10 kg sona masoori rice"
+    options: { limit: 5 }
+    relevance_grades: { P002: 3, P001: 1, P003: 1 }
+    assertions:
+      top1_id: "P002"
+
+  - id: SR58
+    split: dev
+    category: spec_and_pack_precision
+    query: "20000mah power bank"
+    options: { limit: 5 }
+    relevance_grades: { P094: 3, P093: 1, P095: 1 }
+    assertions:
+      top1_id: "P094"
+
+  - id: SR59
+    split: dev
+    category: spec_and_pack_precision
+    query: "65w charger"
+    options: { limit: 5 }
+    relevance_grades: { P091: 3, P090: 1, P092: 1 }
+    assertions:
+      top1_id: "P091"
+
+  - id: SR60
+    split: dev
+    category: spec_and_pack_precision
+    query: "5 litre sunflower oil"
+    options: { limit: 5 }
+    relevance_grades: { P010: 3, P009: 2 }
+    assertions:
+      top1_id: "P010"
+
+  - id: SR99
+    split: dev
+    category: spec_and_pack_precision
+    query: "type c otg adapter"
+    options: { limit: 5 }
+    relevance_grades: { P109: 3 }
+    assertions:
+      top1_id: "P109"
+      must_not_contain_ids: ["P086", "P088", "P090", "P107"]
+
+
+  # --- [dev] brand_item_sort_traps (5) ---
+  - id: SR63
+    split: dev
+    category: brand_item_sort_traps
+    query: "Annapurna rice"
+    options: { sort_by: "price_asc", in_stock_only: true, limit: 5 }
+    relevance_grades: { P001: 3, P002: 3 }
+    assertions:
+      top1_id: "P001"
+      must_contain_ids: ["P001", "P002"]
+      every_result_subcategory_in: ["rice"]
+      must_not_contain_ids: ["P033", "P038", "P003", "P030"]
+      sort_order: "price_asc"
+
+  - id: SR64
+    split: dev
+    category: brand_item_sort_traps
+    query: "FarmFresh dal"
+    options: { sort_by: "price_asc", in_stock_only: true, limit: 5 }
+    relevance_grades: { P006: 3, P007: 3, P005: 3 }
+    assertions:
+      top1_id: "P006"
+      must_contain_ids: ["P006", "P007", "P005"]
+      every_result_subcategory_in: ["dal"]
+      must_not_contain_ids: ["P059", "P060", "P008", "P034"]
+      sort_order: "price_asc"
+
+  - id: SR65
+    split: dev
+    category: brand_item_sort_traps
+    query: "SparkWire cable"
+    options: { sort_by: "price_asc", in_stock_only: true, limit: 5 }
+    relevance_grades: { P087: 3, P086: 3, P088: 3 }
+    assertions:
+      top1_id: "P087"
+      must_contain_ids: ["P087", "P086", "P088"]
+      every_result_subcategory_in: ["cables"]
+      must_not_contain_ids: ["P109", "P107", "P089"]
+      sort_order: "price_asc"
+
+  - id: SR66
+    split: dev
+    category: brand_item_sort_traps
+    query: "DairyBest milk"
+    options: { sort_by: "price_asc", in_stock_only: true, limit: 5 }
+    relevance_grades: { P013: 3, P014: 3 }
+    assertions:
+      top1_id: "P013"
+      must_contain_ids: ["P013", "P014"]
+      must_not_contain_ids: ["P015", "P016", "P065", "P115"]
+      sort_order: "price_asc"
+
+  - id: SR100
+    split: dev
+    category: brand_item_sort_traps
+    query: "toothpaste"
+    options: { sort_by: "unit_price_asc", in_stock_only: true, limit: 5 }
+    relevance_grades: { P069: 3, P070: 3 }
+    assertions:
+      top1_id: "P069" # ₹0.50/g (₹75/150g) < P070 ₹0.60/g (₹60/100g)
+      must_contain_ids: ["P069", "P070"]
+      every_result_subcategory_in: ["oral_care"]
+      must_not_contain_ids: ["P071", "P072", "P046"]
+      sort_order: "unit_price_asc"
+
+
+  # --- [dev] conversational_and_attributes (4) ---
+  - id: SR69
+    split: dev
+    category: conversational_and_attributes
+    query: "need good quality basmati rice"
+    options: { limit: 5 }
+    relevance_grades: { P004: 3 }
+    assertions:
+      top1_id: "P004"
+
+  - id: SR70
+    split: dev
+    category: conversational_and_attributes
+    query: "something to hold my phone in the car"
+    options: { limit: 5 }
+    relevance_grades: { P103: 3, P104: 1 }
+    assertions:
+      top1_id: "P103"
+
+  - id: SR71
+    split: dev
+    category: conversational_and_attributes
+    query: "almonds cashews raisins gift box"
+    options: { limit: 5 }
+    relevance_grades: { P111: 3, P120: 1 }
+    assertions:
+      top1_id: "P111"
+
+  - id: SR72
+    split: dev
+    category: conversational_and_attributes
+    query: "AMOLED smartwatch"
+    options: { limit: 5 }
+    relevance_grades: { P102: 3, P101: 1 }
+    assertions:
+      top1_id: "P102"
+
+
+  # --- [dev] tokenizer_and_boundary_edges (5) ---
+  - id: SR75
+    split: dev
+    category: tokenizer_and_boundary_edges
+    query: "red chili powder"
+    options: { limit: 5 }
+    relevance_grades: { P023: 3 }
+    assertions:
+      top1_id: "P023"
+
+  - id: SR76
+    split: dev
+    category: tokenizer_and_boundary_edges
+    query: "3 in 1 cable"
+    options: { limit: 5 }
+    relevance_grades: { P089: 3 }
+    assertions:
+      top1_id: "P089"
+
+  - id: SR77
+    split: dev
+    category: tokenizer_and_boundary_edges
+    query: "powerbank"
+    options: { in_stock_only: true, limit: 5 }
+    relevance_grades: { P093: 3, P094: 3 }
+    assertions:
+      must_contain_ids: ["P093", "P094"]
+      must_not_contain_ids: ["P095"]
+
+  - id: SR78
+    split: dev
+    category: tokenizer_and_boundary_edges
+    query: "toor dal"
+    options: { max_price: 165, limit: 5 }
+    relevance_grades: { P005: 3 }
+    assertions:
+      must_contain_ids: ["P005"]
+
+  - id: SR79
+    split: dev
+    category: tokenizer_and_boundary_edges
+    query: "sugar"
+    options: { max_price: 47, limit: 5 }
+    assertions:
+      max_results: 0
+      must_not_contain_ids: ["P017"]
+
+  # ##########################################################################
+  # TEST / HOLDOUT SPLIT (34 cases — stratified across all 13 categories)
+  # ##########################################################################
+
+  # --- [test] sort_pollution (2) ---
+  - id: SR05
+    split: test
+    category: sort_pollution
+    query: "bath soap"
+    options: { sort_by: "price_asc", in_stock_only: true, limit: 5 }
+    relevance_grades: { P062: 3, P061: 3, P063: 2 }
+    assertions:
+      min_results: 2
+      every_result_subcategory_in: ["bath_soap"]
+      must_not_contain_ids: ["P076", "P078", "P064", "P027", "P060"]
+      sort_order: "price_asc"
+
+  - id: SR06
+    split: test
+    category: sort_pollution
+    query: "earphones"
+    options: { sort_by: "price_asc", in_stock_only: true, limit: 5 }
+    relevance_grades: { P096: 3, P097: 3, P098: 2 }
+    assertions:
+      min_results: 2
+      every_result_subcategory_in: ["audio"]
+      must_not_contain_ids: ["P087", "P109", "P086", "P105"]
+      sort_order: "price_asc"
+
+
+  # --- [test] zero_match_leakage (2) ---
+  - id: SR11
+    split: test
+    category: zero_match_leakage
+    query: "bicycle helmet"
+    options: { limit: 5 }
+    assertions:
+      max_results: 0
+
+  - id: SR12
+    split: test
+    category: zero_match_leakage
+    query: "tennis racket"
+    options: { limit: 5 }
+    assertions:
+      max_results: 0
+
+
+  # --- [test] exact_and_alias (3) ---
+  - id: SR17
+    split: test
+    category: exact_and_alias
+    query: "harpic"
+    options: { limit: 5 }
+    relevance_grades: { P082: 3 }
+    assertions:
+      top1_id: "P082"
+
+  - id: SR18
+    split: test
+    category: exact_and_alias
+    query: "sarson ka tel"
+    options: { limit: 5 }
+    relevance_grades: { P040: 3 }
+    assertions:
+      top1_id: "P040"
+
+  - id: SR96
+    split: test
+    category: exact_and_alias
+    query: "dhaniya powder"
+    options: { limit: 5 }
+    relevance_grades: { P042: 3 }
+    assertions:
+      top1_id: "P042"
+
+
+  # --- [test] filter_integrity (3) ---
+  - id: SR23
+    split: test
+    category: filter_integrity
+    query: "milk"
+    options: { category: "groceries", in_stock_only: true, limit: 5 }
+    relevance_grades: { P013: 3, P014: 3 }
+    assertions:
+      must_contain_ids: ["P013", "P014"]
+      must_not_contain_ids: ["P065", "P115"]
+
+  - id: SR24
+    split: test
+    category: filter_integrity
+    query: "bluetooth speaker"
+    options: { in_stock_only: true, limit: 5 }
+    relevance_grades: { P099: 3 }
+    assertions:
+      must_contain_ids: ["P099"]
+      must_not_contain_ids: ["P100"]
+
+  - id: SR98
+    split: test
+    category: filter_integrity
+    query: "dry fruits"
+    options: { in_stock_only: true, max_price: 250, limit: 5 }
+    relevance_grades: { P120: 3 }
+    assertions:
+      must_contain_ids: ["P120"]
+      must_not_contain_ids: ["P111"]
+
+
+  # --- [test] semantic_paraphrase (2) ---
+  - id: SR29
+    split: test
+    category: semantic_paraphrase
+    query: "protect smartphone display from scratches"
+    options: { limit: 5 }
+    relevance_grades: { P105: 3 }
+    assertions:
+      top3_contains_any: ["P105"]
+
+  - id: SR30
+    split: test
+    category: semantic_paraphrase
+    query: "keep mosquitoes away at night"
+    options: { limit: 5 }
+    relevance_grades: { P083: 3 }
+    assertions:
+      top3_contains_any: ["P083"]
+
+
+  # --- [test] stt_typos_and_noise (4) ---
+  - id: SR35
+    split: test
+    category: stt_typos_and_noise
+    query: "sunflwer oil"
+    options: { limit: 5 }
+    relevance_grades: { P009: 3, P010: 3 }
+    assertions:
+      top3_contains_any: ["P009", "P010"]
+
+  - id: SR36
+    split: test
+    category: stt_typos_and_noise
+    query: "blutooth speker"
+    options: { limit: 5 }
+    relevance_grades: { P099: 3, P100: 3 }
+    assertions:
+      top3_contains_any: ["P099", "P100"]
+
+  - id: SR85
+    split: test
+    category: stt_typos_and_noise
+    query: "toamto"
+    options: { limit: 5 }
+    relevance_grades: { P026: 3 }
+    assertions:
+      top3_contains_any: ["P026"]
+
+  - id: SR86
+    split: test
+    category: stt_typos_and_noise
+    query: "bataata"
+    options: { limit: 5 }
+    relevance_grades: { P059: 3 }
+    assertions:
+      top3_contains_any: ["P059"]
+
+
+  # --- [test] cross_department (2) ---
+  - id: SR41
+    split: test
+    category: cross_department
+    query: "laptop"
+    options: { limit: 5 }
+    relevance_grades: { P108: 3, P091: 3, P107: 1, P106: 1 }
+    assertions:
+      must_contain_ids: ["P108"]
+      top3_contains_any: ["P108", "P091"]
+      must_not_contain_ids: ["P096", "P103"]
+
+  - id: SR42
+    split: test
+    category: cross_department
+    query: "pooja items"
+    options: { limit: 5 }
+    relevance_grades: { P118: 3 }
+    assertions:
+      top1_id: "P118"
+
+
+  # --- [test] hard_negative_ood (3) ---
+  - id: SR47
+    split: test
+    category: hard_negative_ood
+    query: "mechanical keyboard"
+    options: { limit: 5 }
+    assertions:
+      max_results: 0
+
+  - id: SR48
+    split: test
+    category: hard_negative_ood
+    query: "dental floss"
+    options: { limit: 5 }
+    assertions:
+      max_results: 0
+
+  - id: SR90
+    split: test
+    category: hard_negative_ood
+    query: "webcam"
+    options: { limit: 5 }
+    assertions:
+      max_results: 0
+
+
+  # --- [test] modifier_and_head_noun (4) ---
+  - id: SR54
+    split: test
+    category: modifier_and_head_noun
+    query: "fabric conditioner"
+    options: { limit: 5 }
+    relevance_grades: { P075: 3 }
+    assertions:
+      top1_id: "P075"
+      must_not_contain_ids: ["P068"]
+
+  - id: SR55
+    split: test
+    category: modifier_and_head_noun
+    query: "gram flour"
+    options: { limit: 5 }
+    relevance_grades: { P038: 3 }
+    assertions:
+      top1_id: "P038"
+      must_not_contain_ids: ["P007", "P008"]
+
+  - id: SR56
+    split: test
+    category: modifier_and_head_noun
+    query: "mouse pad"
+    options: { limit: 5 }
+    relevance_grades: { P110: 3 }
+    assertions:
+      top1_id: "P110"
+      must_not_contain_ids: ["P106"]
+
+  - id: SR92
+    split: test
+    category: modifier_and_head_noun
+    query: "bath salt"
+    options: { limit: 5 }
+    relevance_grades: { P119: 3 }
+    assertions:
+      top1_id: "P119"
+      must_not_contain_ids: ["P019", "P061", "P062", "P063", "P064"]
+
+
+  # --- [test] spec_and_pack_precision (2) ---
+  - id: SR61
+    split: test
+    category: spec_and_pack_precision
+    query: "1 litre milk"
+    options: { limit: 5 }
+    relevance_grades: { P014: 3, P013: 2 }
+    assertions:
+      top1_id: "P014"
+
+  - id: SR62
+    split: test
+    category: spec_and_pack_precision
+    query: "micro usb cable"
+    options: { limit: 5 }
+    relevance_grades: { P087: 3, P086: 1 }
+    assertions:
+      top1_id: "P087"
+      must_not_contain_ids: ["P088"]
+
+
+  # --- [test] brand_item_sort_traps (2) ---
+  - id: SR67
+    split: test
+    category: brand_item_sort_traps
+    query: "rice"
+    options: { sort_by: "unit_price_asc", in_stock_only: true, limit: 5 }
+    relevance_grades: { P030: 3, P003: 3, P002: 3, P001: 3, P031: 3, P004: 2 }
+    assertions:
+      top1_id: "P030" # ₹56/kg < P003 ₹59/kg < P002 ₹61/kg < P001 ₹64/kg < P031 ₹95/kg
+      min_results: 5
+      every_result_subcategory_in: ["rice"]
+      must_contain_ids: ["P030", "P003", "P002", "P001"]
+      must_not_contain_ids: ["P032", "P039", "P055", "P058"]
+      sort_order: "unit_price_asc"
+
+  - id: SR68
+    split: test
+    category: brand_item_sort_traps
+    query: "dal"
+    options: { sort_by: "unit_price_asc", in_stock_only: true, limit: 5 }
+    relevance_grades: { P033: 3, P034: 3, P006: 3, P005: 3, P007: 3 }
+    assertions:
+      top1_id: "P033" # ₹90/kg < P034 ₹150/kg < P006 ₹160/kg < P005 ₹165/kg < P007 ₹190/kg
+      min_results: 4
+      every_result_subcategory_in: ["dal"]
+      must_not_contain_ids: ["P008", "P035", "P055", "P059", "P024"]
+      sort_order: "unit_price_asc"
+
+
+  # --- [test] conversational_and_attributes (2) ---
+  - id: SR73
+    split: test
+    category: conversational_and_attributes
+    query: "memory foam mouse pad"
+    options: { limit: 5 }
+    relevance_grades: { P110: 3 }
+    assertions:
+      top1_id: "P110"
+
+  - id: SR74
+    split: test
+    category: conversational_and_attributes
+    query: "portable battery for phone travel"
+    options: { limit: 5 }
+    relevance_grades: { P093: 3, P094: 3, P095: 2 }
+    assertions:
+      top3_contains_any: ["P093", "P094"]
+
+
+  # --- [test] tokenizer_and_boundary_edges (3) ---
+  - id: SR80
+    split: test
+    category: tokenizer_and_boundary_edges
+    query: "breakfast"
+    options: { diet: "non_veg", limit: 5 }
+    relevance_grades: { P027: 3 }
+    assertions:
+      top1_id: "P027"
+      max_results: 1
+      must_not_contain_ids: ["P013", "P014", "P028", "P029", "P055", "P056"]
+
+  - id: SR81
+    split: test
+    category: tokenizer_and_boundary_edges
+    query: "ginger garlic paste"
+    options: { in_stock_only: true, limit: 5 }
+    assertions:
+      must_not_contain_ids: ["P046", "P025", "P026", "P059"]
+      every_result_subcategory_in: ["spices"]
+
+  - id: SR82
+    split: test
+    category: tokenizer_and_boundary_edges
+    query: "shampoo"
+    options: { diet: "veg", in_stock_only: true, limit: 5 }
+    relevance_grades: { P065: 3, P066: 3 }
+    assertions:
+      must_contain_ids: ["P065", "P066"]
