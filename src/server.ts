@@ -105,11 +105,12 @@ export function createApp(deps: ServerDeps = {}): Express {
 
 export async function startServer(port = config.port, host = '0.0.0.0') {
   let deps: ServerDeps = {};
+  let embeddingAdapter: ReturnType<typeof createEmbeddingAdapter> = null;
 
   if (config.databaseUrl) {
     const dbConn = getDbConnection(config.databaseUrl);
     if (dbConn) {
-      const embeddingAdapter = createEmbeddingAdapter();
+      embeddingAdapter = createEmbeddingAdapter();
       const pgCatalog = new PostgresCatalog(dbConn, embeddingAdapter);
       try {
         const count = await pgCatalog.loadFromDb();
@@ -127,6 +128,11 @@ export async function startServer(port = config.port, host = '0.0.0.0') {
   const app = createApp(deps);
   const server = app.listen(port, host, () => {
     console.log(`[VSA] Server listening on http://${host}:${port}`);
+    if (embeddingAdapter?.warmup) {
+      void embeddingAdapter.warmup().catch((err) => {
+        console.warn(`[VSA] Embedding warmup failed: ${err?.message || err}`);
+      });
+    }
   });
   const wsServer = attachWebSocketServer(server, {
     catalog: deps.catalog,

@@ -3,4 +3,5 @@ export interface EmbeddingAdapter {
   readonly dimensions: number;
   embedQuery(text: string): Promise<number[]>;
   embedDocuments(texts: string[]): Promise<number[][]>;
+  warmup?(): Promise<void>;
 }

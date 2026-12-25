@@ -23,6 +23,7 @@ export class Gemma2OnnxEmbeddingAdapter implements EmbeddingAdapter {
   public readonly dimensions: number;
 
   private extractorPromise: Promise<any> | null = null;
+  private warmupPromise: Promise<void> | null = null;
 
   constructor(options: Gemma2OnnxOptions = {}) {
     this.modelId = options.modelId || process.env.EMBEDDING_MODEL || 'onnx-community/embeddinggemma-2-ONNX';
@@ -47,6 +48,26 @@ export class Gemma2OnnxEmbeddingAdapter implements EmbeddingAdapter {
       });
     }
     return this.extractorPromise;
+  }
+
+  public async warmup(): Promise<void> {
+    if (!this.warmupPromise) {
+      this.warmupPromise = (async () => {
+        const rssBeforeMb = process.memoryUsage().rss / (1024 * 1024);
+        const t0 = performance.now();
+        await this.embedQuery('warmup');
+        const elapsedMs = Math.round(performance.now() - t0);
+        const rssAfterMb = process.memoryUsage().rss / (1024 * 1024);
+        const rssDeltaMb = rssAfterMb - rssBeforeMb;
+        console.log(
+          `[Embedding:Gemma2] Warmup complete in ${elapsedMs}ms (RSS ${rssAfterMb.toFixed(0)} MB, ${rssDeltaMb >= 0 ? '+' : ''}${rssDeltaMb.toFixed(0)} MB)`
+        );
+      })().catch((err) => {
+        this.warmupPromise = null;
+        throw err;
+      });
+    }
+    return this.warmupPromise;
   }
 
   public formatQuery(text: string): string {

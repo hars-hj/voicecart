@@ -1,4 +1,4 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
 import {
   MockEmbeddingAdapter,
   l2Normalize,
@@ -48,5 +48,19 @@ describe('EmbeddingGemma 2 & Vector Helpers', () => {
     expect(adapter.formatDocument('Fortune Sunflower Oil 1 L')).toBe(
       'title: none | text: Fortune Sunflower Oil 1 L'
     );
+  });
+
+  it('deduplicates concurrent warmup() calls and retries after a failure', async () => {
+    const adapter = new Gemma2OnnxEmbeddingAdapter();
+    const spy = vi
+      .spyOn(adapter, 'embedQuery')
+      .mockRejectedValueOnce(new Error('load failed'))
+      .mockResolvedValueOnce(new Array(256).fill(0));
+
+    await expect(adapter.warmup()).rejects.toThrow('load failed');
+    await Promise.all([adapter.warmup(), adapter.warmup()]);
+    expect(spy).toHaveBeenCalledTimes(2);
+    expect(spy).toHaveBeenNthCalledWith(1, 'warmup');
+    expect(spy).toHaveBeenNthCalledWith(2, 'warmup');
   });
 });
